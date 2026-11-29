@@ -4,10 +4,26 @@ const show=v=>document.querySelectorAll('.view').forEach(e=>e.classList.toggle('
 const LABELS=['','😞 വളരെ മോശം (Very poor)','🙁 മോശം (Poor)','😐 ശരാശരി (Average)','🙂 നല്ലത് (Good)','😄 വളരെ നല്ലത് (Excellent)'];
 const WAIT_MIN=10;
 const params=new URLSearchParams(location.search);const EMU=params.has('emulator');
-const placeId=(params.get('place')||'').trim();
+const PLACE_RE=/^[A-Za-z0-9_-]{5,40}$/;
+const aboutDate=(params.get('date')||'').trim();
+const aboutMonth=(params.get('month')||'').trim();
+const aboutCircle=(params.get('circle')||'').trim();
+const aboutEntry=(params.get('entry')||'').trim();
+const aboutReport=(params.get('report')||'').trim();
+const placeList=(params.get('places')||'').split(',').map(s=>s.trim()).filter(id=>PLACE_RE.test(id));
+let placeId=(params.get('place')||'').trim();if(!PLACE_RE.test(placeId))placeId='';
 let cfg=window.FIREBASE_CONFIG;if(!cfg&&EMU)cfg={apiKey:'demo-key',authDomain:'demo-cleaning.firebaseapp.com',projectId:'demo-cleaning',appId:'1:1:web:1'};
 const bad=msg=>{if(msg)$('#badMsg').innerHTML=msg;show('v-bad')};
-if(!cfg||!/^[A-Za-z0-9_-]{5,40}$/.test(placeId)){bad();throw new Error('bad link')}
+if(!cfg){bad();throw new Error('bad link')}
+if(!placeId&&!placeList.length){bad();throw new Error('bad link')}
+function fmtAboutDate(d){if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(d))return d||'';try{return new Date(d+'T12:00:00').toLocaleDateString('ml-IN',{day:'numeric',month:'long',year:'numeric'})}catch(e){return d}}
+function ctxHTML(){const bits=[];if(aboutDate)bits.push('തീയതി: <b>'+fmtAboutDate(aboutDate)+'</b>');else if(aboutMonth)bits.push('മാസം: <b>'+aboutMonth+'</b>');
+  if(aboutCircle)bits.push('സർക്കിൾ: <b>'+aboutCircle.replace(/</g,'')+'</b>');
+  if(aboutReport)bits.push('റിപ്പോർട്ട്: <b>'+aboutReport.replace(/</g,'')+'</b>');
+  if(!bits.length)return '';
+  return 'ഈ അഭിപ്രായം ഈ ശുചീകരണ ജോലിയെക്കുറിച്ചാണ്. <span class="en">(This feedback is about the cleaning below.)</span><br>'+bits.join(' · ')}
+function showCtx(){const t=ctxHTML();['#fbCtx','#fbCtxPick'].forEach(sel=>{const el=$(sel);if(!el)return;if(t){el.innerHTML=t;el.hidden=false}else el.hidden=true})}
+if(aboutCircle){const el=$('#jdLines');if(el)el.textContent='തിരുവനന്തപുരം നഗരസഭ / '+aboutCircle}
 
 const [{initializeApp},A,F]=await Promise.all([import(CDN+'firebase-app.js'),import(CDN+'firebase-auth.js'),import(CDN+'firebase-firestore.js')]);
 const app=initializeApp(cfg,'feedback'); // separate app name: never mixes with staff login
@@ -16,16 +32,30 @@ if(EMU){A.connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true
 
 (async()=>{
 let place=null,rating=0,photo=null;
-$('#jdLines').textContent='തിരുവനന്തപുരം നഗരസഭ / സെക്രട്ടേറിയറ്റ് സർക്കിൾ';$('#jd').classList.add('on');
+if(!aboutCircle){$('#jdLines').textContent='തിരുവനന്തപുരം നഗരസഭ / സെക്രട്ടേറിയറ്റ് സർക്കിൾ'}
+$('#jd').classList.add('on');showCtx();
+function fillPlaceHead(){if(!place)return;$('#plName').textContent=place.name;$('#plSub').textContent=[place.typeLabel?((place.typeIcon||'')+' '+place.typeLabel+(place.typeOther?': '+place.typeOther:'')):'',place.ward,place.area].filter(Boolean).join(' · ')}
+function showForm(){fillPlaceHead();show('v-form')}
+async function loadPlace(id){const s=await F.getDoc(F.doc(db,'places',id));if(!s.exists())return null;placeId=id;place={id:s.id,...s.data()};return place}
 try{if(!auth.currentUser)await A.signInAnonymously(auth);
-  const s=await F.getDoc(F.doc(db,'places',placeId));if(!s.exists())return bad();place={id:s.id,...s.data()}}
+  if(placeId){if(!await loadPlace(placeId))return bad()}
+  else if(placeList.length){
+    const rows=[];for(const id of placeList){const p=await loadPlace(id);if(p)rows.push(p)}
+    place=null;placeId='';
+    if(!rows.length)return bad();
+    if(rows.length===1){placeId=rows[0].id;place=rows[0]}
+    else{
+      $('#pickList').innerHTML=rows.map(p=>`<button type="button" data-pid="${p.id}"><b>${p.name||p.id}</b><span class="en">${[p.ward,p.area].filter(Boolean).join(' · ')}</span></button>`).join('');
+      $('#pickList').onclick=async e=>{const b=e.target.closest('button[data-pid]');if(!b)return;if(!await loadPlace(b.dataset.pid))return bad('⚠️ സ്ഥലം കണ്ടെത്താനായില്ല.');showForm()};
+      show('v-pick');
+    }
+  }else return bad()}
 catch(e){console.error(e);return bad(`⚠️ കണക്ഷൻ പ്രശ്നം. ഇൻ്റർനെറ്റ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.<br><span class="en">Connection problem (${e.code||e.message}). Check internet and try again.</span>`)}
-$('#plName').textContent=place.name;$('#plSub').textContent=[place.typeLabel?((place.typeIcon||'')+' '+place.typeLabel+(place.typeOther?': '+place.typeOther:'')):'',place.ward,place.area].filter(Boolean).join(' · ');
 $('#stars').innerHTML=[1,2,3,4,5].map(i=>`<button type="button" data-r="${i}" aria-label="${i} star">★</button>`).join('');
 $('#stars').onclick=e=>{const b=e.target.closest('button');if(!b)return;rating=+b.dataset.r;document.querySelectorAll('#stars button').forEach(x=>x.classList.toggle('on',+x.dataset.r<=rating));$('#slabel').textContent=LABELS[rating];$('#err').textContent=''};
 $('#comment').oninput=()=>$('#cc').textContent=$('#comment').value.length;
 $('#suggestion').oninput=()=>$('#sc').textContent=$('#suggestion').value.length;
-show('v-form');
+if(place)showForm();
 
 function loadImage(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('bad image'));i.src=src})}
 async function decodeImage(file){if(window.createImageBitmap){try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){}}const url=URL.createObjectURL(file);try{return await loadImage(url)}finally{setTimeout(()=>URL.revokeObjectURL(url),5000)}}

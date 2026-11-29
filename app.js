@@ -1,4 +1,4 @@
-const APP_VER='v32';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v33';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -183,6 +183,19 @@ async function ensureUserDoc(u){const ref=doc(db,'users',u.uid);const s=await ge
   if(!a.exists()){try{const b=writeBatch(db);b.set(adminRef,{uid:u.uid,createdAt:serverTimestamp()});b.set(ref,{...base,role:'admin'});await b.commit();toast('👑 നിങ്ങളാണ് ആദ്യ ഉപയോക്താവ് – അഡ്മിൻ (You are the admin)',4000);return}catch(e){console.warn('admin claim failed',e)}}
   await setDoc(ref,{...base,role:'pending'})}
 
+
+function applyDeepLinkDates(){const p=new URLSearchParams(location.search);const date=(p.get('date')||'').trim(),month=(p.get('month')||'').trim();
+  if(date&&/^\d{4}-\d{2}-\d{2}$/.test(date)){$('#dFrom').value=date;$('#dTo').value=date;if($('#rDate'))$('#rDate').value=date;if($('#rMonth'))$('#rMonth').value=date.slice(0,7)}
+  else if(month&&/^\d{4}-\d{2}$/.test(month)){const last=ymd(new Date(+month.slice(0,4),+month.slice(5),0));$('#dFrom').value=month+'-01';$('#dTo').value=last;if($('#rMonth'))$('#rMonth').value=month}}
+function consumeDeepLink(){if(window.__deepDone||!meDoc)return;
+  const p=new URLSearchParams(location.search);const entry=(p.get('entry')||p.get('e')||'').trim();const date=(p.get('date')||'').trim();const month=(p.get('month')||'').trim();const place=(p.get('place')||'').trim();
+  if(!entry&&!date&&!month&&!place)return;
+  window.__deepDone=1;
+  if(place&&$('#dSearch')){/* officers can also land on the day's list and scan by place name if needed */}
+  if(entry){openDetail(entry);return}
+  if(month&&!date){rMode='month';const b=document.querySelector('#rMode [data-m=month]');if(b)b.click();show('v-report');setTimeout(()=>makeReport(),400);return}
+  show('v-dash');renderDash()}
+
 function startApp(){unsubs.splice(1).forEach(u=>u());entryUnsub&&entryUnsub();entryUnsub=null;
   const r=role();
   if(r==='none'||r==='pending'||r==='disabled'){$('#tabs').style.display='none';$('#pendingMail').textContent=me.email+' · '+(ROLES[r]||'');show('v-pending');return}
@@ -204,14 +217,14 @@ function startApp(){unsubs.splice(1).forEach(u=>u());entryUnsub&&entryUnsub();en
     if(notifReady)s.docChanges().forEach(c=>{if(c.type==='added'&&!c.doc.metadata.hasPendingWrites){const n=c.doc.data();toast('🔔 '+n.text,4500);try{if(Notification.permission==='granted')new Notification('ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം',{body:n.text,icon:'icon-192.png'})}catch(e){}}});
     notifReady=true;notifs=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));renderNotifs()},e=>console.error(e)));
   if(!$('#dFrom').value){const d=new Date();$('#dFrom').value=ymd(new Date(d.getFullYear(),d.getMonth(),1));$('#dTo').value=today();$('#rMonth').value=today().slice(0,7);$('#rDate').value=today()}
-  subscribeEntries();resetForm();feedback=[];squadFb=[];squadLinks=[];if(can.staff()){subscribeFeedback();subscribeSquad()}
+  applyDeepLinkDates();subscribeEntries();resetForm();feedback=[];squadFb=[];squadLinks=[];if(can.staff()){subscribeFeedback();subscribeSquad()}setTimeout(consumeDeepLink,1200);
   try{if('Notification'in window&&Notification.permission==='default')setTimeout(()=>Notification.requestPermission().catch(()=>{}),4000)}catch(e){}
   show(can.work()&&!entries.length&&false?'v-new':'v-dash')}
 
 /* ---------- entries (live) ---------- */
 function subscribeEntries(){entryUnsub&&entryUnsub();const f=$('#dFrom').value,t=$('#dTo').value;
   entryUnsub=onSnapshot(query(collection(db,'entries'),where('date','>=',f),where('date','<=',t),orderBy('date','desc')),{includeMetadataChanges:true},s=>{
-    entries=s.docs.map(d=>({id:d.id,_pending:d.metadata.hasPendingWrites,...d.data({serverTimestamps:'estimate'})}));renderDash();if(detailId&&$('#v-detail').classList.contains('active'))renderDetail()},e=>{console.error(e);toast('⚠️ '+e.code)})}
+    entries=s.docs.map(d=>({id:d.id,_pending:d.metadata.hasPendingWrites,...d.data({serverTimestamps:'estimate'})}));renderDash();if(detailId&&$('#v-detail').classList.contains('active'))renderDetail();consumeDeepLink()},e=>{console.error(e);toast('⚠️ '+e.code)})}
 ['#dFrom','#dTo'].forEach(s=>$(s).addEventListener('change',()=>{if($('#dFrom').value&&$('#dTo').value)subscribeEntries()}));
 ['#dArea','#dWard','#dWorker','#dType','#dSearch'].forEach(s=>$(s).addEventListener('input',()=>{if(s==='#dArea')fillFilters();renderDash()}));
 function uniq(a){return [...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y))}
@@ -236,7 +249,7 @@ function renderDash(){fillFilters();const list=filtered('d');const st=stats(list
   const byWard={};list.forEach(e=>{const k=(e.area?e.area+' · ':'')+(e.ward||e.placeName||'-');(byWard[k]=byWard[k]||[]).push(e)});
   const ward=Object.keys(byWard).length>1?`<div class="rp-sub">${ico('pin','sm')}വാർഡ് തിരിച്ച് <span class="en">(By ward)</span></div>`+Object.entries(byWard).map(([k,a])=>{const s=stats(a).avg;return `<div class="wardrow"><div>${esc(k)} <span class="en">(${a.length})</span></div><div class="bar"><i style="width:${s??0}%;background:${scoreColor(s)}"></i></div><b style="color:${scoreColor(s)}">${s??'–'}</b></div>`}).join(''):'';
   const kpi=(i,c,v,ml,en)=>`<div class="kpi"><div class="k">${hic(i,c)}<span>${ml}<br><span class="en">${en}</span></span></div><b>${v}</b></div>`;
-  $('#dStats').innerHTML=`<div class="kpis"><div class="scorecard">${ringHTML(st.avg)}<div class="lbl">ശുചിത്വ സ്കോർ<br><span class="en">Cleanliness score / 100</span></div></div>
+  $('#dStats').innerHTML=`<div class="dash-hero"><div class="dash-kicker">ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം</div><div class="dash-jd">${esc(jdLine())}</div></div><div class="kpis"><div class="scorecard">${ringHTML(st.avg)}<div class="lbl">ശുചിത്വ സ്കോർ<br><span class="en">Cleanliness score / 100</span></div></div>
     <div class="kgrid">${kpi('check2','','<span>'+list.length+'</span>','ജോലികൾ','Entries')}${kpi('badge','earth',st.awaiting,'അഭിപ്രായം ബാക്കി','Awaiting remark')}${kpi('camera','info',st.proof+'%','ഫോട്ടോ തെളിവ്','Before + after')}${kpi('users','warn',st.workers,'തൊഴിൽ','Worker-days')}</div></div>
     <div class="card"><div class="secttl">${hic('chart')}പ്രവർത്തനം <span class="en">(Activity – last 14 days)</span></div>${chartHTML(list)}</div>
     <div class="card dash-more">${fbDashHTML()}${sqDashHTML()}${typeDashHTML(list)}${ward}</div>`;
@@ -623,7 +636,7 @@ function entryHTML(e,photos,remarks,withPhotos=true){const rows=[['👷 തൊ�
   const grid=k=>{const a=photos.filter(p=>p.kind===k);return a.length?`<div class="rp-sub">${phCap(k)}</div><div class="rp-ph">${a.map(p=>`<figure><img src="${p.url||p.data}" alt="" loading="lazy" data-cap="${phCap(k)}">${phNoteHTML(p)}</figure>`).join('')}</div>`:''};
   return `<div class="rp-e card"><div class="rp-sub" style="font-size:16px">📅 ${fmtDate(e.date)} · ${esc(e.placeName)} ${kindBadge(e)} ${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">സ്കോർ ${e.score}</span>`:''}</div><table>${rows.map(x=>`<tr><td>${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('')}${gpsRow}</table>${e.mass?massBlockHTML(e):''}
     ${withPhotos?PH_ORDER.map(grid).join(''):''}${remarks?remarksHTML(remarks):''}</div>`}
-function remarksHTML(rs){if(!rs.length)return '';return `<div class="rp-sub">👮 ഉദ്യോഗസ്ഥരുടെ അഭിപ്രായം (Officer remarks)</div>`+rs.map(r=>{const t=RATE[r.rating];return `<div class="remark"><b>${esc(r.officerName)}</b>${r.desig?', '+esc(r.desig):''} ${t?`<span class="badge ${t[2]}">${t[0]} (${t[1]})</span>`:''}<div>${esc(r.text)}</div>${r.signature?`<img src="${r.signature}" alt="signature">`:''}<div class="hint">${r.createdAt?new Date(r.createdAt.seconds*1000).toLocaleString('en-IN'):''}</div></div>`}).join('')}
+function remarksHTML(rs){if(!rs.length)return '';return `<div class="rp-sub">ഉദ്യോഗസ്ഥരുടെ അഭിപ്രായം <i>Officer remarks</i></div>`+rs.map(r=>{const t=RATE[r.rating];return `<div class="remark neat"><div class="rm-hd"><b>${esc(r.officerName)}</b>${r.desig?', '+esc(r.desig):''}${t?`<span class="rm-rate">${rateStars(r.rating)} <b>${esc(t[0].replace(/^[^\s]+\s/,''))}</b> <i>(${t[1]})</i></span>`:''}</div><div class="rm-tx">${esc(r.text)}</div>${r.signature?`<img src="${r.signature}" alt="signature">`:''}<div class="hint">${r.createdAt?new Date(r.createdAt.seconds*1000).toLocaleString('en-IN'):''}</div></div>`}).join('')}
 function renderDetail(){const e=entries.find(x=>x.id===detailId);if(!e){$('#detOut').innerHTML=skelHTML(1);return}
   $('#jdLines').textContent=jdLine(e.circle);
   $('#detOut').innerHTML=entryHTML(e,detPhotos,null);{const b=$('#detPdf');if(!b.classList.contains('ready')||b.dataset.id!==e.id){b.classList.remove('ready');b.dataset.id=e.id;b.innerHTML=EPDF_LABEL;b.onclick=()=>entryPdfAction(e.id,'share',b)}$('#detSave').onclick=()=>entryPdfAction(e.id,'save',$('#detSave'));$('#detPrint').onclick=()=>entryPdfAction(e.id,'print',$('#detPrint'))}
@@ -692,7 +705,7 @@ function dailyEntryHTML(e,photos,rs,withPh){const sc=e.score!=null?`<span class=
   <tr><td>🗂️ വിഭാഗം (Category)</td><td class="catm">${esc(catMarks(e))}</td></tr>
   <tr><td>🧹 ജോലി (Work done)</td><td>${(e.works||[]).length?esc(regWorksText(e)):''}${e.mass?massBlockHTML(e,true):''}${e.waste!=null?` · 🗑️ ${e.waste} ${esc(e.wasteUnit||'')}`:''}</td></tr>
   <tr><td>📋 നില (Status)</td><td>${proof}${e.remarkCount?` · 💬 ${e.remarkCount}`:''}</td></tr>${e.notes?`<tr><td>📝 കുറിപ്പ് (Notes)</td><td>${esc(e.notes)}</td></tr>`:''}</table>
-  ${withPh&&ph.length?`<div class="dr-ph">${ph.map(p=>{const c=phCap(p.kind);return `<figure><img src="${p.url||p.data}" alt="" data-cap="${c}"><figcaption>${c} · ${esc(e.placeName)}${e.time?' · '+esc(e.time):''}</figcaption>${phNoteHTML(p)}</figure>`}).join('')}</div>`:''}
+  ${withPh?photoFramesHTML(e,ph):''}
   ${remarksHTML(rs)}</div>`}
 function dayFbHTML(list){if(!list.length)return '<p class="hint">ഈ ദിവസം സ്ഥലവാസികളുടെ അഭിപ്രായം ഇല്ല (No resident feedback this day)</p>';
   return list.map(f=>`<div class="dr-fb">${starsHTML(f.rating)} <b>${f.rating}/5</b> · <b>${esc(f.placeName||'')}</b>${f.ward?' · '+esc(f.ward):''} <span class="hint">${fbDate(f)?fbDate(f).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):''}${f.name?' · '+esc(f.name):''}</span>
@@ -777,7 +790,9 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);toast('�
 $('#rShare').onclick=async()=>{const t=await ensureShare();if(navigator.share){try{await navigator.share({title:'ഭദ്രം ഈ ഭൂമി – റിപ്പോർട്ട്',text:t});return}catch(e){if(e.name==='AbortError')return}}copyText(t)};
 $('#rWa').onclick=async()=>{const t=await ensureShare();window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')};
 $('#rCopy').onclick=async()=>copyText(await ensureShare());
-$('#rPrint').onclick=async()=>{if(!$('#reportOut .rp-h')||reportKey()!==lastReportKey)await makeReport();await printFormal($('#reportOut').innerHTML,{...reportMeta(),review:await reportReviewHTML()})};
+async function fullReportMeta(){const meta={...reportMeta(),review:await reportReviewHTML(),gen:new Date()};attachReportLinks(meta,lastReportList||[]);
+  const st=stats(lastReportList||[]);meta.cover=reportCoverHTML(lastReportList||[],st,meta,rMode==='month'?($('#rMonth').value||today().slice(0,7)):null);return meta}
+$('#rPrint').onclick=async()=>{if(!$('#reportOut .rp-h')||reportKey()!==lastReportKey)await makeReport();await printFormal($('#reportOut').innerHTML,await fullReportMeta())};
 /* ---------- on-device PDF (html2canvas + jsPDF, vendored for offline) ---------- */
 let pdfReady=null,pdfBusy=false;
 const loadScript=src=>new Promise((res,rej)=>{if(document.querySelector(`script[data-src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.dataset.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s)});
@@ -794,7 +809,8 @@ async function buildReportPdf(){
   await Promise.all([loadScript('vendor/html2canvas.min.js'),loadScript('vendor/jspdf.umd.min.js')]);
   if(!$('#reportOut .rp-h')||reportKey()!==lastReportKey)await makeReport();
   const title=rMode==='day'?`Daily report ${($('#rDate').value||'').split('-').reverse().join('/')}`:`Monthly report ${$('#rMonth').value}`;
-  const pdf=await htmlToPdf($('#reportOut').innerHTML,title,pdfProg,{...reportMeta(),review:await reportReviewHTML()});
+  const meta=await fullReportMeta();
+  const pdf=await htmlToPdf($('#reportOut').innerHTML,title,pdfProg,meta);
   pdfProg(true,'✅ PDF തയ്യാർ (Ready)',1);
   const name=`Bhadram-Ee-Bhoomi-${rMode==='day'?'Daily-Report-'+$('#rDate').value:'Monthly-Report-'+$('#rMonth').value}.pdf`;
   const blob=pdf.output('blob');return {file:new File([blob],name,{type:'application/pdf'}),blob,name,title,key:reportKey(),pages:pdf.getNumberOfPages()}}
@@ -816,7 +832,7 @@ function entryPdfHTML(e,photos,remarks){
   const proof=photoStatus(e);
   const t=typeInfo(placeTypeOf(e),e);
   const rows=[['📅 തീയതി (Date)',esc(fmtDate(e.date))],['🕐 സമയം (Time)',esc(e.time||'')],['📍 സ്ഥലം / വാർഡ് (Place / ward)',esc([e.placeName,e.ward,e.area].filter(Boolean).join(', '))+(e.mass&&!e.placeId?' <span class="en">(one-off)</span>':'')],
-    ['🏷️ സ്ഥല തരം (Place type)',hasStoredType(e)?esc(t.icon+' '+t.ml+(t.en?' ('+t.en+')':'')):''],['👷 തൊഴിലാളി (Worker)',esc(e.workerName||'')],['👥 തൊഴിലാളികളുടെ എണ്ണം (Workers)',e.workers!=null?esc(e.workers):''],['📝 തൊഴിലാളികളുടെ പേരുകൾ (Workers\' names)',crewOf(e).length?crewOf(e).map((n,i)=>`${i+1}. ${esc(n)}`).join('<br>'):''],
+    ['🏛️ അധികാര പരിധി (Jurisdiction)',esc(jdLine(e.circle))],['🏷️ സ്ഥല തരം (Place type)',hasStoredType(e)?esc(t.icon+' '+t.ml+(t.en?' ('+t.en+')':'')):''],['👷 തൊഴിലാളി (Worker)',esc(e.workerName||'')],['👥 തൊഴിലാളികളുടെ എണ്ണം (Workers)',e.workers!=null?esc(e.workers):''],['📝 തൊഴിലാളികളുടെ പേരുകൾ (Workers\' names)',crewOf(e).length?crewOf(e).map((n,i)=>`${i+1}. ${esc(n)}`).join('<br>'):''],
     ['🗑️ മാലിന്യം (Waste)',e.waste!=null?esc(e.waste+' '+(e.wasteUnit||'')):''],['📋 നില (Status)',proof+(e.score!=null?` · സ്കോർ (Score) <b>${e.score}</b>`:'')],
     ['🛰️ ലൊക്കേഷൻ (Location)',e.gps?`${e.gps.lat.toFixed(5)}, ${e.gps.lng.toFixed(5)}${e.gps.acc?` (±${Math.round(e.gps.acc)} m)`:''}<br><span class="en">maps.google.com/?q=${e.gps.lat.toFixed(5)},${e.gps.lng.toFixed(5)}</span>`:'<span class="en">– (GPS ഇല്ല / not recorded)</span>'],
     ['📝 കുറിപ്പ് (Remarks / notes)',esc(e.notes||'')]].filter(x=>x[1]!=='');
@@ -825,7 +841,7 @@ function entryPdfHTML(e,photos,remarks){
   ${e.mass?`<div style="margin:6px 0">${kindBadge(e)}</div>`:''}
   <table class="rp-tbl" style="margin:8px 0"><tbody>${rows.map(r=>`<tr><td style="width:36%">${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>
   ${entryWorkTypesHTML(e)}
-  ${ph.length?`<div class="rp-sub" style="font-size:15px">📷 ഫോട്ടോകൾ (Photos): ${ph.length}</div><div class="dr-ph">${ph.map(p=>{const c=phCap(p.kind);return `<figure><img src="${p.url||p.data}" alt=""><figcaption>${c} · ${esc(e.placeName)}${e.time?' · '+esc(e.time):''}</figcaption>${phNoteHTML(p)}</figure>`}).join('')}</div>`:''}
+  ${photoFramesHTML(e,ph)}
   ${remarks&&remarks.length?remarksHTML(remarks):'<div class="rp-sub">👮 ഉദ്യോഗസ്ഥരുടെ അഭിപ്രായം (Officer remarks)</div><p class="hint">ഇതുവരെ ഇല്ല (None yet)</p>'}`+CREDIT()}
 let entryPdfBusy=false;const EPDF_LABEL='<svg class="ic"><use href="#i-share"/></svg><span>PDF അയയ്ക്കുക / WhatsApp <small class="en">(Share)</small></span>';
 function detProg(on,msg,frac){const w=$('#detPdfProg');if(!w)return;w.hidden=!on;if(msg!=null)$('#detPdfMsg').textContent=msg;if(frac!=null)w.querySelector('.bar i').style.width=Math.round(frac*100)+'%'}
@@ -833,7 +849,7 @@ async function entryData(id){let e=entries.find(x=>x.id===id);if(!e){const d=awa
   const [ps,rs]=await Promise.all([getDocs(collection(db,'entries',id,'photos')),getDocs(collection(db,'entries',id,'remarks'))]);
   const photos=ps.docs.map(d=>d.data()),remarks=rs.docs.map(d=>d.data({serverTimestamps:'estimate'})).sort((x,z)=>(x.createdAt?.seconds||0)-(z.createdAt?.seconds||0));
   const dd=(e.date||'').split('-').reverse().join('/');const rv=await getReview(e.date);
-  const meta={review:reviewPdfHTML(rv,e.date),titleMl:`ജോലി റിപ്പോർട്ട് – ${fmtDate(e.date)}${e.time?' · '+e.time:''}${e.mass?' ('+kindText(e,false,false)+')':''}`,titleEn:`Work Entry Report – ${dd}${e.time?' '+e.time:''}${e.mass?' ('+kindText(e,true,false)+')':''}`,id:`WE-${(e.date||'').replace(/-/g,'')}-${(e.time||'').replace(':','')}-${id.slice(0,6).toUpperCase()}`,jdLines:jdLines(e.circle)};
+  const meta={review:reviewPdfHTML(rv,e.date),titleMl:`ജോലി റിപ്പോർട്ട് – ${fmtDate(e.date)}${e.time?' · '+e.time:''}${e.mass?' ('+kindText(e,false,false)+')':''}`,titleEn:`Work Entry Report – ${dd}${e.time?' '+e.time:''}${e.mass?' ('+kindText(e,true,false)+')':''}`,id:`WE-${(e.date||'').replace(/-/g,'')}-${(e.time||'').replace(':','')}-${id.slice(0,6).toUpperCase()}`,jdLines:jdLines(e.circle),place:[e.placeName,e.ward,e.area].filter(Boolean).join(', '),when:[e.date,e.time].filter(Boolean).join(' '),worker:e.workerName||''};attachReportLinks(meta,null,e);
   return {e,html:entryPdfHTML(e,photos,remarks),meta,title:`Work entry ${dd} ${e.time||''}`,sig:JSON.stringify([e.updatedAt||e.createdAt||null,photos.length,remarks.length,remarks.map(r=>r.text||'').join('|').length,rv?JSON.stringify(rv):''])}}
 let entryPdfCache=null;
 async function buildEntryPdf(id){await Promise.all([loadScript('vendor/html2canvas.min.js'),loadScript('vendor/jspdf.umd.min.js')]);
@@ -871,24 +887,114 @@ const noEmoji=t=>String(t||'').replace(/[\u00A9\u00AE\u2122]/g,m=>m).replace(EMO
 function stripEmojiDom(root){const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const L=[];let n;while((n=tw.nextNode()))L.push(n);
   for(const t of L){if(t.parentElement?.closest('.pcb'))continue;const v=t.nodeValue.replace(EMOJI_RE,'').replace(/\uFE0F/g,'');if(v!==t.nodeValue)t.nodeValue=v}}
 const fmtGen=d=>`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+/* ---- v33: dignified formal PDFs + two real feedback QR links ---- */
+function qrImgHTML(text,px=92){try{if(!text||!window.qrcode)return '';const q=window.qrcode(0,'M');q.addData(String(text));q.make();const src=q.createDataURL(3,1);return `<img class="doc-qr" src="${src}" width="${px}" height="${px}" alt="QR">`}catch(e){return ''}}
+const PUBLIC_BASE='https://ktrahul0757dotcom.github.io/cleaning-diary/';
+function publicBase(){if(EMU||location.hostname==='localhost'||location.hostname==='127.0.0.1')return PUBLIC_BASE;
+  const dir=location.pathname.replace(/\/[^/]*$/,'/');return location.origin+dir}
+function officerRemarkUrl(o){const u=new URL('index.html',publicBase());
+  if(o.entry)u.searchParams.set('entry',o.entry);if(o.date)u.searchParams.set('date',o.date);if(o.month)u.searchParams.set('month',o.month);
+  if(o.place)u.searchParams.set('place',o.place);if(o.circle)u.searchParams.set('circle',o.circle);if(o.report)u.searchParams.set('report',o.report);
+  return u.toString()}
+function publicFeedbackUrl(o){const u=new URL('feedback.html',publicBase());
+  if(o.place)u.searchParams.set('place',o.place);
+  else if(o.places&&o.places.length){if(o.places.length===1)u.searchParams.set('place',o.places[0]);else u.searchParams.set('places',o.places.join(','))}
+  if(o.date)u.searchParams.set('date',o.date);if(o.month)u.searchParams.set('month',o.month);
+  if(o.circle)u.searchParams.set('circle',o.circle);if(o.entry)u.searchParams.set('entry',o.entry);if(o.report)u.searchParams.set('report',o.report);
+  return u.toString()}
+function reportLinkOpts(list,meta,e){const o={report:meta&&meta.id||''};
+  if(e){if(e.id)o.entry=e.id;if(e.date)o.date=e.date;if(e.placeId)o.place=e.placeId;if(e.circle)o.circle=circleName(e.circle)}
+  else{
+    const dates=[...new Set((list||[]).map(x=>x.date).filter(Boolean))].sort();
+    const places=[...new Set((list||[]).map(x=>x.placeId).filter(Boolean))];
+    const circles=uniqCircles(list||[]);
+    if(rMode==='day')o.date=$('#rDate')?.value||dates[0]||today();
+    if(rMode==='month')o.month=$('#rMonth')?.value||((dates[0]||today()).slice(0,7));
+    if(places.length===1)o.place=places[0];else if(places.length)o.places=places;
+    if(circles.length===1)o.circle=circles[0];
+    const pl=$('#rPlace')?.value;if(pl)o.place=pl}
+  return o}
+function attachReportLinks(meta,list,e){const o=reportLinkOpts(list,meta,e);meta.officerUrl=officerRemarkUrl(o);meta.publicUrl=publicFeedbackUrl(o);meta.linkOpts=o;return meta}
+function prettyLink(url){try{return decodeURI(url)}catch(e){return url}}
+function qrPairHTML(officerUrl,publicUrl,size){if(!officerUrl&&!publicUrl)return '';
+  const px=size==='sm'?72:size==='lg'?118:96;
+  const card=(url,ttl,en,cls)=>!url?'':`<div class="qr-card ${cls||''}">${qrImgHTML(url,px)}<div class="qr-ttl">${ttl}</div><div class="qr-en">${en}</div><div class="qr-url">${esc(prettyLink(url))}</div></div>`;
+  return `<div class="qr-pair ${size||''}">
+    ${card(officerUrl,'ഉദ്യോഗസ്ഥർക്ക് അഭിപ്രായം രേഖപ്പെടുത്താൻ','Officers: record remarks (sign in required)','qr-off')}
+    ${card(publicUrl,'സ്ഥലവാസികൾക്കും പൊതുജനങ്ങൾക്കും അഭിപ്രായം അറിയിക്കാം','Residents and the public: share feedback (no staff login)','qr-pub')}</div>`}
+
+function rateStars(rating){const n=rating==='good'?3:rating==='ok'?2:rating==='bad'?1:0;if(!n&&rating)return '';return `<span class="rtstars">${'★'.repeat(n)}${'☆'.repeat(Math.max(0,3-n))}</span>`}
+function stampLine(e){const bits=[];if(e.date)bits.push(fmtDate(e.date));if(e.time)bits.push(e.time);if(e.placeName)bits.push(e.placeName);
+  if(e.gps&&e.gps.lat!=null)bits.push(`${(+e.gps.lat).toFixed(5)}, ${(+e.gps.lng).toFixed(5)}${e.gps.acc?` ±${Math.round(e.gps.acc)} m`:''}`);return bits.join(' · ')}
+function baFrame(p,e,ml,en){if(!p)return `<figure class="ba-ph empty"><div class="ba-lbl">${esc(ml)} <i>${esc(en)}</i></div><div class="ba-miss">ഫോട്ടോ ഇല്ല<br><i>No photo recorded</i></div></figure>`;
+  const cap=stampLine(e);return `<figure class="ba-ph"><div class="ba-lbl">${esc(ml)} <i>${esc(en)}</i></div><img src="${p.url||p.data}" alt="${esc(ml)}"><figcaption>${esc(cap)}${phNoteHTML(p)}</figcaption></figure>`}
+function photoFramesHTML(e,photos){const ph=(photos||[]).slice().sort(phSort);if(!ph.length)return '';
+  const g={before:[],after:[],present:[]};ph.forEach(p=>{(g[p.kind]||(g[p.kind]=[])).push(p)});
+  let h='';const n=Math.max(g.before.length,g.after.length);
+  if(n){h+=`<div class="rp-sub">മുമ്പും ശേഷവും <i>Before &amp; After</i></div>`;
+    for(let i=0;i<n;i++)h+=`<div class="ba-row">${baFrame(g.before[i],e,'മുമ്പ്','Before')}${baFrame(g.after[i],e,'ശേഷം','After')}</div>`}
+  if(g.present.length){h+=`<div class="rp-sub">ഇപ്പോഴത്തെ അവസ്ഥ <i>Present status</i></div><div class="ba-row present">`+g.present.map(p=>baFrame(p,e,'ഇപ്പോഴത്തെ അവസ്ഥ','Present')).join('')+`</div>`}
+  return h}
+function monthBarsHTML(list,month){if(!month||!/^\d{4}-\d{2}$/.test(month))return '';
+  const [y,mo]=month.split('-').map(Number);const dim=new Date(y,mo,0).getDate();
+  const cnt={};for(let d=1;d<=dim;d++)cnt[month+'-'+String(d).padStart(2,'0')]=0;
+  (list||[]).forEach(e=>{if(e.date&&cnt[e.date]!=null)cnt[e.date]++});
+  const vals=Object.values(cnt),max=Math.max(0,...vals);if(!max)return '';
+  const cols=Object.keys(cnt).sort().map(k=>{const v=cnt[k],day=+k.slice(-2),h=v?Math.max(8,Math.round(v/max*120)):0;
+    const lab=(day===1||day===dim||day%5===0)?String(day):'';
+    return `<div class="mbar"><div class="mbar-v">${v?v:''}</div><div class="mbar-f" style="height:${h}px"></div><div class="mbar-d">${lab}</div></div>`}).join('');
+  return `<div class="cov-chart"><div class="rp-sub">ദിവസം തിരിച്ചുള്ള ജോലി എൻട്രികൾ <i>Entries per day (from saved work only)</i></div>
+    <div class="mbars-html">${cols}</div></div>`}
+function reportCoverHTML(list,st,meta,month){const cs=uniqCircles(list||[]);
+  const kpis=[[list.length,'ജോലി എൻട്രികൾ','Entries'],[st.days,'ജോലിയുള്ള ദിവസം','Days with work'],[st.places,'സ്ഥലം','Places'],
+    [st.workers,'തൊഴിൽ','Worker-days'],[st.photos,'ഫോട്ടോ','Photos'],[st.proof+'%','ഫോട്ടോ തെളിവ്','Before + after proof']];
+  if(st.scored)kpis.push([`${st.avg}/100`,'ശുചിത്വ സ്കോർ',`From ${st.scored} remarked ${st.scored===1?'entry':'entries'}`]);
+  kpis.push([st.awaiting,'അഭിപ്രായം ബാക്കി','Awaiting remark']);
+  if(st.waste&&Object.keys(st.waste).length)kpis.push([Object.entries(st.waste).map(([u,v])=>`${+v.toFixed(2)} ${u}`).join(', '),'മാലിന്യം','Waste recorded']);
+  return `<div class="cov-inner${month?'':' daily'}">
+    <div class="cov-kicker">ശുചീകരണ ജോലി രേഖ <i>Official work record · ഭദ്രം ഈ ഭൂമി</i></div>
+    <div class="cov-names"><b>ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം</b><span>Bhadram Ee Bhoomi – Daily Cleaning</span></div>
+    <div class="cov-jd">${esc((meta.jdLines&&meta.jdLines[0])||jdLine(cs.join(', ')))}</div>
+    <div class="cov-title"><b>${esc(meta.titleMl||'')}</b><span>${esc(meta.titleEn||'')}</span></div>
+    <div class="cov-idrow"><div><div class="k">റിപ്പോർട്ട് നമ്പർ <i>Report No.</i></div><b>${esc(meta.id||'')}</b></div>
+      <div><div class="k">തയ്യാറാക്കിയത് <i>Prepared by</i></div><b>${esc(meDoc?.name||'')}</b><div class="s">${esc(noEmoji((meDoc?.desig||'').trim()||ROLES[meDoc?.role]||''))}</div></div>
+      <div><div class="k">തയ്യാറാക്കിയ സമയം <i>Generated</i></div><b>${esc(fmtGen(meta.gen||new Date()))}</b></div></div>
+    <div class="cov-kpis">${kpis.map(([v,ml,en])=>`<div class="cov-kpi"><b>${esc(String(v))}</b><span>${esc(ml)}</span><i>${esc(en)}</i></div>`).join('')}</div>
+    ${qrPairHTML(meta.officerUrl,meta.publicUrl,month?'':'lg')}
+    ${month?monthBarsHTML(list,month):''}
+    <p class="cov-note">ഈ പേജിലെ കണക്കുകൾ ആപ്പിൽ സേവ് ചെയ്ത ജോലി എൻട്രികളിൽ നിന്ന് മാത്രമാണ്. ഇല്ലാത്ത വിവരം ചേർത്തിട്ടില്ല. <i>Figures are taken only from saved work entries. Nothing is invented.</i></p>
+    <p class="cov-credit">ആപ്പ് ഡെവലപ്പർ: രാഹുൽ കെ.ടി. (Grok സഹായത്തോടെ) · Developed by Rahul K T with Grok</p>
+  </div>`}
+
 function formalHTML(html,meta){const d=document.createElement('div');d.innerHTML=html;
   const h=d.querySelector('.rp-h');const filt=h?.querySelector('.rp-filt')?.textContent||'';if(h)h.remove();
   d.querySelectorAll('svg.ic,.mark,.hic').forEach(x=>x.remove());
   d.querySelectorAll('.pcb').forEach(b=>{b.textContent=b.classList.contains('on')?'✓':''});
   stripEmojiDom(d);const gen=meta.gen||new Date();const jd=(meta.jdLines&&meta.jdLines.length)?meta.jdLines:jdLines();const role=noEmoji((meDoc?.desig||'').trim()||ROLES[meDoc?.role]||'');
-  const head=`<div class="lh"><div class="lh-top"><div class="lh-mark">${MARK_SVG}</div><div class="lh-name"><b>ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം</b><span>Bhadram Ee Bhoomi – Daily Cleaning</span></div>${jd.length?`<div class="lh-office">${jd.map(esc).join('<br>')}</div>`:''}</div>
+  const cover=meta.cover?`<div class="cov">${meta.cover}</div>`:'';
+  const qrs=qrPairHTML(meta.officerUrl,meta.publicUrl);
+  const head=`<div class="lh"><div class="lh-top"><div class="lh-mark">${MARK_SVG}</div><div class="lh-name"><b>ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം</b><span>Bhadram Ee Bhoomi – Daily Cleaning</span><em class="lh-kick">ശുചീകരണ ജോലി രേഖ · Official work record</em></div>${jd.length?`<div class="lh-office">${jd.map(esc).join('<br>')}</div>`:''}</div>
     <div class="lh-title"><b>${esc(meta.titleMl)}</b><span>${esc(meta.titleEn)}</span></div>
-    <table class="lh-meta"><tr><td>റിപ്പോർട്ട് നമ്പർ <i>Report No.</i></td><td><b>${esc(meta.id)}</b></td><td>തയ്യാറാക്കിയ സമയം <i>Generated</i></td><td>${fmtGen(gen)}</td></tr>${filt?`<tr><td>ഫിൽറ്റർ <i>Filter</i></td><td colspan="3">${esc(noEmoji(filt))}</td></tr>`:''}</table></div>`;
+    <table class="lh-meta"><tr><td>റിപ്പോർട്ട് നമ്പർ <i>Report No.</i></td><td><b>${esc(meta.id)}</b></td><td>തയ്യാറാക്കിയ സമയം <i>Generated</i></td><td>${fmtGen(gen)}</td></tr>${filt?`<tr><td>ഫിൽറ്റർ <i>Filter</i></td><td colspan="3">${esc(noEmoji(filt))}</td></tr>`:''}</table></div>${(!meta.cover&&qrs)?qrs:''}`;
   const line='<span class="sg-line"></span>';
-  const sign=`<div class="sigblk"><table><tr><th>തയ്യാറാക്കിയത് <i>Prepared by</i></th><th>പരിശോധിച്ചത് <i>Verified by</i></th></tr>
+  const sign=`<div class="sigblk">${qrs?`<div class="sig-qrs">${qrPairHTML(meta.officerUrl,meta.publicUrl,'sm')}</div>`:''}<table><tr><th>തയ്യാറാക്കിയത് <i>Prepared by</i></th><th>പരിശോധിച്ചത് <i>Verified by</i></th></tr>
     <tr><td>പേര് <i>Name</i>: <b>${esc(meDoc?.name||'')}</b></td><td>പേര് <i>Name</i>: ${line}</td></tr>
     <tr><td>പദവി <i>Designation</i>: ${esc(role)}</td><td>പദവി <i>Designation</i>: ${line}</td></tr>
     <tr><td>തീയതി <i>Date</i>: ${fmtGen(gen).slice(0,10)}</td><td>തീയതി <i>Date</i>: ${line}</td></tr>
     <tr class="sg"><td>ഒപ്പ് <i>Signature</i>: ${line}</td><td>ഒപ്പ് <i>Signature</i>: ${line}</td></tr></table></div>`;
-  return head+d.innerHTML+sign+(meta.review?`<div class="rvwrap">${meta.review}</div>`:'')}
+  return cover+head+d.innerHTML+sign+(meta.review?`<div class="rvwrap">${meta.review}</div>`:'')}
 function reportMeta(){const fk=[$('#rArea').value,$('#rWard').value,$('#rPlace').value,$('#rWorker').value,$('#rType').value].join('|');let hsh=0;for(const c of fk)hsh=(hsh*31+c.charCodeAt(0))>>>0;const sfx=fk.replace(/\|/g,'')?'-F'+hsh.toString(36).slice(0,4).toUpperCase():'';
   if(rMode==='day'){const d=$('#rDate').value||today();return {titleMl:`ദിവസ റിപ്പോർട്ട് – ${fmtDate(d)}`,titleEn:`Daily Cleaning Report – ${d.split('-').reverse().join('/')}`,id:`DR-${d.replace(/-/g,'')}${sfx}`,jdLines:jdOfficeLines(lastReportList)}}
   const m=$('#rMonth').value||today().slice(0,7);const [y,mo]=m.split('-');return {titleMl:`മാസ റിപ്പോർട്ട് – ${fmtMonth(m)}`,titleEn:`Monthly Cleaning Report – ${new Date(+y,+mo-1,1).toLocaleString('en-GB',{month:'long'})} ${y}`,id:`MR-${y}${mo}${sfx}`,jdLines:jdOfficeLines(lastReportList)}}
+function footCanvas(meta,i,n){const W=718,H=36,S=3;const c=document.createElement('canvas');c.width=W*S;c.height=H*S;const x=c.getContext('2d');x.scale(S,S);
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.strokeStyle='#14532d';x.lineWidth=1.2;x.beginPath();x.moveTo(0,1);x.lineTo(W,1);x.stroke();
+  x.fillStyle='#111';x.textBaseline='middle';x.font='700 12px "Noto Sans Malayalam","Inter",sans-serif';
+  x.textAlign='left';x.fillText('ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം',2,13);
+  x.textAlign='right';x.fillText(`പേജ് ${i} / ${n}`,W-2,13);
+  x.font='11px "Noto Sans Malayalam","Inter",sans-serif';x.fillStyle='#222';
+  x.textAlign='left';x.fillText('ആപ്പ് ഡെവലപ്പർ: രാഹുൽ കെ.ടി. (Grok സഹായത്തോടെ)  ·  Developed by Rahul K T with Grok',2,27);
+  x.textAlign='right';x.fillText(meta.id||'',W-2,27);return c.toDataURL('image/png')}
 function textCanvas(parts,w,h){const S=3;const c=document.createElement('canvas');c.width=w*S;c.height=h*S;const x=c.getContext('2d');x.scale(S,S);x.fillStyle='#fff';x.fillRect(0,0,w,h);
   x.strokeStyle='#111';x.lineWidth=.8;x.beginPath();x.moveTo(0,parts.top?h-1:1);x.lineTo(w,parts.top?h-1:1);x.stroke();
   x.fillStyle='#111';x.font=`11px "Noto Sans Malayalam","Inter",sans-serif`;x.textBaseline='middle';
@@ -899,10 +1005,10 @@ function pageImg(cv,hasPh,Q){const jpg=cv.toDataURL('image/jpeg',Q);if(hasPh)ret
 /* render report-style HTML into an A4 PDF (rasterised so Malayalam always renders) */
 async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta);
   await Promise.all([loadScript('vendor/html2canvas.min.js'),loadScript('vendor/jspdf.umd.min.js')]);
-  try{await document.fonts.ready}catch(e){}
+  try{await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,4000))])}catch(e){}
   const W=794,PAGE_H=Math.floor(277*W/190),MM=190/W;
   const sheet=document.createElement('div');sheet.className='pdfpage'+(meta?' fsheet':'');sheet.innerHTML=html;document.body.appendChild(sheet);
-  await Promise.all([...sheet.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):0));
+  await Promise.race([Promise.all([...sheet.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):0)),new Promise(r=>setTimeout(r,20000))]);
   // split blocks taller than a page: group their children into page-sized chunks, each wrapped in a shallow copy of the parent
   const LIM=PAGE_H*0.92, FIT=0.85;
   const hd=c=>c.classList.contains('rp-sub')||c.classList.contains('ewt-h')||c.classList.contains('rv-h')||c.classList.contains('rv-sub')||/^H[1-4]$/.test(c.tagName);const isHead=el=>hd(el)||(el.children.length>0&&el.children.length<=2&&[...el.children].every(hd));
@@ -939,7 +1045,8 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
   /* officers' evaluation: one page when possible, placed immediately before the last (signature) page */
   const rvEl=sheet.querySelector(':scope>.rvwrap');let rvSheet=null;
   if(rvEl){rvSheet=document.createElement('div');rvSheet.className=sheet.className;while(rvEl.firstChild)rvSheet.appendChild(rvEl.firstChild);rvEl.remove();document.body.appendChild(rvSheet)}
-  const pages=paginate(sheet);
+  const covEl=sheet.querySelector(':scope>.cov');if(covEl)covEl.remove()
+  const pages=paginate(sheet);if(covEl)pages.unshift([covEl]);
   if(rvSheet){const kids=[...rvSheet.children];const h=spanH(kids[0],kids[kids.length-1]);
     let rp;if(!kids.length)rp=[];else if(h<=PAGE_H||(h/PAGE_H)<=1/FIT)rp=[kids];else rp=paginate(rvSheet);
     /* keep signature as the last page; leftover photos/remarks stay on the preceding content page */
@@ -969,7 +1076,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
   sheet.remove();rvSheet?.remove();
   const n=pdf.getNumberOfPages();
   for(let i=1;i<=n;i++){pdf.setPage(i);
-    if(meta){pdf.addImage(textCanvas({l:'Generated by ഭദ്രം ഈ ഭൂമി (Bhadram Ee Bhoomi)',c:meta.id,r:`Page ${i} of ${n}`},718,22),'PNG',10,287.5,190,190*22/718,undefined,'FAST');
+    if(meta){pdf.addImage(footCanvas(meta,i,n),'PNG',10,284.8,190,190*36/718,undefined,'FAST');
       if(i>1)pdf.addImage(textCanvas({l:'ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം',r:noEmoji(meta.titleMl),top:true},718,22),'PNG',10,2.2,190,190*22/718,undefined,'FAST')}
     else{pdf.setFontSize(10);pdf.setTextColor(17);pdf.text(`Bhadram Ee Bhoomi - Daily Cleaning  |  ${title}  |  ${i}/${n}`,105,292,{align:'center'})}}
   return pdf}
@@ -1271,4 +1378,4 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
     // safety net: if the server already has a newer version than this page, reload once (or offer the button while a form is open)
     latestVer().then(L=>{if(L&&L!==APP_VER){check();if(formBusy())showUpdateBar();else if(sessionStorage.getItem('updTried')!==L){sessionStorage.setItem('updTried',L);setTimeout(()=>forceUpdate(),1500)}}})
   }).catch(()=>{})}
-window.__app={APP_VER,reviewPdfHTML,htmlToPdf,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
+window.__app={APP_VER,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
