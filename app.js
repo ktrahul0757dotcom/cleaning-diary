@@ -1,4 +1,4 @@
-const APP_VER='v37';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v38';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -66,6 +66,7 @@ function typeInfo(id,obj){if(id===TYPELESS_DAILY_ID)return {id:TYPELESS_DAILY_ID
   const t=typeById(id)||(obj&&obj.typeLabel?{id,icon:obj.typeIcon||'🏷️',ml:obj.typeLabel,en:''}:OTHER_TYPE);
   const other=obj&&(obj.typeOther||obj.placeTypeOther);return (t.id==='other'&&other)?{...t,ml:'മറ്റുള്ളവ: '+other,en:'Other'}:t}
 const typeBadge=(id,obj)=>{const t=typeInfo(id,obj);return `<span class="tbadge"><i class="te">${t.icon}</i>${esc(t.ml)}${t.en?` <span style="opacity:.75;font-weight:500">(${esc(t.en)})</span>`:''}</span>`};
+const entryTypeBadge=e=>{const id=placeTypeOf(e);return id===TYPELESS_DAILY_ID?typeBadge(id,e):''};
 const ico=(n,c='')=>`<svg class="ic ${c}"><use href="#i-${n}"/></svg>`;
 const hic=(n,c='')=>`<span class="hic ${c}">${ico(n)}</span>`;
 const MARK_SVG=`<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="11" cy="13.6" r="7" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M4.4 15.3c2.1-.9 4.4-.9 6.6 0s4.5.9 6.6 0" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".9"/><path d="M12.6 11.6C12.7 6.6 15.7 3.4 21.2 3c-.2 5.4-3.4 8.5-8.6 8.6z" fill="#9be8c6"/><path d="M12.8 11.4 17.2 7" stroke="#0b5d4b" stroke-width="1.1" stroke-linecap="round"/></svg>`;
@@ -236,7 +237,7 @@ function fillFilters(){for(const p of ['d','r']){const ar=$(`#${p}Area`),wd=$(`#
   wd.innerHTML='<option value="">എല്ലാ വാർഡും (All wards)</option>'+uniq(places.filter(x=>!ar.value||x.area===ar.value).map(x=>x.ward).concat(entries.filter(e=>!ar.value||e.area===ar.value).map(e=>e.ward))).map(x=>`<option>${esc(x)}</option>`).join('');wd.value=w;
   wk.innerHTML='<option value="">എല്ലാ തൊഴിലാളികളും (All workers)</option>'+users.filter(u=>['worker','supervisor','admin'].includes(u.role)).map(u=>`<option value="${u.uid}">${esc(u.name)}</option>`).join('');wk.value=k}
   {const s=$('#rPlace'),v=s.value,a=$('#rArea').value,w=$('#rWard').value;s.innerHTML='<option value="">എല്ലാ സ്ഥലവും (All places)</option>'+places.filter(p=>(!a||p.area===a)&&(!w||p.ward===w)).map(p=>`<option value="${p.id}">${esc(p.name)}${p.ward?' – '+esc(p.ward):''}${placeOffTag(p)}</option>`).join('');s.value=v}
-  for(const id of ['#dType','#rType']){const s=$(id),v=s.value;s.innerHTML=typeOptions('എല്ലാ തരവും (All types)')+`<option value="${TYPELESS_DAILY_ID}">🧹 ദൈനംദിന ശുചീകരണം (Daily cleaning)</option>`;s.value=v}
+  for(const id of ['#dType','#rType']){const s=$(id);if(s){s.innerHTML='';s.value=''}}
   $('#areaList').innerHTML=uniq(places.map(x=>x.area)).map(x=>`<option value="${esc(x)}">`).join('');$('#wardList').innerHTML=uniq(places.map(x=>x.ward)).map(x=>`<option value="${esc(x)}">`).join('')}
 function filtered(p='d'){const ty=$(`#${p}Type`).value,a=$(`#${p}Area`).value,w=$(`#${p}Ward`).value,k=$(`#${p}Worker`).value,q=p==='d'?$('#dSearch').value.trim().toLowerCase():'';
   return entries.filter(e=>(!ty||placeTypeOf(e)===ty)&&(!a||e.area===a)&&(!w||e.ward===w)&&(!k||e.workerUid===k)&&(!q||[e.placeName,e.area,e.ward,e.workerName,e.notes,worksText(e),worksText(e,1),fmtDate(e.date)].join(' ').toLowerCase().includes(q)))}
@@ -259,7 +260,7 @@ function renderDash(){fillFilters();const list=filtered('d');const st=stats(list
   if(!$('#dStats .dash-more').textContent.trim())$('#dStats .dash-more').remove();
   if(!list.length){$('#dList').innerHTML=emptyHTML('inbox','ഈ കാലയളവിൽ ജോലികൾ ഇല്ല','No entries for this period');return}
   let h='',last='';for(const e of list){if(e.date!==last){h+=`<div class="dayhead">${ico('cal','sm')} ${fmtDate(e.date)}</div>`;last=e.date}const r=RATE[e.lastRating];
-    h+=`<div class="card entry" data-id="${e.id}">${e.thumb?`<img class="thumb" src="${e.thumb}" alt="">`:'<div class="thumb">🧹</div>'}<div class="info"><div class="t">📍 ${esc(e.placeName)} <span class="en">${esc(e.time||'')}</span></div><div>${kindBadge(e)}${typeBadge(placeTypeOf(e),e)}</div><div class="s">👷 ${esc(e.workerName)} · ${esc(e.ward||'')}</div>${crewOf(e).length?`<div class="s crs">👥 ${esc(crewOf(e).join(', '))}</div>`:''}<div class="s">${esc(worksText(e))}</div><div>${e.photoCount?`<span class="badge">📷 ${e.photoCount}</span>`:''}${r?`<span class="badge ${r[2]}">${r[0]}</span>`:'<span class="badge">💬 അഭിപ്രായം ബാക്കി</span>'}${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">${e.score}</span>`:''}${e._pending?'<span class="badge r-ok">⏫ സിങ്ക് ബാക്കി</span>':''}</div></div><button class="epdf" data-epdf="${e.id}" aria-label="PDF – അയയ്ക്കുക / സേവ് / പ്രിൻ്റ് (Share / Save / Print)" aria-haspopup="menu" title="PDF – അയയ്ക്കുക / സേവ് / പ്രിൻ്റ്">${ico('share')}<span>PDF</span></button></div>`}
+    h+=`<div class="card entry" data-id="${e.id}">${e.thumb?`<img class="thumb" src="${e.thumb}" alt="">`:'<div class="thumb">🧹</div>'}<div class="info"><div class="t">📍 ${esc(e.placeName)} <span class="en">${esc(e.time||'')}</span></div><div>${kindBadge(e)}${entryTypeBadge(e)}</div><div class="s">👷 ${esc(e.workerName)} · ${esc(e.ward||'')}</div>${crewOf(e).length?`<div class="s crs">👥 ${esc(crewOf(e).join(', '))}</div>`:''}<div class="s">${esc(worksText(e))}</div><div>${e.photoCount?`<span class="badge">📷 ${e.photoCount}</span>`:''}${r?`<span class="badge ${r[2]}">${r[0]}</span>`:'<span class="badge">💬 അഭിപ്രായം ബാക്കി</span>'}${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">${e.score}</span>`:''}${e._pending?'<span class="badge r-ok">⏫ സിങ്ക് ബാക്കി</span>':''}</div></div><button class="epdf" data-epdf="${e.id}" aria-label="PDF – അയയ്ക്കുക / സേവ് / പ്രിൻ്റ് (Share / Save / Print)" aria-haspopup="menu" title="PDF – അയയ്ക്കുക / സേവ് / പ്രിൻ്റ്">${ico('share')}<span>PDF</span></button></div>`}
   $('#dList').innerHTML=h;$$('#dList .entry').forEach(el=>el.onclick=()=>openDetail(el.dataset.id));$$('#dList [data-epdf]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();entryPdfMenu(b.dataset.epdf,b)})}
 
 /* ---------- places & users (admin) ---------- */
@@ -269,32 +270,30 @@ const isActivePlace=p=>p&&p.active!==false;
 const activePlaces=()=>places.filter(isActivePlace);
 const placeOffTag=p=>isActivePlace(p)?'':' (ഒഴിവാക്കി · removed)';
 function placeRowHTML(p,i,n,on){const sub=[p.ward,p.area].filter(Boolean).map(esc).join(' · ');
-  return `<div class="plrow${on?'':' off'}" data-row="${p.id}">${on?`<span class="plno">${i+1}</span>`:''}<div class="plnm"><b>${esc(p.name)}</b>${sub?` <span class="en">${sub}</span>`:''}<br>${typeBadge(p.type||'other',p)}</div>
+  return `<div class="plrow${on?'':' off'}" data-row="${p.id}">${on?`<span class="plno">${i+1}</span>`:''}<div class="plnm"><b>${esc(p.name)}</b>${sub?` <span class="en">${sub}</span>`:''}</div>
   <div class="plbtns">${on?`<button class="btn out sm iconbtn" data-pup="${p.id}" aria-label="move up" ${i===0?'disabled':''}>${ico('up')}</button><button class="btn out sm iconbtn" data-pdn="${p.id}" aria-label="move down" ${i===n-1?'disabled':''}>${ico('down')}</button><button class="btn sec sm iconbtn" data-pedit="${p.id}" aria-label="rename / edit">${ico('edit')}</button><button class="btn out sm iconbtn warnb" data-poff="${p.id}" aria-label="remove (deactivate)">${ico('pause')}</button>`
     :`<button class="btn sec sm" data-pon="${p.id}">${ico('undo','sm')}തിരികെ <span class="en">(Restore)</span></button>${can.admin()?`<button class="btn danger sm iconbtn" data-pdel="${p.id}" aria-label="delete permanently">${ico('trash')}</button>`:''}`}</div></div>`}
 function orderFix(b,act){act.forEach((p,k)=>{if(p.order!==k)b.update(doc(db,'places',p.id),{order:k,updatedBy:me.uid,updatedAt:serverTimestamp()})})}
 async function movePlace(id,dir){const act=activePlaces();const i=act.findIndex(p=>p.id===id),j=i+dir;if(i<0||j<0||j>=act.length)return;
   [act[i],act[j]]=[act[j],act[i]];const b=writeBatch(db);let n=0;act.forEach((p,k)=>{if(p.order!==k){b.update(doc(db,'places',p.id),{order:k,updatedBy:me.uid,updatedAt:serverTimestamp()});n++}});
   try{await b.commit()}catch(e){toast('⚠️ '+(e.code||e.message))}}
-function renderPlaces(){const sel=$('#fPlace'),cur=sel.value,ft=$('#fType').value;
-  const ftv=$('#fType').value;$('#fType').innerHTML=typeOptions('🔎 എല്ലാ തരവും (All types)');$('#fType').value=ftv;
-  const pv=$('#pType').value;$('#pType').innerHTML=typeOptions('-- തരം തിരഞ്ഞെടുക്കുക (Select type) --');$('#pType').value=pv;
+function placeGroupKey(p){const w=(p.ward||'').trim(),a=(p.area||'').trim();return (w&&a)?(w+' · '+a):(w||a||'മറ്റുള്ളവ (Other)')}
+function placeOptionsHTML(selPl){const map=new Map(),keys=[];
+  for(const p of selPl){const k=placeGroupKey(p);if(!map.has(k)){map.set(k,[]);keys.push(k)}map.get(k).push(p)}
+  const opt=p=>`<option value="${p.id}">${esc(p.name)}${p.ward?' – '+esc(p.ward):''}${p.area&&!p.ward?' ('+esc(p.area)+')':''}${placeOffTag(p)}</option>`;
+  if(keys.length<=1)return selPl.map(opt).join('');
+  return keys.map(k=>`<optgroup label="${esc(k)}">${map.get(k).map(opt).join('')}</optgroup>`).join('')}
+function renderPlaces(){const sel=$('#fPlace'),cur=sel.value;
   const selPl=places.filter(p=>isActivePlace(p)||(editing&&editing.placeId===p.id));
-  const groups=allTypes().map(t=>({t,ps:selPl.filter(p=>(p.type||'other')===t.id||(t.id==='other'&&!typeById(p.type||'other')))})).filter(g=>g.ps.length&&(!ft||g.t.id===ft));
-  sel.innerHTML='<option value="">-- സ്ഥലം തിരഞ്ഞെടുക്കുക (Select place) --</option>'+groups.map(g=>`<optgroup label="${g.t.icon} ${esc(g.t.ml)}${g.t.en?' ('+esc(g.t.en)+')':''}">${g.ps.map(p=>`<option value="${p.id}">${esc(p.name)}${p.ward?' – '+esc(p.ward):''}${p.area?' ('+esc(p.area)+')':''}${p.typeOther?' · '+esc(p.typeOther):''}${placeOffTag(p)}</option>`).join('')}</optgroup>`).join('');
+  sel.innerHTML='<option value="">-- സ്ഥലം തിരഞ്ഞെടുക്കുക (Select place) --</option>'+placeOptionsHTML(selPl);
   sel.value=cur;if(sel.value!==cur)sel.value='';syncMassForm();if(cur==='__oneoff'){sel.value=cur;syncMassForm()}
   $('#fPlaceHint').textContent=activePlaces().length?'':(can.sup()?'⚙️ ക്രമീകരണത്തിൽ സ്ഥലങ്ങൾ ചേർക്കുക (Add places in Settings)':'സൂപ്പർവൈസർ സ്ഥലങ്ങൾ ചേർക്കണം (Supervisor must add places)');
   {const act=activePlaces(),off=places.filter(p=>!isActivePlace(p));
   $('#pList').innerHTML=act.map((p,k)=>placeRowHTML(p,k,act.length,true)).join('')||'<p class="hint">ഇതുവരെ ഇല്ല – മുകളിൽ ചേർക്കുക (none yet – add above)</p>';
   $('#pCount').textContent=act.length;$('#pOffCount').textContent=off.length;$('#pOffWrap').style.display=off.length?'block':'none';
   $('#pOffList').innerHTML=off.map(p=>placeRowHTML(p,0,0,false)).join('')}
-  $('#ctDetails').style.display=can.admin()?'block':'none';
-  $('#ctList').innerHTML=customTypes.map(t=>`<span>${t.icon} ${esc(t.ml)} ${t.en?'('+esc(t.en)+')':''}<button data-ctdel="${t.id}" title="remove">✕</button></span>`).join('');
-  $$('[data-ctdel]').forEach(b=>b.onclick=async()=>{const t=customTypes.find(x=>x.id===b.dataset.ctdel);if(!await ask(`"${t.ml}" തരം നീക്കണോ? (Remove type?) – ഈ തരത്തിലുള്ള സ്ഥലങ്ങൾ "മറ്റുള്ളവ" ആയി കാണിക്കും.`))return;
-    setDoc(doc(db,'meta','placeTypes'),{types:customTypes.filter(x=>x.id!==t.id),updatedBy:me.uid,updatedAt:serverTimestamp()}).catch(e=>toast('⚠️ '+e.code))});
   renderQRList();renderFeedback();
   $$('#pList [data-pedit]').forEach(b=>b.onclick=()=>{const p=places.find(x=>x.id===b.dataset.pedit);editingPlace=p;$('#pArea').value=p.area||'';$('#pWard').value=p.ward||'';$('#pName').value=p.name||'';
-    $('#pType').value=typeById(p.type)?p.type:(p.type?'other':'');$('#pTypeOther').value=p.typeOther||'';$('#pTypeOther').style.display=$('#pType').value==='other'?'block':'none';
     $('#pAdd').innerHTML=ico('save')+'മാറ്റം സേവ് <span class="en">(Save place)</span>';$('#pCancel').style.display='flex';$('#pEditName').textContent=p.name||'';$('#pEditHint').style.display='block';$('#pName').scrollIntoView({block:'center'})});
   $$('#pList [data-pup]').forEach(b=>b.onclick=()=>movePlace(b.dataset.pup,-1));$$('#pList [data-pdn]').forEach(b=>b.onclick=()=>movePlace(b.dataset.pdn,1));
   $$('#pList [data-poff]').forEach(b=>b.onclick=async()=>{const p=places.find(x=>x.id===b.dataset.poff);
@@ -307,21 +306,15 @@ function renderPlaces(){const sel=$('#fPlace'),cur=sel.value,ft=$('#fType').valu
     if(!await ask(`"${p.name}" സ്ഥിരമായി ഡിലീറ്റ് ചെയ്യണോ? (Delete permanently?)\nപഴയ എൻട്രികൾ ഡിലീറ്റ് ആകില്ല, പക്ഷേ ഈ സ്ഥലം വീണ്ടും തിരികെ ചേർക്കാൻ കഴിയില്ല. (Old entries are kept, but this cannot be undone.)`))return;
     deleteDoc(doc(db,'places',p.id)).then(()=>toast('🗑️ ഡിലീറ്റ് ചെയ്തു (Deleted)')).catch(e=>toast('⚠️ '+e.code))});
   fillFilters()}
-$('#fType').onchange=renderPlaces;
-$('#pType').onchange=()=>{$('#pTypeOther').style.display=$('#pType').value==='other'?'block':'none'};
-function resetPlaceForm(){editingPlace=null;$('#pName').value='';$('#pType').value='';$('#pTypeOther').value='';$('#pTypeOther').style.display='none';$('#pAdd').innerHTML=ico('plus')+'ചേർക്കുക <span class="en">(Add place)</span>';$('#pCancel').style.display='none';$('#pEditHint').style.display='none'}
+function resetPlaceForm(){editingPlace=null;$('#pName').value='';$('#pAdd').innerHTML=ico('plus')+'ചേർക്കുക <span class="en">(Add place)</span>';$('#pCancel').style.display='none';$('#pEditHint').style.display='none'}
 $('#pCancel').onclick=resetPlaceForm;
-$('#pAdd').onclick=async()=>{const area=$('#pArea').value.trim(),ward=$('#pWard').value.trim(),name=$('#pName').value.trim(),type=$('#pType').value;if(!name)return toast('⚠️ സ്ഥലത്തിൻ്റെ പേര് നൽകുക (Enter place name)');
-  if(!type)return toast('⚠️ തരം തിരഞ്ഞെടുക്കുക (Select a type)');const t=typeById(type);
-  const data={area,ward,name,type,typeOther:type==='other'?$('#pTypeOther').value.trim().slice(0,80):'',typeLabel:t.ml,typeIcon:t.icon};
+$('#pAdd').onclick=async()=>{const area=$('#pArea').value.trim(),ward=$('#pWard').value.trim(),name=$('#pName').value.trim();if(!name)return toast('⚠️ സ്ഥലത്തിൻ്റെ പേര് നൽകുക (Enter place name)');
+  const data={area,ward,name};
   const btn=$('#pAdd');btn.disabled=true;
   try{if(editingPlace){await updateDoc(doc(db,'places',editingPlace.id),{...data,updatedBy:me.uid,updatedAt:serverTimestamp()});toast('✅ മാറ്റം സേവ് ചെയ്തു (Saved)')}
     else{const act=activePlaces(),b=writeBatch(db);orderFix(b,act);b.set(doc(collection(db,'places')),{...data,active:true,order:act.length,createdBy:me.uid,createdAt:serverTimestamp()});await b.commit();toast('✅ ചേർത്തു (Added)')}resetPlaceForm()}
   catch(e){toast('⚠️ '+(e.code||e.message))}
   finally{btn.disabled=false}};
-$('#ctAdd').onclick=()=>{const ml=$('#ctMl').value.trim(),en=$('#ctEn').value.trim(),icon=$('#ctIcon').value.trim()||'🏷️';if(!ml)return toast('⚠️ മലയാളം പേര് നൽകുക');
-  const id='c_'+Date.now().toString(36);setDoc(doc(db,'meta','placeTypes'),{types:[...customTypes,{id,icon:icon.slice(0,4),ml:ml.slice(0,40),en:en.slice(0,40)}],updatedBy:me.uid,updatedAt:serverTimestamp()}).then(()=>toast('✅ തരം ചേർത്തു (Type added)')).catch(e=>toast('⚠️ '+e.code));
-  $('#ctMl').value='';$('#ctEn').value='';$('#ctIcon').value=''};
 /* mass work types manager (Settings) */
 let editingDaily=null;
 function saveDaily(next,msg){setDoc(doc(db,'meta','dailyWorks'),{types:next.map(t=>({id:t.id,icon:t.icon||'',ml:t.ml,en:t.en||'',active:t.active!==false})),updatedBy:me.uid,updatedAt:serverTimestamp()}).catch(e=>toast('⚠️ '+(e.code||e.message)));if(msg)toast(msg)}
@@ -521,14 +514,13 @@ function crewReportHTML(list,monthly){const m=new Map();list.forEach(e=>crewOf(e
   return `<div class="rp-sub" style="font-size:15px">👥 തൊഴിലാളികളുടെ പേരുകൾ <span class="en">(Workers' names)</span>: ${rows.length}</div><table class="rp-tbl crtbl"><tr><th>#</th><th>പേര് (Name)</th>${monthly?'<th>ദിവസം (Days)</th>':''}<th>ജോലി (Entries)</th><th>സ്ഥലം (Places)</th></tr>${rows.map((o,i)=>`<tr><td>${i+1}</td><td>${esc(o.n)}</td>${monthly?`<td><b>${o.days.size}</b></td>`:''}<td>${o.es}</td><td>${esc([...o.pl].join(', '))}</td></tr>`).join('')}</table>`}
 function crewShare(list,monthly){const m=new Map();list.forEach(e=>crewOf(e).forEach(n=>{const k=n.toLowerCase();const o=m.get(k)||{n,days:new Set()};o.days.add(e.date);m.set(k,o)}));
   return m.size?`👥 തൊഴിലാളികൾ (Workers): ${m.size}\n`+[...m.values()].map(o=>`   • ${o.n}${monthly?` – ${o.days.size} ദിവസം`:''}`).join('\n'):''}
-function typeDashHTML(list){const m={};list.forEach(e=>{const k=placeTypeOf(e);(m[k]=m[k]||[]).push(e)});const ks=[...(m[TYPELESS_DAILY_ID]?[TYPELESS_DAILY_ID]:[]),...allTypes().map(t=>t.id).filter(k=>m[k]),...Object.keys(m).filter(k=>k!==TYPELESS_DAILY_ID&&!typeById(k))];if(ks.length<1)return '';
-  return `<div class="rp-sub">${ico('tag','sm')}തരം തിരിച്ച് <span class="en">(By type)</span></div>`+ks.map(k=>{const t=typeInfo(k),s=stats(m[k]).avg;return `<div class="wardrow"><div>${t.icon} ${esc(t.ml)} <span class="en">(${m[k].length})</span></div><div class="bar"><i style="width:${s??0}%;background:${scoreColor(s)}"></i></div><b style="color:${scoreColor(s)}">${s??'–'}</b></div>`}).join('')}
+function typeDashHTML(list){return ''}
 function typeReportHTML(list,fbList){const m={};const add=k=>m[k]=m[k]||{n:0,places:new Set(),fb:0,fbSum:0,score:[]};
-  list.forEach(e=>{const k=placeTypeOf(e);add(k);m[k].n++;m[k].places.add(e.placeId||e.placeName);if(e.score!=null)m[k].score.push(e.score)});
-  fbList.forEach(f=>{const k=placeTypeOf(f);add(k);m[k].fb++;m[k].fbSum+=f.rating});
-  const ks=[...(m[TYPELESS_DAILY_ID]?[TYPELESS_DAILY_ID]:[]),...allTypes().map(t=>t.id).filter(k=>m[k]),...Object.keys(m).filter(k=>k!==TYPELESS_DAILY_ID&&!typeById(k))];if(!ks.length)return '';
-  return `<div class="rp-sub" style="font-size:15px">🏷️ തരം തിരിച്ചുള്ള സംഗ്രഹം (Summary by type)</div><table class="rp-tbl"><tr><th>തരം (Type)</th><th>ജോലി (Work)</th><th>സ്ഥലങ്ങൾ (Places)</th><th>സ്കോർ (Score)</th><th>സ്ഥലവാസി ★ (Feedback avg)</th></tr>`+
-    ks.map(k=>{const o=m[k],t=typeInfo(k);return `<tr><td>${t.icon} ${esc(t.ml)}${t.en?' ('+esc(t.en)+')':''}</td><td>${o.n}</td><td>${o.places.size}</td><td>${o.score.length?Math.round(o.score.reduce((a,b)=>a+b,0)/o.score.length):'–'}</td><td>${o.fb?(o.fbSum/o.fb).toFixed(1)+' ('+o.fb+')':'–'}</td></tr>`}).join('')+'</table>'}
+  list.forEach(e=>{const k=placeGroupKey(e);add(k);m[k].n++;m[k].places.add(e.placeId||e.placeName);if(e.score!=null)m[k].score.push(e.score)});
+  (fbList||[]).forEach(f=>{const k=placeGroupKey(f);add(k);m[k].fb++;m[k].fbSum+=f.rating});
+  const ks=Object.keys(m).sort((x,y)=>x.localeCompare(y,'ml'));if(!ks.length)return '';
+  return `<div class="rp-sub" style="font-size:15px">📍 വാർഡ് / ഏരിയ സംഗ്രഹം (Summary by ward / area)</div><table class="rp-tbl"><tr><th>വാർഡ് / ഏരിയ (Ward / area)</th><th>ജോലി (Work)</th><th>സ്ഥലങ്ങൾ (Places)</th><th>സ്കോർ (Score)</th><th>സ്ഥലവാസി ★ (Feedback avg)</th></tr>`+
+    ks.map(k=>{const o=m[k];return `<tr><td>${esc(k)}</td><td>${o.n}</td><td>${o.places.size}</td><td>${o.score.length?Math.round(o.score.reduce((a,b)=>a+b,0)/o.score.length):'–'}</td><td>${o.fb?(o.fbSum/o.fb).toFixed(1)+' ('+o.fb+')':'–'}</td></tr>`}).join('')+'</table>'}
 function renderUsers(){if(!can.admin())return;const order={pending:0,admin:1,supervisor:2,officer:3,worker:4,disabled:5};
   $('#uList').innerHTML=users.slice().sort((a,b)=>(order[a.role]??9)-(order[b.role]??9)||String(a.name).localeCompare(b.name)).map(u=>`<div class="u">${u.photoURL?`<img src="${esc(u.photoURL)}" referrerpolicy="no-referrer" alt="">`:hic('user')}<div class="nm"><b>${esc(u.name)}</b><br><span class="en">${esc(u.email)}</span><input type="text" class="udesig" data-uid="${u.uid}" maxlength="80" list="desigList2" value="${esc(u.desig||'')}" placeholder="പദവി (Designation)" aria-label="പദവി (Designation)"></div>
     <select data-uid="${u.uid}" ${u.uid===me.uid?'disabled':''}>${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select></div>`).join('');
@@ -578,7 +570,7 @@ function syncMassForm(){const m=$('#fMass');if(!m)return;const on=massOn();$$('#
   if(on&&!o)sel.insertAdjacentHTML('beforeend','<option value="__oneoff">✍️ പട്ടികയിൽ ഇല്ലാത്ത സ്ഥലം എഴുതുക (Type a one-off place)</option>');
   if(!on&&o){if(sel.value==='__oneoff')sel.value='';o.remove()}
   $('#fMassWrap').style.display=on?'block':'none';$('#fRegWrap').style.display=dailyOn()?'block':'none';$('#fCatHint').style.display=on||dailyOn()?'none':'block';$('#fOneOffWrap').style.display=on&&sel.value==='__oneoff'?'flex':'none';
-  $('#fType').style.display=on?'':'none';
+  if($('#fType'))$('#fType').style.display='none';
   m.closest('.card').classList.toggle('massmode',on)}
 function renderMassChips(){const box=$('#fMassWork');if(!box)return;const cur=new Set($$('#fMassWork input:checked').map(i=>i.value));const keep=new Set(editing?.massWorks||[]);
   const list=massTypes.filter(t=>t.active!==false||keep.has(t.id)||cur.has(t.id));
@@ -616,7 +608,7 @@ $('#saveBtn').onclick=async()=>{const mass=massOn(),mKind=mass?['mass','special'
     const data={date:$('#fDate').value||today(),time:$('#fTime').value,placeId:pl.id,placeName:pl.name,area:pl.area||'',ward:pl.ward||'',circle:circleName($('#fCircle')&&$('#fCircle').value),works,workLabels:works.filter(w=>w!=='other').map(id=>dailyById(id)?.ml||id),workOther:daily?$('#fWorkOther').value.trim():'',cats:[...(daily?['daily']:[]),...mKind],mass,massWorks:mIds,massLabels:mIds.map(id=>massById(id)?.ml||id),massOther:mOther,oneOff,massKind:mKind,massPlace:mPlace,massWard:mWard,massArea:mArea,crew:cIds,crewNames:cIds.map((id,i)=>crewById(id)?.name||(editing?.crewNames||[])[(editing?.crew||[]).indexOf(id)]||id),crewOther:$('#fCrewOther').value.trim().slice(0,500),
       workers:$('#fWorkers').value===''?null:+$('#fWorkers').value,waste:$('#fWaste').value===''?null:+$('#fWaste').value,wasteUnit:$('#fWasteUnit').value,notes:$('#fNotes').value.trim(),gps:gps||null,
       photoCount:live.length,hasBefore:live.some(p=>p.kind==='before'),hasAfter:live.some(p=>p.kind==='after'),hasPresent:live.some(p=>p.kind==='present'),thumb,thumbId:thumbP?.id||'',updatedAt:serverTimestamp()};
-    if(!daily||mass||(editing&&hasStoredType(editing))){data.placeType=pl.type||'other';data.placeTypeOther=pl.typeOther||''}
+    if(editing&&hasStoredType(editing)){data.placeType=editing.placeType||'';data.placeTypeOther=editing.placeTypeOther||''}
     ensureCircleInList(data.circle);
     const b=writeBatch(db);
     if(editing)b.update(ref,data);else b.set(ref,{...data,workerUid:me.uid,workerName:meDoc.name||me.displayName||'',remarkCount:0,score:null,lastRating:'',createdAt:serverTimestamp()});
@@ -637,7 +629,7 @@ function openDetail(id){detailId=id;detailUnsubs.forEach(u=>u());detPhotos=[];de
     onSnapshot(collection(db,'entries',id,'remarks'),s=>{detRemarks=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})})).sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0));renderDetail()},e=>console.error(e))];
   getDoc(doc(db,'entries',id)).then(async s=>{if(s.exists()&&!entries.find(e=>e.id===id))entries.push({id,...s.data({serverTimestamps:'estimate'})});const e=entries.find(x=>x.id===id);if(e&&can.remark())detFieldRemarks=await loadFieldRemarks({entryId:id,date:e.date,placeId:e.placeId});renderDetail()});
   $('#remarkForm').style.display=can.remark()?'block':'none';resetRemark();show('v-detail');setTimeout(()=>sig.size(),50)}
-function entryHTML(e,photos,remarks,withPhotos=true){const rows=[['👷 തൊഴിലാളി (Worker)',e.workerName],['🕐 സമയം (Time)',e.time],['🏛️ അധികാര പരിധി (Jurisdiction)',jdLine(e.circle)],['📍 സ്ഥലം (Place)',[e.placeName,e.ward,e.area].filter(Boolean).join(', ')],['🏷️ തരം (Type)',hasStoredType(e)?(t=>t.icon+' '+t.ml+(t.en?' ('+t.en+')':''))(typeInfo(placeTypeOf(e),e)):''],['🗂️ വിഭാഗം (Category)',catMarks(e)],['🧹 ദൈനംദിന ജോലി (Daily work)',regWorksText(e)],['👥 തൊഴിലാളികൾ (Workers)',e.workers],['📝 തൊഴിലാളികളുടെ പേരുകൾ (Names)',crewOf(e).join(', ')],['🗑️ മാലിന്യം (Waste)',e.waste!=null?e.waste+' '+(e.wasteUnit||''):''],['📋 നില (Status)',photoStatus(e)],['📝 കുറിപ്പ് (Notes)',e.notes]].filter(x=>x[1]!==''&&x[1]!=null);
+function entryHTML(e,photos,remarks,withPhotos=true){const rows=[['👷 തൊഴിലാളി (Worker)',e.workerName],['🕐 സമയം (Time)',e.time],['🏛️ അധികാര പരിധി (Jurisdiction)',jdLine(e.circle)],['📍 സ്ഥലം (Place)',[e.placeName,e.ward,e.area].filter(Boolean).join(', ')],['🏷️ തരം (Type)',''],['🗂️ വിഭാഗം (Category)',catMarks(e)],['🧹 ദൈനംദിന ജോലി (Daily work)',regWorksText(e)],['👥 തൊഴിലാളികൾ (Workers)',e.workers],['📝 തൊഴിലാളികളുടെ പേരുകൾ (Names)',crewOf(e).join(', ')],['🗑️ മാലിന്യം (Waste)',e.waste!=null?e.waste+' '+(e.wasteUnit||''):''],['📋 നില (Status)',photoStatus(e)],['📝 കുറിപ്പ് (Notes)',e.notes]].filter(x=>x[1]!==''&&x[1]!=null);
   const gpsRow=e.gps?`<tr><td>🛰️ GPS</td><td><a href="https://maps.google.com/?q=${e.gps.lat},${e.gps.lng}" target="_blank" rel="noopener">${e.gps.lat.toFixed(5)}, ${e.gps.lng.toFixed(5)}</a></td></tr>`:'';
   const grid=k=>{const a=photos.filter(p=>p.kind===k);return a.length?`<div class="rp-sub">${phCap(k)}</div><div class="rp-ph">${a.map(p=>`<figure><img src="${p.url||p.data}" alt="" loading="lazy" data-cap="${phCap(k)}">${phNoteHTML(p)}</figure>`).join('')}</div>`:''};
   return `<div class="rp-e card"><div class="rp-sub" style="font-size:16px">📅 ${fmtDate(e.date)} · ${esc(e.placeName)} ${kindBadge(e)} ${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">സ്കോർ ${e.score}</span>`:''}</div><table>${rows.map(x=>`<tr><td>${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('')}${gpsRow}</table>${e.mass?massBlockHTML(e):''}
@@ -725,7 +717,7 @@ function dailyEntryHTML(e,photos,rs,withPh){const sc=e.score!=null?`<span class=
   const proof=photoStatus(e);
   const ph=photos.slice().sort(phSort);
   return `<div class="dr-e"><div class="hd"><span>📍 ${esc(e.placeName)}${e.ward?' · '+esc(e.ward):''}</span><span>🕐 ${esc(e.time||'')}</span></div>
-  <div>${kindBadge(e)}${typeBadge(placeTypeOf(e),e)} ${sc}</div>
+  <div>${kindBadge(e)}${entryTypeBadge(e)} ${sc}</div>
   <table class="rp-tbl" style="margin:6px 0"><tr><td style="width:34%">🏛️ അധികാര പരിധി (Jurisdiction)</td><td>${esc(jdLine(e.circle))}</td></tr><tr><td>👷 തൊഴിലാളി (Worker)</td><td>${esc(e.workerName||'')}${e.workers?` · 👥 ${e.workers}`:''}</td></tr>${crewOf(e).length?`<tr><td>👥 തൊഴിലാളികളുടെ പേരുകൾ (Names)</td><td>${esc(crewOf(e).join(', '))}</td></tr>`:''}
   <tr><td>🗂️ വിഭാഗം (Category)</td><td class="catm">${esc(catMarks(e))}</td></tr>
   <tr><td>🧹 ജോലി (Work done)</td><td>${(e.works||[]).length?esc(regWorksText(e)):''}${e.mass?massBlockHTML(e,true):''}${e.waste!=null?` · 🗑️ ${e.waste} ${esc(e.wasteUnit||'')}`:''}</td></tr>
@@ -755,7 +747,7 @@ function placeChecklistHTML(pls,list,monthly,wk){if(!pls.length)return '';
     return {p,on,n}});const dn=rows.filter(r=>r.on).length;
   return `<div class="rp-sub" style="font-size:15px">📍 സ്ഥലങ്ങൾ / റോഡുകൾ <span class="en">(Places / roads)</span> – ✓ ${dn}/${rows.length}${rows.length-dn?` · ബാക്കി <span class="en">(not done)</span> ${rows.length-dn}`:''}</div>
   <div class="pcl-legend">${wk?`👤 ${esc(wk)} · `:''}<span class="pcb on">✓</span> ജോലി ചെയ്തു <span class="en">(work done${monthly?', days':''})</span> &nbsp; <span class="pcb"></span> ${monthly?'ഈ മാസം ജോലി ഇല്ല':'ബാക്കി'} <span class="en">(${monthly?'no work this month':'not done'})</span></div>
-  <div class="pcl">${rows.map(({p,on,n})=>`<div class="pci${on?' on':' pend'}"><span class="pcb${on?' on':''}">${on?'✓':''}</span><span class="pcn">${typeInfo(placeTypeOf(p),p).icon} <b>${esc(p.name)}</b>${p.ward?` <span class="en">– ${esc(p.ward)}</span>`:''}${isActivePlace(p)?'':' <span class="en">(ഒഴിവാക്കി · removed)</span>'}</span>${on?`<span class="pcc">${n}${monthly?' ദിവസം':''}</span>`:''}</div>`).join('')}</div>`}
+  <div class="pcl">${rows.map(({p,on,n})=>`<div class="pci${on?' on':' pend'}"><span class="pcb${on?' on':''}">${on?'✓':''}</span><span class="pcn"><b>${esc(p.name)}</b>${p.ward?` <span class="en">– ${esc(p.ward)}</span>`:''}${isActivePlace(p)?'':' <span class="en">(ഒഴിവാക്കി · removed)</span>'}</span>${on?`<span class="pcc">${n}${monthly?' ദിവസം':''}</span>`:''}</div>`).join('')}</div>`}
 async function makeDaily(){const tok=++reportToken;const d=$('#rDate').value||($('#rDate').value=today());
   $('#reportOut').innerHTML=skelHTML(3);
   const a=$('#rArea').value,w=$('#rWard').value,k=$('#rWorker').value,rty=$('#rType').value,pl=$('#rPlace').value;
@@ -860,7 +852,7 @@ function entryPdfHTML(e,photos,remarks,fieldRs){
   const proof=photoStatus(e);
   const t=typeInfo(placeTypeOf(e),e);
   const rows=[['📅 തീയതി (Date)',esc(fmtDate(e.date))],['🕐 സമയം (Time)',esc(e.time||'')],['📍 സ്ഥലം / വാർഡ് (Place / ward)',esc([e.placeName,e.ward,e.area].filter(Boolean).join(', '))+(e.mass&&!e.placeId?' <span class="en">(one-off)</span>':'')],
-    ['🏛️ അധികാര പരിധി (Jurisdiction)',esc(jdLine(e.circle))],['🏷️ സ്ഥല തരം (Place type)',hasStoredType(e)?esc(t.icon+' '+t.ml+(t.en?' ('+t.en+')':'')):''],['👷 തൊഴിലാളി (Worker)',esc(e.workerName||'')],['👥 തൊഴിലാളികളുടെ എണ്ണം (Workers)',e.workers!=null?esc(e.workers):''],['📝 തൊഴിലാളികളുടെ പേരുകൾ (Workers\' names)',crewOf(e).length?crewOf(e).map((n,i)=>`${i+1}. ${esc(n)}`).join('<br>'):''],
+    ['🏛️ അധികാര പരിധി (Jurisdiction)',esc(jdLine(e.circle))],['🏷️ സ്ഥല തരം (Place type)',''],['👷 തൊഴിലാളി (Worker)',esc(e.workerName||'')],['👥 തൊഴിലാളികളുടെ എണ്ണം (Workers)',e.workers!=null?esc(e.workers):''],['📝 തൊഴിലാളികളുടെ പേരുകൾ (Workers\' names)',crewOf(e).length?crewOf(e).map((n,i)=>`${i+1}. ${esc(n)}`).join('<br>'):''],
     ['🗑️ മാലിന്യം (Waste)',e.waste!=null?esc(e.waste+' '+(e.wasteUnit||'')):''],['📋 നില (Status)',proof+(e.score!=null?` · സ്കോർ (Score) <b>${e.score}</b>`:'')],
     ['🛰️ ലൊക്കേഷൻ (Location)',e.gps?`${e.gps.lat.toFixed(5)}, ${e.gps.lng.toFixed(5)}${e.gps.acc?` (±${Math.round(e.gps.acc)} m)`:''}<br><span class="en">maps.google.com/?q=${e.gps.lat.toFixed(5)},${e.gps.lng.toFixed(5)}</span>`:'<span class="en">– (GPS ഇല്ല / not recorded)</span>'],
     ['📝 കുറിപ്പ് (Remarks / notes)',esc(e.notes||'')]].filter(x=>x[1]!=='');
@@ -1194,7 +1186,7 @@ function renderFeedback(){if(!can.staff())return;const sel=$('#fbPlace'),cur=sel
   $('#fbSum').innerHTML=vis.length?`${starsHTML(vis.reduce((s,f)=>s+f.rating,0)/vis.length)} <b>${(vis.reduce((s,f)=>s+f.rating,0)/vis.length).toFixed(1)}/5</b> · ${vis.length} അഭിപ്രായം (feedback) · 💡 ${vis.filter(f=>f.suggestion).length} നിർദ്ദേശം (suggestions)`:'<span class="hint">ഇതുവരെ അഭിപ്രായം ഇല്ല (No feedback yet)</span>';
   if(!list.length){$('#fbList').innerHTML=emptyHTML('msg','ഒന്നുമില്ല','Nothing here yet');return}
   $('#fbList').innerHTML=list.map(f=>{const d=fbDate(f);return `<div class="card fbc ${f.status==='hidden'?'hidden':''}" data-id="${f.id}">
-    <div class="row" style="align-items:center"><div style="flex:3"><b>📍 ${esc(f.placeName)}</b> <span class="en">${esc(f.ward||'')}</span><br>${typeBadge(placeTypeOf(f),places.find(p=>p.id===f.placeId))}<br>${starsHTML(f.rating)} <b>${f.rating}/5</b></div><div class="hint" style="flex:2;text-align:right">${d?d.toLocaleString('en-IN'):''}</div></div>
+    <div class="row" style="align-items:center"><div style="flex:3"><b>📍 ${esc(f.placeName)}</b> <span class="en">${esc(f.ward||'')}</span><br>${starsHTML(f.rating)} <b>${f.rating}/5</b></div><div class="hint" style="flex:2;text-align:right">${d?d.toLocaleString('en-IN'):''}</div></div>
     ${f.comment?`<div style="margin-top:6px">💬 <b>അഭിപ്രായം (Comment):</b> ${esc(f.comment)}</div>`:''}
     ${f.suggestion?`<div class="remark sug">💡 <b>നിർദ്ദേശം (Suggestion):</b> ${esc(f.suggestion)}</div>`:''}
     ${f.photo?`<img class="fbph" src="${f.photo}" alt="" loading="lazy">`:''}
@@ -1317,7 +1309,7 @@ function fbReportHTML(list){
     (list.some(f=>f.suggestion)?`<div class="rp-sub">💡 നിർദ്ദേശങ്ങൾ (Suggestions)</div><ul style="font-size:13px;margin-top:2px">${list.filter(f=>f.suggestion).map(f=>`<li><b>${esc(f.placeName)}</b>: ${esc(f.suggestion)}</li>`).join('')}</ul>`:'')}
 /* QR codes */
 const fbLink=id=>{const u=new URL('feedback.html',location.href);u.search='';u.hash='';u.searchParams.set('place',id);if(EMU)u.searchParams.set('emulator','1');return u.toString()};
-function renderQRList(){if(!can.staff())return;$('#qrList').innerHTML=activePlaces().map(p=>`<div class="qrrow"><div class="nm"><b>${esc(p.name)}</b> ${typeBadge(p.type||'other',p)}<br><span class="en">${esc([p.ward,p.area].filter(Boolean).join(' · '))}</span></div><button class="btn sm" data-qr="${p.id}">${ico('qr','sm')} QR</button></div>`).join('')||'<p class="hint">ആദ്യം സ്ഥലങ്ങൾ ചേർക്കുക (Add places first)</p>';
+function renderQRList(){if(!can.staff())return;$('#qrList').innerHTML=activePlaces().map(p=>`<div class="qrrow"><div class="nm"><b>${esc(p.name)}</b><br><span class="en">${esc([p.ward,p.area].filter(Boolean).join(' · '))}</span></div><button class="btn sm" data-qr="${p.id}">${ico('qr','sm')} QR</button></div>`).join('')||'<p class="hint">ആദ്യം സ്ഥലങ്ങൾ ചേർക്കുക (Add places first)</p>';
   $$('[data-qr]').forEach(b=>b.onclick=()=>openQR(places.find(p=>p.id===b.dataset.qr)))}
 let qrPlace=null;
 function wrapText(x,t,maxW){const out=[];let line='';for(const w of t.split(' ')){const tt=line?line+' '+w:w;if(x.measureText(tt).width>maxW&&line){out.push(line);line=w}else line=tt}if(line)out.push(line);return out}

@@ -139,7 +139,7 @@
       </div>
       <div class="searchbox"><svg class="ic"><use href="#i-search"/></svg><input type="search" id="dSearch" placeholder="തിരയുക (Search place, worker, work…)"></div>
       <details class="more"><summary><svg class="ic sm"><use href="#i-filter"/></svg> ഫിൽറ്ററുകൾ <span class="en">(Area · Ward · Worker · Type)</span></summary>
-        <div class="row wrap" style="margin-top:10px"><select id="dArea"></select><select id="dWard"></select><select id="dWorker"></select><select id="dType"></select></div>
+        <div class="row wrap" style="margin-top:10px"><select id="dArea"></select><select id="dWard"></select><select id="dWorker"></select><select id="dType" hidden></select></div>
       </details>
     </div>
     <div id="dStats"></div>
@@ -160,7 +160,7 @@
       <p class="hint" id="fCircleHint">സാധാരണ: സെക്രട്ടേറിയറ്റ് സർക്കിൾ. മറ്റൊരു സർക്കിളിലാണെങ്കിൽ പേര് എഴുതുക; പിന്നീട് ലിസ്റ്റിൽ നിന്ന് തിരഞ്ഞെടുക്കാം. <span class="en">(Default is Secretariat Circle. Type another circle to reuse it later.)</span></p>
       <datalist id="circleList"></datalist>
       <label class="f">സ്ഥലം / വാർഡ് <span class="en">(Place / Ward)</span></label>
-      <select id="fType" style="margin-bottom:8px"></select>
+      <select id="fType" hidden></select>
       <select id="fPlace"></select>
       <div class="hint" id="fPlaceHint"></div>
       <div id="fOneOffWrap" class="mwone" style="display:none"><span class="hint" style="flex:1 1 100%;margin:0">✍️ സ്ഥലത്തിൻ്റെ പേര്, വാർഡ്, ഏരിയ താഴെ "ചെയ്ത സ്ഥലം" ഭാഗത്ത് എഴുതുക <span class="en">(type the place, ward and area under "Place where done" below)</span></span></div>
@@ -282,8 +282,8 @@
         <button class="btn out sm block rvjump" id="rvJump" type="button"><svg class="ic sm"><use href="#i-badge"/></svg>ഓഫീസർമാരുടെ വിലയിരുത്തൽ <span class="en">(Officers' evaluation)</span></button>
         <div class="pdfprog" id="rPdfProg" hidden><div class="bar"><i></i></div><span id="rPdfMsg"></span></div>
       </div>
-      <details class="more" id="rFilters"><summary><svg class="ic sm"><use href="#i-filter"/></svg> ഫിൽറ്ററുകൾ <span class="en">(Area · Ward · Place · Worker · Type · Photos)</span></summary>
-      <div class="row wrap"><select id="rArea"></select><select id="rWard"></select><select id="rPlace"></select><select id="rWorker"></select><select id="rType"></select></div>
+      <details class="more" id="rFilters"><summary><svg class="ic sm"><use href="#i-filter"/></svg> ഫിൽറ്ററുകൾ <span class="en">(Area · Ward · Place · Worker · Photos)</span></summary>
+      <div class="row wrap"><select id="rArea"></select><select id="rWard"></select><select id="rPlace"></select><select id="rWorker"></select><select id="rType" hidden></select></div>
       <label class="switch" style="margin-top:12px"><input type="checkbox" id="rPhotos" checked><span class="tr"></span>ഫോട്ടോകൾ ഉൾപ്പെടുത്തുക <span class="en">(Include photos)</span></label>
       </details>
       <p class="hint" style="margin-bottom:0">📄 <b>PDF ഷെയർ</b>: ഫോണിൽ തന്നെ PDF ഉണ്ടാക്കി WhatsApp-ലേക്ക് അയക്കാം. <span class="en">(Creates a PDF on this phone and opens the share sheet; otherwise downloads it.)</span> <b>PDF സേവ്</b>: ഫോണിൽ (Downloads) സൂക്ഷിക്കാം. <span class="en">(Saves the PDF file to the phone.)</span></p>
@@ -314,13 +314,8 @@
     </div>
     <div class="card" id="placesCard" style="display:none"><h2><span class="hic"><svg class="ic"><use href="#i-pin"/></svg></span>സ്ഥലങ്ങൾ / റോഡുകൾ <span class="en">(Manage places / roads)</span></h2>
       <div class="row wrap"><input type="text" id="pArea" placeholder="ഏരിയ (Area)" list="areaList"><input type="text" id="pWard" placeholder="വാർഡ് (Ward)" list="wardList"><input type="text" id="pName" placeholder="സ്ഥലം / റോഡ് (Place / road)"></div>
-      <label class="f">തരം <span class="en">(Type)</span></label><select id="pType"></select>
-      <input type="text" id="pTypeOther" placeholder="തരം എഴുതുക (Describe type)" maxlength="60" style="margin-top:8px;display:none">
       <p class="hint" id="pEditHint" style="display:none;margin:8px 0 0">✏️ <b id="pEditName"></b> – പേര് മാറ്റിയാലും പഴയ എൻട്രികൾ ഈ സ്ഥലവുമായി ബന്ധിപ്പിച്ചിരിക്കും (Old entries stay linked after rename)</p><datalist id="areaList"></datalist><datalist id="wardList"></datalist>
       <div class="row" style="margin-top:12px"><button class="btn out" id="pCancel" style="display:none"><svg class="ic"><use href="#i-x"/></svg>റദ്ദാക്കുക</button><button class="btn block" id="pAdd"><svg class="ic"><use href="#i-plus"/></svg>ചേർക്കുക <span class="en">(Add place)</span></button></div>
-      <details id="ctDetails" class="more" style="margin-top:12px;display:none"><summary><svg class="ic sm"><use href="#i-tag"/></svg> പുതിയ തരം ചേർക്കുക <span class="en">(Admin: add custom type)</span></summary>
-        <div class="row" style="margin-top:10px"><input type="text" id="ctIcon" placeholder="🏷️" maxlength="4" style="flex:0 0 64px;text-align:center"><input type="text" id="ctMl" placeholder="മലയാളം പേര്" maxlength="40"><input type="text" id="ctEn" placeholder="English" maxlength="40"></div>
-        <button class="btn sec block sm" id="ctAdd" style="margin-top:8px"><svg class="ic sm"><use href="#i-plus"/></svg>തരം ചേർക്കുക <span class="en">(Add type)</span></button><div id="ctList" class="place-list" style="margin-top:8px"></div></details>
       <div class="pl-head"><b>ഇപ്പോഴത്തെ ലിസ്റ്റ് <span class="en">(Current list)</span></b> <span class="cnt" id="pCount"></span></div>
       <p class="hint" style="margin:2px 0 6px">✏️ പേര് മാറ്റാം (rename) · ▲▼ ക്രമം മാറ്റാം (reorder) · ⏸ ഒഴിവാക്കാം (remove – പഴയ റിപ്പോർട്ടുകളിൽ പേര് നിലനിൽക്കും / old reports keep the name)</p>
       <div id="pList" class="plist"></div>
