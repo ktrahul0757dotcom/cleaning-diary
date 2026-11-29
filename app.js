@@ -1,4 +1,4 @@
-const APP_VER='v39';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v40';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -753,11 +753,13 @@ function dailyEntryHTML(e,photos,rs,withPh){const sc=e.score!=null?`<span class=
 function dayFbHTML(list){if(!list.length)return '<p class="hint">ഈ ദിവസം സ്ഥലവാസികളുടെ അഭിപ്രായം ഇല്ല (No resident feedback this day)</p>';
   return list.map(f=>`<div class="dr-fb">${starsHTML(f.rating)} <b>${f.rating}/5</b> · <b>${esc(f.placeName||'')}</b>${f.ward?' · '+esc(f.ward):''} <span class="hint">${fbDate(f)?fbDate(f).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):''}${f.name?' · '+esc(f.name):''}</span>
     ${f.comment?`<div>💬 ${esc(f.comment)}</div>`:''}${f.suggestion?`<div>💡 <b>നിർദ്ദേശം (Suggestion):</b> ${esc(f.suggestion)}</div>`:''}${f.photo?`<img class="fbph" src="${f.photo}" alt="">`:''}</div>`).join('')}
-function massBlockHTML(e,compact){const ks=kindsOf(e),pl=massPlaceOf(e),it=massItems(e);const bx=on=>`<span class="pcb${on?' on':''}">${on?'✓':''}</span>`;
-  return `<div class="mwbox${compact?' c':''}"><div class="mwk">${Object.entries(KIND).map(([k,v])=>`<span class="mwki${ks.includes(k)?' on':''}">${bx(ks.includes(k))}${v[0]} <b>${v[1]}</b> <span class="en">(${v[2]})</span></span>`).join('')}</div>
-  ${pl||massWardOf(e)||massAreaOf(e)?`<div class="mwp">📍 ചെയ്ത സ്ഥലം <span class="en">(Place where done)</span>: <b>${esc(pl||'–')}</b>${massWardOf(e)?` · വാർഡ് <span class="en">(Ward)</span>: <b>${esc(massWardOf(e))}</b>`:''}${massAreaOf(e)?` · ഏരിയ <span class="en">(Area)</span>: <b>${esc(massAreaOf(e))}</b>`:''}</div>`:''}
-  <div class="mwh2">ചെയ്ത ജോലികൾ <span class="en">(Works – ✓ done: ${it.filter(x=>x.on).length+(e.massOther?1:0)})</span></div>
-  <div class="mwl">${it.map(x=>`<div class="mwi${x.on?' on':''}">${bx(x.on)}<span>${esc(x.label)}${x.removed?' <span class="en">(ഒഴിവാക്കി · removed)</span>':''}</span></div>`).join('')}<div class="mwi${e.massOther?' on':''}">${bx(!!e.massOther)}<span>➕ മറ്റുള്ളവ <span class="en">(Other)</span>${e.massOther?': <b>'+esc(e.massOther)+'</b>':''}</span></div></div></div>`}
+function massBlockHTML(e,compact){const ks=kindsOf(e),pl=massPlaceOf(e),it=massItems(e).filter(x=>x.on),other=!!(e.mass&&e.massOther);
+  if(!ks.length&&!it.length&&!other&&!pl&&!massWardOf(e)&&!massAreaOf(e))return '';
+  const bx=()=>`<span class="pcb on">✓</span>`;
+  const cats=ks.map(k=>{const v=KIND[k];return `<span class="mwki on">${bx()}${v[0]} <b>${v[1]}</b> <span class="en">(${v[2]})</span></span>`}).join('');
+  const works=(it.length||other)?`<div class="mwh2">ചെയ്ത ജോലികൾ <span class="en">(Works done: ${it.length+(other?1:0)})</span></div>
+  <div class="mwl">${it.map(x=>`<div class="mwi on">${bx()}<span>${esc(x.label)}${x.removed?' <span class="en">(ഒഴിവാക്കി · removed)</span>':''}</span></div>`).join('')}${other?`<div class="mwi on">${bx()}<span>➕ മറ്റുള്ളവ <span class="en">(Other)</span>: <b>${esc(e.massOther)}</b></span></div>`:''}</div>`:'';
+  return `<div class="mwbox${compact?' c':''}">${cats?`<div class="mwk">${cats}</div>`:''}${pl||massWardOf(e)||massAreaOf(e)?`<div class="mwp">📍 ചെയ്ത സ്ഥലം <span class="en">(Place where done)</span>: <b>${esc(pl||'–')}</b>${massWardOf(e)?` · വാർഡ് <span class="en">(Ward)</span>: <b>${esc(massWardOf(e))}</b>`:''}${massAreaOf(e)?` · ഏരിയ <span class="en">(Area)</span>: <b>${esc(massAreaOf(e))}</b>`:''}</div>`:''}${works}</div>`}
 function massReportHTML(list,monthly){const m=list.filter(e=>e.mass);if(!m.length)return '';
   const nk=k=>m.filter(e=>kindsOf(e).includes(k)).length;return `<div class="rp-sub" style="font-size:15px">💪 മാസ് / ⭐ സ്പെഷ്യൽ വർക്ക് <span class="en">(Mass / special work)</span>: ${m.length} <span class="en">(മാസ് ${nk('mass')} · സ്പെഷ്യൽ ${nk('special')})</span></div>`+m.map(e=>`<div class="mwrep"><div class="mwrh"><b>📍 ${esc(e.placeName)}</b>${e.ward?` <span class="en">– ${esc(e.ward)}</span>`:''}${e.placeId?'':' <span class="badge">✍️ പ്രത്യേക സ്ഥലം (one-off)</span>'} ${kindBadge(e)}<div class="en">${monthly?'📅 '+fmtDate(e.date)+' · ':''}🕐 ${esc(e.time||'')} · 👷 ${esc(e.workerName||'')}${e.workers?' · 👥 '+e.workers:''}${crewOf(e).length?' · '+esc(crewOf(e).join(', ')):''}</div></div>${massBlockHTML(e,true)}</div>`).join('')}
 const catCount=(list,k)=>list.filter(e=>kindsOf(e).includes(k)).length;
@@ -862,18 +864,23 @@ async function buildReportPdf(){
   const blob=pdf.output('blob');return {file:new File([blob],name,{type:'application/pdf'}),blob,name,title,key:reportKey(),pages:pdf.getNumberOfPages()}}
 /* ---------- single work-entry PDF ---------- */
 const boxItem=(on,label,extra)=>`<div class="pci${on?' on':''}"><span class="pcb${on?' on':''}">${on?'✓':''}</span><span class="pcn">${label}</span>${extra||''}</div>`;
-function entryWorkTypesHTML(e){const works=e.works||[],mw=e.massWorks||[];
-  const reg=dailyItems(e).map(t=>boxItem(t.on,`${esc(t.label)}${t.removed?' <span class="en">(ഒഴിവാക്കി · removed)</span>':''}`)).join('');
-  const regOther=boxItem(works.includes('other')||!!e.workOther,`➕ മറ്റുള്ളവ <span class="en">(Other)</span>${e.workOther?`: <b>${esc(e.workOther)}</b>`:''}`);
-  const ks=kindsOf(e),pl=massPlaceOf(e);
-  const mass=massItems(e).map(t=>boxItem(t.on,`${esc(t.label)}${t.removed?' <span class="en">(ഒഴിവാക്കി · removed)</span>':''}`)).join('');
-  const massOther=boxItem(!!(e.mass&&e.massOther),`➕ മറ്റുള്ളവ <span class="en">(Other)</span>${e.mass&&e.massOther?`: <b>${esc(e.massOther)}</b>`:''}`);
-  return `<div class="rp-sub" style="font-size:16px">🧹 തൊഴിൽ തരം <span class="en">(Type of work)</span></div>
-  <div class="ewt-h">ജോലി വിഭാഗം <span class="en">(Work category)</span></div><div class="pcl ewt cat3">${Object.entries(KIND).map(([k,v])=>boxItem(ks.includes(k),`${v[0]} <b>${v[1]}</b> <span class="en">(${v[2]})</span>`)).join('')}</div>
-  <div class="ewt-h">ദൈനംദിന ശുചീകരണ ജോലികൾ <span class="en">(Daily cleaning works)</span></div><div class="pcl ewt">${reg}${regOther}</div>
-  <div class="pcl ewt one">${boxItem(!!pl,`📍 ചെയ്ത സ്ഥലം <span class="en">(Place where done)</span>: ${pl?`<b>${esc(pl)}</b>${e.mass&&!e.placeId?' <span class="en">(one-off)</span>':''}`:'<span class="sg-line"></span>'}`)}</div>
-  <div class="pcl ewt">${boxItem(!!massWardOf(e),`വാർഡ് <span class="en">(Ward)</span>: ${massWardOf(e)?`<b>${esc(massWardOf(e))}</b>`:'<span class="sg-line"></span>'}`)}${boxItem(!!massAreaOf(e),`ഏരിയ <span class="en">(Area)</span>: ${massAreaOf(e)?`<b>${esc(massAreaOf(e))}</b>`:'<span class="sg-line"></span>'}`)}</div>
-  <div class="ewt-h">💪 മാസ് / സ്പെഷ്യൽ വർക്ക് ജോലികൾ <span class="en">(Mass / special work types)</span></div><div class="pcl ewt">${mass}${massOther}</div>`}
+function entryWorkTypesHTML(e){const works=e.works||[],ks=kindsOf(e),pl=massPlaceOf(e);
+  const dailyOn=dailyItems(e).filter(t=>t.on),dailyOther=works.includes('other')||!!e.workOther;
+  const massOn=massItems(e).filter(t=>t.on),massOther=!!(e.mass&&e.massOther);
+  const cat=ks.map(k=>{const v=KIND[k];return boxItem(true,`${v[0]} <b>${v[1]}</b> <span class="en">(${v[2]})</span>`)}).join('');
+  const daily=dailyOn.map(t=>boxItem(true,`${esc(t.label)}${t.removed?' <span class="en">(ഒഴിവാക്കി · removed)</span>':''}`)).join('')
+    +(dailyOther?boxItem(true,`➕ മറ്റുള്ളവ <span class="en">(Other)</span>${e.workOther?`: <b>${esc(e.workOther)}</b>`:''}`):'');
+  const mass=massOn.map(t=>boxItem(true,`${esc(t.label)}${t.removed?' <span class="en">(ഒഴിവാക്കി · removed)</span>':''}`)).join('')
+    +(massOther?boxItem(true,`➕ മറ്റുള്ളവ <span class="en">(Other)</span>${e.massOther?`: <b>${esc(e.massOther)}</b>`:''}`):'');
+  let h=`<div class="rp-sub" style="font-size:16px">🧹 തൊഴിൽ തരം <span class="en">(Type of work)</span></div>`;
+  if(cat)h+=`<div class="ewt-h">ജോലി വിഭാഗം <span class="en">(Work category)</span></div><div class="pcl ewt cat3">${cat}</div>`;
+  if(daily)h+=`<div class="ewt-h">ദൈനംദിന ശുചീകരണ ജോലികൾ <span class="en">(Daily cleaning works)</span></div><div class="pcl ewt">${daily}</div>`;
+  const loc=[];
+  if(pl)loc.push(boxItem(true,`📍 ചെയ്ത സ്ഥലം <span class="en">(Place where done)</span>: <b>${esc(pl)}</b>${e.mass&&!e.placeId?' <span class="en">(one-off)</span>':''}`));
+  if(massWardOf(e)||massAreaOf(e))loc.push((massWardOf(e)?boxItem(true,`വാർഡ് <span class="en">(Ward)</span>: <b>${esc(massWardOf(e))}</b>`):'')+(massAreaOf(e)?boxItem(true,`ഏരിയ <span class="en">(Area)</span>: <b>${esc(massAreaOf(e))}</b>`):''));
+  if(loc.length)h+=`<div class="pcl ewt${pl&&loc.length===1?' one':''}">${loc.join('')}</div>`;
+  if(mass)h+=`<div class="ewt-h">💪 മാസ് / സ്പെഷ്യൽ വർക്ക് ജോലികൾ <span class="en">(Mass / special work types)</span></div><div class="pcl ewt">${mass}</div>`;
+  return h}
 function entryPdfHTML(e,photos,remarks,fieldRs){
   const proof=photoStatus(e);
   const t=typeInfo(placeTypeOf(e),e);
@@ -925,7 +932,7 @@ function entryPdfMenu(id,btn){let m=$('#epMenu');if(m){const same=m.dataset.id==
   setTimeout(()=>{const close=ev=>{if(!m.contains(ev.target)){m.remove();document.removeEventListener('click',close,true)}};document.addEventListener('click',close,true)},0)}
 /* formal print view (reports and single entries) */
 async function printFormal(html,meta){let ps=$('#printSheet');if(!ps){ps=document.createElement('div');ps.id='printSheet';document.body.appendChild(ps)}
-  ps.className='fsheet';ps.innerHTML=formalHTML(html,meta);{const rv=ps.querySelector(':scope>.rvwrap'),sg=ps.querySelector(':scope>.sigblk'),qr=ps.querySelector(':scope>.qrwrap');if(rv&&sg)sg.before(rv);if(qr)ps.appendChild(qr)}
+  ps.className='fsheet';ps.innerHTML=formalHTML(html,meta);{const rv=ps.querySelector(':scope>.rvwrap'),end=ps.querySelector(':scope>.endwrap'),sg=ps.querySelector(':scope>.sigblk');if(rv&&end)end.before(rv);else if(rv&&sg)sg.before(rv)}
   await Promise.all([...ps.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
   document.body.classList.add('pf');const done=()=>{document.body.classList.remove('pf');window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);print()}
 /* ---------- formal (letterhead) layout shared by all PDFs and the print view ---------- */
@@ -1043,6 +1050,7 @@ function reportCoverHTML(list,st,meta,month){const cs=uniqCircles(list||[]);
 function formalHTML(html,meta){const d=document.createElement('div');d.innerHTML=html;
   const h=d.querySelector('.rp-h');const filt=h?.querySelector('.rp-filt')?.textContent||'';if(h)h.remove();
   d.querySelectorAll('svg.ic,.mark,.hic').forEach(x=>x.remove());
+  d.querySelectorAll('p.hint.center').forEach(p=>{if(/തയ്യാറാക്കിയത് \(Generated\)/.test(p.textContent||''))p.remove()});
   d.querySelectorAll('.pcb').forEach(b=>{b.textContent=b.classList.contains('on')?'✓':''});
   stripEmojiDom(d);const gen=meta.gen||new Date();const jd=(meta.jdLines&&meta.jdLines.length)?meta.jdLines:jdLines();const role=noEmoji((meDoc?.desig||'').trim()||ROLES[meDoc?.role]||'');
   const cover=meta.cover?`<div class="cov">${meta.cover}</div>`:'';
@@ -1057,7 +1065,8 @@ function formalHTML(html,meta){const d=document.createElement('div');d.innerHTML
     <tr><td>തീയതി <i>Date</i>: ${line}</td><td>തീയതി <i>Date</i>: ${fmtGen(gen).slice(0,10)}</td><td>തീയതി <i>Date</i>: ${line}</td></tr>
     <tr class="sg"><td>ഒപ്പ് <i>Signature</i>: ${line}</td><td>ഒപ്പ് <i>Signature</i>: ${line}</td><td>ഒപ്പ് <i>Signature</i>: ${line}</td></tr></table></div>`;
   const qrPage=qrs?`<div class="qrwrap"><div class="qrpg"><div class="qrpg-kicker">ശുചീകരണ ജോലി രേഖ · Official work record</div><div class="qrpg-h"><b>അഭിപ്രായം രേഖപ്പെടുത്തുക</b><span>Record remarks and feedback</span></div><p class="qrpg-lead">ഈ പേജിലെ QR കോഡ് സ്കാൻ ചെയ്ത് അഭിപ്രായം അറിയിക്കാം. ഉദ്യോഗസ്ഥർക്ക് ലോഗിൻ ഐച്ഛികം. <i>Scan a code on this last page to record remarks. Officer login is optional.</i></p>${qrPairHTML(meta.officerUrl,meta.publicUrl,'lg')}<p class="qrpg-id">റിപ്പോർട്ട് <i>Report</i>: <b>${esc(meta.id||'')}</b></p></div></div>`:'';
-  return cover+head+d.innerHTML+sign+(meta.review?`<div class="rvwrap">${meta.review}</div>`:'')+qrPage}
+  const end=(qrs||sign)?`<div class="endwrap">${qrPage}${sign}</div>`:sign;
+  return cover+head+d.innerHTML+(meta.review?`<div class="rvwrap">${meta.review}</div>`:'')+end}
 function reportMeta(){const fk=[$('#rArea').value,$('#rWard').value,$('#rPlace').value,$('#rWorker').value,$('#rType').value].join('|');let hsh=0;for(const c of fk)hsh=(hsh*31+c.charCodeAt(0))>>>0;const sfx=fk.replace(/\|/g,'')?'-F'+hsh.toString(36).slice(0,4).toUpperCase():'';
   if(rMode==='day'){const d=$('#rDate').value||today();return {titleMl:`ദിവസ റിപ്പോർട്ട് – ${fmtDate(d)}`,titleEn:`Daily Cleaning Report – ${d.split('-').reverse().join('/')}`,id:`DR-${d.replace(/-/g,'')}${sfx}`,jdLines:jdOfficeLines(lastReportList)}}
   const m=$('#rMonth').value||today().slice(0,7);const [y,mo]=m.split('-');return {titleMl:`മാസ റിപ്പോർട്ട് – ${fmtMonth(m)}`,titleEn:`Monthly Cleaning Report – ${new Date(+y,+mo-1,1).toLocaleString('en-GB',{month:'long'})} ${y}`,id:`MR-${y}${mo}${sfx}`,jdLines:jdOfficeLines(lastReportList)}}
@@ -1100,6 +1109,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
       if(headRows.length){const hdEl=document.createElement('thead');headRows.forEach(r=>hdEl.appendChild(r.cloneNode(true)));w.appendChild(hdEl)}
       const tb=document.createElement('tbody');ch.forEach(r=>tb.appendChild(r));w.appendChild(tb);return w})};
   const split=el=>{if(el.tagName==='TABLE')return splitTable(el);
+    if(el.classList&&(el.classList.contains('endwrap')||el.classList.contains('sigblk')||el.classList.contains('qrwrap')||el.classList.contains('mwbox')||el.classList.contains('teamblk')))return [el];
     if(el.offsetHeight<=LIM||!el.children.length||/^(IMG|FIGURE|UL)$/.test(el.tagName))return [el];
     const kids=[...el.children].map(k=>({k,h:outerH(k)}));if(getComputedStyle(el).display==='grid'){const gap=parseFloat(getComputedStyle(el).rowGap)||0;let row=null;for(const x of kids){if(row&&Math.abs(x.k.offsetTop-row.k.offsetTop)<2){row.h=Math.max(row.h,x.h+gap);x.h=0}else{x.h+=gap;row=x}}}const shellPad=el.offsetHeight-kids.reduce((n,x)=>n+x.h,0);
     const chunks=[];let cur=[],acc=Math.max(0,shellPad);
@@ -1116,26 +1126,33 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
         if(ratio<=1/FIT){cur.push(it);continue}
         const carry=[];while(cur.length>1&&isHead(cur[cur.length-1]))carry.unshift(cur.pop());pages.push(cur);cur=[...carry,it];start=(carry[0]||it).offsetTop}else cur.push(it)}
     if(cur.length)pages.push(cur);return pages};
-  /* officers' evaluation: one page when possible, immediately before the signature page; QR page is last */
+  /* officers' evaluation: own page when possible, immediately before the final QR+signature page.
+     Review may share that last page only when both fit without crowding. */
   const rvEl=sheet.querySelector(':scope>.rvwrap');let rvSheet=null;
   if(rvEl){rvSheet=document.createElement('div');rvSheet.className=sheet.className;while(rvEl.firstChild)rvSheet.appendChild(rvEl.firstChild);rvEl.remove();document.body.appendChild(rvSheet)}
-  const qrEl=sheet.querySelector(':scope>.qrwrap');let qrSheet=null;
-  if(qrEl){qrSheet=document.createElement('div');qrSheet.className=sheet.className;while(qrEl.firstChild)qrSheet.appendChild(qrEl.firstChild);qrEl.remove();document.body.appendChild(qrSheet)}
+  const endEl=sheet.querySelector(':scope>.endwrap');let endSheet=null;
+  if(endEl){endSheet=document.createElement('div');endSheet.className=sheet.className;endSheet.appendChild(endEl);document.body.appendChild(endSheet)}
+  else {const qrEl=sheet.querySelector(':scope>.qrwrap'),sgEl=sheet.querySelector(':scope>.sigblk');
+    if(qrEl||sgEl){endSheet=document.createElement('div');endSheet.className=sheet.className;const wrap=document.createElement('div');wrap.className='endwrap';if(qrEl)wrap.appendChild(qrEl);if(sgEl)wrap.appendChild(sgEl);endSheet.appendChild(wrap);document.body.appendChild(endSheet)}}
   const covEl=sheet.querySelector(':scope>.cov');if(covEl)covEl.remove()
-  const pages=paginate(sheet);if(covEl)pages.unshift([covEl]);
+  const pages=paginate(sheet);
+  /* fold a trailing almost-empty leftover (e.g. a credit line) back into the previous content page */
+  while(pages.length>=2){const last=pages[pages.length-1];if(!last.length){pages.pop();continue}const h=spanH(last[0],last[last.length-1]);if(h>PAGE_H*0.18)break;pages[pages.length-2]=pages[pages.length-2].concat(last);pages.pop()}
+  if(covEl)pages.unshift([covEl]);
+  const finalKids=endSheet?[...endSheet.children]:[];
+  const endH=endSheet?endSheet.offsetHeight:0;
   if(rvSheet){const kids=[...rvSheet.children];const h=spanH(kids[0],kids[kids.length-1]);
     let rp;if(!kids.length)rp=[];else if(h<=PAGE_H||(h/PAGE_H)<=1/FIT)rp=[kids];else rp=paginate(rvSheet);
-    /* review immediately before signature; leftover photos/remarks stay on the preceding content page */
-    const last=pages[pages.length-1]||[];
-    const sg=last.find(n=>n.classList&&n.classList.contains('sigblk'));
-    if(sg&&last.length>1){last.splice(last.indexOf(sg),1);pages.push(...rp,[sg])}
-    else if(pages.length>=2)pages.splice(pages.length-1,0,...rp);
-    else pages.unshift(...rp)}
-  if(qrSheet){const kids=[...qrSheet.children];if(kids.length)pages.push(kids)}
+    const canShare=rp.length===1&&finalKids.length&&(h+endH+16)<=PAGE_H*FIT;
+    if(canShare)pages.push([...rp[0],...finalKids]);
+    else{pages.push(...rp);if(finalKids.length)pages.push(finalKids)}}
+  else if(finalKids.length)pages.push(finalKids);
   const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4',compress:true});
   for(let i=0;i<pages.length;i++){prog(true,`PDF തയ്യാറാക്കുന്നു… ${i+1}/${pages.length} പേജ് (Creating PDF)`,(i+.3)/pages.length);
     const pg=document.createElement('div');pg.className='pdfpage'+(meta?' fsheet':'');pages[i].forEach(n=>pg.appendChild(n));document.body.appendChild(pg);
     if(pg.firstElementChild){const firstM=parseFloat(getComputedStyle(pg.firstElementChild).marginTop)||0;pg.firstElementChild.style.marginTop='0'}
+    const onlyEnd=!!pg.querySelector('.endwrap')&&!pg.querySelector('.rvwrap,.cov,.lh,.rp-e,.dr-e');
+    if(onlyEnd){pg.style.minHeight=PAGE_H+'px';pg.style.display='flex';pg.style.flexDirection='column';const ew=pg.querySelector('.endwrap');if(ew){ew.style.flex='1';ew.style.display='flex';ew.style.flexDirection='column';ew.style.justifyContent='space-between';ew.style.minHeight='0'}}
     // every page is rendered at 3x so Malayalam stays sharp; photos use a slightly higher JPEG quality
     const hasPh=!!pg.querySelector('.dr-ph img,.rp-ph img,.dr-fb img,img.fbph'),S=3,Q=hasPh?0.92:0.88;
     const cv=await window.html2canvas(pg,{scale:S,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:1024,onclone:fixCloneColors});
@@ -1172,7 +1189,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
         if(!first||i)pdf.addPage();const im=pageImg(c,hasPh,Q);pdf.addImage(im.data,im.fmt,10,10,190,h/S*MM,undefined,'FAST');putLinks(190,h/S*MM,y/S,h/S);y+=h;first=false}}
     await new Promise(r=>setTimeout(r,0))}
 
-  sheet.remove();rvSheet?.remove();qrSheet?.remove();
+  sheet.remove();rvSheet?.remove();endSheet?.remove();
   const n=pdf.getNumberOfPages();
   for(let i=1;i<=n;i++){pdf.setPage(i);
     if(meta){pdf.addImage(footCanvas(meta,i,n),'PNG',10,284.8,190,190*36/718,undefined,'FAST');

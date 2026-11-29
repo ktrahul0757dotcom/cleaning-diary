@@ -789,3 +789,18 @@ body.pf #printSheet .dr-ph figure{margin:0 0 8px}
 #reportOut .team-row{grid-template-columns:1fr}
 body.pf #printSheet .team-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:3mm}
 @media(max-width:360px){.team-grid{grid-template-columns:1fr 1fr;gap:8px}}
+
+
+/* v40: ticked-only work lists + combined QR (top) + signature (bottom) last page */
+.fsheet .ewt-h{margin:6px 0 2px}
+.fsheet .pcl.ewt{margin:0 0 6px}
+.fsheet .endwrap{display:flex;flex-direction:column;justify-content:space-between;gap:16px;break-inside:avoid;page-break-inside:avoid}
+.fsheet .endwrap .sigblk{margin:0}
+.fsheet .endwrap .qrwrap,.fsheet .endwrap .qrpg{margin:0;break-before:auto;page-break-before:auto}
+.fsheet .endwrap .qrpg{padding:12px 14px 10px}
+.fsheet .endwrap .qrpg-h{margin:0 0 8px;padding:6px 0}
+.fsheet .endwrap .qrpg-lead{margin:0 0 8px}
+.fsheet .endwrap .qrpg-id{margin:8px 0 0}
+.pdfpage.fsheet .endwrap{flex:1;min-height:0}
+body.pf #printSheet .qrwrap{break-before:auto}
+body.pf #printSheet .endwrap{break-before:page;break-inside:avoid;page-break-inside:avoid;min-height:230mm;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
