@@ -72,8 +72,15 @@ main{max-width:560px;margin:-44px auto 0;padding:0 14px;position:relative;z-inde
     <div class="trust"><span class="sh"><svg class="ic"><use href="#i-shield"/></svg></span><div><b>ഇത് ശുചീകരണത്തെക്കുറിച്ചുള്ള അഭിപ്രായ ഫോം മാത്രം. പണമോ OTP-യോ ബാങ്ക് വിവരങ്ങളോ ചോദിക്കില്ല. ലോഗിൻ വേണ്ട. പേരും ഫോണും നിർബന്ധമല്ല.</b><br><span class="en">This is only a feedback form about cleaning. It never asks for money, OTP or bank details. No login needed. Name and phone are optional.</span></div></div>
     <div class="card">
       <div class="eyebrow">സ്ഥലം · Place</div>
-      <div class="place" id="plName"></div><div class="hint" id="plSub"></div>
-      <p style="margin:12px 0 0">ഈ സ്ഥലത്തെ ശുചീകരണത്തെ കുറിച്ച് നിങ്ങളുടെ അഭിപ്രായം അറിയിക്കുക.<br><span class="en">Tell us how clean this place is. No login needed.</span></p>
+      <div id="plKnown">
+        <div class="place" id="plName"></div><div class="hint" id="plSub"></div>
+        <p style="margin:12px 0 0">ഈ സ്ഥലത്തെ ശുചീകരണത്തെ കുറിച്ച് നിങ്ങളുടെ അഭിപ്രായം അറിയിക്കുക.<br><span class="en">Tell us how clean this place is. No login needed.</span></p>
+      </div>
+      <div id="plUnknown" hidden>
+        <label class="f" style="margin-top:0">സ്ഥലം <span class="en">(Place)</span> *</label>
+        <input type="text" id="plTyped" maxlength="150" placeholder="സ്ഥലത്തിന്റെ പേര് ടൈപ്പ് ചെയ്യുക (Type the place name)">
+        <p class="hint" style="margin:8px 0 0">ലിങ്കിലെ സ്ഥലം ഇപ്പോൾ ലഭ്യമല്ല. പേര് ടൈപ്പ് ചെയ്ത് അഭിപ്രായം അറിയിക്കാം. <span class="en">(The linked place could not be loaded. Type the place name and send your feedback anyway.)</span></p>
+      </div>
     </div>
     <div class="card">
       <label class="f" style="margin-top:0">ശുചീകരണം എങ്ങനെ? <span class="en">(Rate the cleaning)</span> *</label>

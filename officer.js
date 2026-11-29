@@ -33,10 +33,12 @@ if(!cfg){bad();throw new Error('missing config')}
 
 function fmtAboutDate(d){if(!d||!DATE_RE.test(d))return d||'';try{return new Date(d+'T12:00:00').toLocaleDateString('ml-IN',{day:'numeric',month:'long',year:'numeric'})}catch(e){return d}}
 function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+let aboutWorkers=[];
 function ctxHTML(){const bits=[];if(aboutDate&&DATE_RE.test(aboutDate))bits.push('തീയതി: <b>'+fmtAboutDate(aboutDate)+'</b>');else if(aboutMonth&&MONTH_RE.test(aboutMonth))bits.push('മാസം: <b>'+esc(aboutMonth)+'</b>');
   if(aboutCircle)bits.push('സർക്കിൾ: <b>'+esc(aboutCircle)+'</b>');
   if(aboutReport)bits.push('റിപ്പോർട്ട്: <b>'+esc(aboutReport)+'</b>');
   if(place&&place.name)bits.push('സ്ഥലം: <b>'+esc(place.name)+'</b>');
+  if(aboutWorkers.length)bits.push(aboutWorkers.map(n=>'ജീവനക്കാരൻ - <b>'+esc(n)+'</b>').join(' · '));
   if(!bits.length)return '';
   return 'ഈ അഭിപ്രായം ഈ ശുചീകരണ ജോലിയുടെ ഫീൽഡ് പരിശോധനയെക്കുറിച്ചാണ്. <span class="en">(This is a field inspection of the work below.)</span><br>'+bits.join(' · ')}
 function showCtx(){const el=$('#fbCtx');const t=ctxHTML();if(t){el.innerHTML=t;el.hidden=false}else el.hidden=true}
@@ -106,13 +108,31 @@ async function setupPlaces(){
   };
 }
 
-A.onAuthStateChanged(auth,async()=>{await readStaff();setVerifiedUI();showCtx()});
+async function loadWorkers(){
+  aboutWorkers=[];
+  try{
+    if(!auth.currentUser||auth.currentUser.isAnonymous)return;
+    const col=F.collection(db,'entries');
+    const snaps=[];
+    if(aboutDate&&DATE_RE.test(aboutDate))snaps.push(await F.getDocs(F.query(col,F.where('date','==',aboutDate))));
+    else if(aboutMonth&&MONTH_RE.test(aboutMonth)){
+      const a=aboutMonth+'-01',b=aboutMonth+'-31';
+      snaps.push(await F.getDocs(F.query(col,F.where('date','>=',a),F.where('date','<=',b))));
+    }
+    const names=[];
+    snaps.forEach(s=>s.docs.forEach(d=>{const n=(d.data().workerName||'').trim();if(n&&!names.includes(n))names.push(n)}));
+    aboutWorkers=names;
+  }catch(e){console.warn('workers',e.code||e)}
+}
+
+A.onAuthStateChanged(auth,async()=>{await readStaff();setVerifiedUI();await loadWorkers();showCtx()});
 
 (async()=>{
   try{
     await setupPlaces();
     await readStaff();
     setVerifiedUI();
+    await loadWorkers();
     showCtx();
     show('v-form');
   }catch(e){console.error(e);bad(`⚠️ കണക്ഷൻ പ്രശ്നം. ഇൻ്റർനെറ്റ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.<br><span class="en">Connection problem (${esc(e.code||e.message)}).</span>`)}

@@ -25,7 +25,8 @@ let placeId=(params.get('place')||'').trim();if(!PLACE_RE.test(placeId)&&placeLi
 let cfg=window.FIREBASE_CONFIG;if(!cfg&&EMU)cfg={apiKey:'demo-key',authDomain:'demo-cleaning.firebaseapp.com',projectId:'demo-cleaning',appId:'1:1:web:1'};
 const bad=msg=>{if(msg)$('#badMsg').innerHTML=msg;show('v-bad')};
 if(!cfg){bad();throw new Error('bad link')}
-if(!placeId&&!placeList.length){bad();throw new Error('bad link')}
+const hasAbout=!!(aboutReport||aboutDate||aboutMonth||placeId||placeList.length);
+if(!hasAbout){bad();throw new Error('bad link')}
 function fmtAboutDate(d){if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(d))return d||'';try{return new Date(d+'T12:00:00').toLocaleDateString('ml-IN',{day:'numeric',month:'long',year:'numeric'})}catch(e){return d}}
 function ctxHTML(){const bits=[];if(aboutDate)bits.push('തീയതി: <b>'+fmtAboutDate(aboutDate)+'</b>');else if(aboutMonth)bits.push('മാസം: <b>'+aboutMonth+'</b>');
   if(aboutCircle)bits.push('സർക്കിൾ: <b>'+aboutCircle.replace(/</g,'')+'</b>');
@@ -41,26 +42,29 @@ const auth=A.getAuth(app);const db=F.getFirestore(app);
 if(EMU){A.connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});F.connectFirestoreEmulator(db,'127.0.0.1',8080)}
 
 (async()=>{
-let place=null,rating=0,photo=null;
+let place=null,rating=0,photo=null,placeUnknown=false;
 if(!aboutCircle){$('#jdLines').textContent='തിരുവനന്തപുരം നഗരസഭ / സെക്രട്ടേറിയറ്റ് സർക്കിൾ'}
 $('#jd').classList.add('on');showCtx();
 function fillPlaceHead(){if(!place)return;$('#plName').textContent=place.name;$('#plSub').textContent=[place.typeLabel?((place.typeIcon||'')+' '+place.typeLabel+(place.typeOther?': '+place.typeOther:'')):'',place.ward,place.area].filter(Boolean).join(' · ')}
-function showForm(){fillPlaceHead();show('v-form')}
-async function loadPlace(id){const s=await F.getDoc(F.doc(db,'places',id));if(!s.exists())return null;placeId=id;place={id:s.id,...s.data()};return place}
-try{if(!auth.currentUser)await A.signInAnonymously(auth);
-  if(placeId){if(!await loadPlace(placeId))return bad()}
-  else if(placeList.length){
-    const rows=[];for(const id of placeList){const p=await loadPlace(id);if(p)rows.push(p)}
-    place=null;placeId='';
-    if(!rows.length)return bad();
-    if(rows.length===1){placeId=rows[0].id;place=rows[0]}
-    else{
-      $('#pickList').innerHTML=rows.map(p=>`<button type="button" data-pid="${p.id}"><b>${p.name||p.id}</b><span class="en">${[p.ward,p.area].filter(Boolean).join(' · ')}</span></button>`).join('');
-      $('#pickList').onclick=async e=>{const b=e.target.closest('button[data-pid]');if(!b)return;if(!await loadPlace(b.dataset.pid))return bad('⚠️ സ്ഥലം കണ്ടെത്താനായില്ല.');showForm()};
-      show('v-pick');
-    }
-  }else return bad()}
-catch(e){console.error(e);return bad(`⚠️ കണക്ഷൻ പ്രശ്നം. ഇൻ്റർനെറ്റ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.<br><span class="en">Connection problem (${e.code||e.message}). Check internet and try again.</span>`)}
+function fallbackPlaceId(){const r=aboutReport||'';if(/^[A-Za-z0-9-]{4,36}$/.test(r))return 'r_'+r;
+  if(aboutDate&&/^\d{4}-\d{2}-\d{2}$/.test(aboutDate))return 'r_D'+aboutDate.replace(/-/g,'');
+  if(aboutMonth&&/^\d{4}-\d{2}$/.test(aboutMonth))return 'r_M'+aboutMonth.replace(/-/g,'');
+  return 'r_open'}
+function showFallbackForm(){placeUnknown=true;place=null;placeId=fallbackPlaceId();
+  const kn=$('#plKnown'),un=$('#plUnknown');if(kn)kn.hidden=true;if(un)un.hidden=false;show('v-form')}
+function showForm(){const kn=$('#plKnown'),un=$('#plUnknown');if(kn)kn.hidden=!!placeUnknown;if(un)un.hidden=!placeUnknown;fillPlaceHead();show('v-form')}
+async function loadPlace(id){try{const s=await F.getDoc(F.doc(db,'places',id));if(!s.exists())return null;placeId=id;place={id:s.id,...s.data()};return place}catch(e){console.error('loadPlace',id,e);return null}}
+try{try{if(!auth.currentUser)await A.signInAnonymously(auth)}catch(e){console.error('anon',e)}
+  let rows=[];
+  if(placeId){const p=await loadPlace(placeId);if(p)rows=[p]}
+  else if(placeList.length){for(const id of placeList){const p=await loadPlace(id);if(p)rows.push(p)}}
+  if(rows.length===1){placeId=rows[0].id;place=rows[0];placeUnknown=false;showForm()}
+  else if(rows.length>1){place=null;placeId='';placeUnknown=false;
+    $('#pickList').innerHTML=rows.map(p=>`<button type="button" data-pid="${p.id}"><b>${p.name||p.id}</b><span class="en">${[p.ward,p.area].filter(Boolean).join(' · ')}</span></button>`).join('');
+    $('#pickList').onclick=async e=>{const b=e.target.closest('button[data-pid]');if(!b)return;if(!await loadPlace(b.dataset.pid)){showFallbackForm();$('#err').textContent='⚠️ സ്ഥലം കണ്ടെത്താനായില്ല. പേര് ടൈപ്പ് ചെയ്യുക.';return}placeUnknown=false;showForm()};
+    show('v-pick');
+  }else showFallbackForm()}
+catch(e){console.error(e);showFallbackForm()}
 $('#stars').innerHTML=[1,2,3,4,5].map(i=>`<button type="button" data-r="${i}" aria-label="${i} star">★</button>`).join('');
 $('#stars').onclick=e=>{const b=e.target.closest('button');if(!b)return;rating=+b.dataset.r;document.querySelectorAll('#stars button').forEach(x=>x.classList.toggle('on',+x.dataset.r<=rating));$('#slabel').textContent=LABELS[rating];$('#err').textContent=''};
 $('#comment').oninput=()=>$('#cc').textContent=$('#comment').value.length;
@@ -77,18 +81,20 @@ async function compress(file){const img=await decodeImage(file);const w=img.natu
 document.querySelectorAll('.phin').forEach(inp=>inp.onchange=async()=>{const f=inp.files[0];inp.value='';if(!f)return;try{photo=await compress(f);$('#phImg').src=photo;$('#ph').style.display='block'}catch(e){$('#err').textContent='⚠️ ഫോട്ടോ ചേർക്കാനായില്ല (Could not add photo)'}});
 $('#phDel').onclick=()=>{photo=null;$('#ph').style.display='none'};
 
-const key='niravu_fb_'+placeId;
-$('#send').onclick=async()=>{$('#err').textContent='';
+$('#send').onclick=async()=>{$('#err').textContent='';const key='niravu_fb_'+(placeId||fallbackPlaceId());
+
   if(!rating){$('#err').textContent='⭐ റേറ്റിംഗ് തിരഞ്ഞെടുക്കുക (Please choose a star rating)';return}
+  if(placeUnknown){const typed=($('#plTyped')?.value||'').trim().slice(0,150);if(!typed){$('#err').textContent='📍 സ്ഥലത്തിന്റെ പേര് ടൈപ്പ് ചെയ്യുക (Please type the place name)';return}place={id:fallbackPlaceId(),name:typed};placeId=place.id}
   const last=+localStorage.getItem(key)||0,left=Math.ceil((last+WAIT_MIN*60000-Date.now())/60000);
   if(left>0){$('#err').innerHTML=`⏳ ഈ സ്ഥലത്തിന് അഭിപ്രായം അയച്ചിട്ടുണ്ട്. ${left} മിനിറ്റ് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.<br><span class="en">You already sent feedback for this place. Try again in ${left} min.</span>`;return}
   const phone=$('#phone').value.replace(/[^\d+]/g,'').slice(0,15);const name=$('#name').value.trim().slice(0,60);
   if(phone&&phone.replace(/\D/g,'').length<10){$('#err').textContent='📞 ഫോൺ നമ്പർ ശരിയല്ല (Phone number looks wrong)';return}
   const btn=$('#send');btn.disabled=true;btn.textContent='⏳ അയക്കുന്നു... (Sending)';
-  try{const uid=auth.currentUser.uid;const b=F.writeBatch(db);const fref=F.doc(F.collection(db,'feedback'));
+  try{if(!auth.currentUser)await A.signInAnonymously(auth);const uid=auth.currentUser.uid;const b=F.writeBatch(db);const fref=F.doc(F.collection(db,'feedback'));
     b.set(F.doc(db,'feedbackRate',uid+'_'+placeId),{placeId,last:F.serverTimestamp()});
     const data={placeId,placeName:place.name||'',area:place.area||'',ward:place.ward||'',rating,comment:$('#comment').value.trim().slice(0,1000),hasPhone:!!phone,status:'visible',uid,createdAt:F.serverTimestamp()};
     const sug=$('#suggestion').value.trim().slice(0,1000);if(sug)data.suggestion=sug;if(photo)data.photo=photo;if(name)data.name=name;
+    if(placeUnknown){if(aboutReport)data.report=aboutReport.slice(0,40);if(aboutDate)data.date=aboutDate;if(aboutMonth)data.month=aboutMonth;if(!data.area)delete data.area;if(!data.ward)delete data.ward}
     b.set(fref,data);if(phone)b.set(F.doc(db,'feedback',fref.id,'private','contact'),{phone});
     await b.commit();localStorage.setItem(key,Date.now());
     $('#donePlace').textContent='📍 '+place.name;$('#doneStars').textContent='★'.repeat(rating)+'☆'.repeat(5-rating);show('v-done');window.scrollTo(0,0)}
