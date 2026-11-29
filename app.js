@@ -1,4 +1,4 @@
-const APP_VER='v33';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v34';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -196,7 +196,10 @@ function consumeDeepLink(){if(window.__deepDone||!meDoc)return;
   if(month&&!date){rMode='month';const b=document.querySelector('#rMode [data-m=month]');if(b)b.click();show('v-report');setTimeout(()=>makeReport(),400);return}
   show('v-dash');renderDash()}
 
-function startApp(){unsubs.splice(1).forEach(u=>u());entryUnsub&&entryUnsub();entryUnsub=null;
+function officerReturn(){const p=new URLSearchParams(location.search);if((p.get('go')||'')!=='officer')return false;
+  p.delete('go');if(EMU&&!p.has('emulator'))p.set('emulator','1');
+  location.replace('officer.html'+(p.toString()?'?'+p.toString():''));return true}
+function startApp(){if(officerReturn())return;unsubs.splice(1).forEach(u=>u());entryUnsub&&entryUnsub();entryUnsub=null;
   const r=role();
   if(r==='none'||r==='pending'||r==='disabled'){$('#tabs').style.display='none';$('#pendingMail').textContent=me.email+' · '+(ROLES[r]||'');show('v-pending');return}
   $('#tabs').style.display='flex';$('#tabNew').style.display=can.work()?'flex':'none';
@@ -386,7 +389,7 @@ const RV_C=['ശുചീകരണ പ്രവർത്തനങ്ങളുട
   'ബന്ധപ്പെട്ട സ്ഥലത്ത് ശുചീകരണം നടത്താൻ ആവശ്യമായ സാനിട്ടേഷൻ വർക്കർമാരുടെ എണ്ണത്തിൽ ഉള്ള ക്രമീകരണം',
   'ശുചീകരണം നടത്തേണ്ട സ്ഥലങ്ങളിലെ സാനിട്ടേഷൻ വർക്കർമാർക്ക് ശുചീകരണ പ്രവർത്തനങ്ങൾ നടത്തുവാൻ ആവശ്യമായ ടൂൾസ്, ചാക്കുകൾ, ഗ്ലൗസ്, മാസ്ക് തുടങ്ങിയവ ഉറപ്പാക്കൽ',
   'ശുചീകരണ പ്രവർത്തനങ്ങളുടെ മേൽനോട്ടം, ഏകോപനം, തുല്യ നീതി'];
-const RV_G='വളരെ മികച്ചത്',RV_P='നിലവാരമില്ലാത്തത്',RV_MIN=5;
+const RV_G='വളരെ മികച്ചത്',RV_P='തൃപ്തികരമല്ല',RV_MIN=5;
 let offNames=[];const offById=id=>offNames.find(o=>o.id===id);const activeOff=()=>offNames.filter(o=>o.active!==false);
 const dmy=d=>(d||'').split('-').reverse().join('/');
 async function getReview(d){if(!d)return null;try{const s=await getDoc(doc(db,'reviews',d));return s.exists()?s.data({serverTimestamps:'estimate'}):null}catch(e){console.warn('review',e.code);return null}}
@@ -625,22 +628,41 @@ $('#saveBtn').onclick=async()=>{const mass=massOn(),mKind=mass?['mass','special'
   catch(e){console.error(e);toast('⚠️ '+(e.code||e.message))}finally{btn.disabled=false}};
 
 /* ---------- detail ---------- */
-let detPhotos=[],detRemarks=[];
-function openDetail(id){detailId=id;detailUnsubs.forEach(u=>u());detPhotos=[];detRemarks=[];
+let detPhotos=[],detRemarks=[],detFieldRemarks=[];
+function openDetail(id){detailId=id;detailUnsubs.forEach(u=>u());detPhotos=[];detRemarks=[];detFieldRemarks=[];
   detailUnsubs=[onSnapshot(collection(db,'entries',id,'photos'),s=>{detPhotos=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.ts-b.ts);renderDetail()},e=>console.error(e)),
     onSnapshot(collection(db,'entries',id,'remarks'),s=>{detRemarks=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})})).sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0));renderDetail()},e=>console.error(e))];
-  getDoc(doc(db,'entries',id)).then(s=>{if(s.exists()&&!entries.find(e=>e.id===id))entries.push({id,...s.data({serverTimestamps:'estimate'})});renderDetail()});
+  getDoc(doc(db,'entries',id)).then(async s=>{if(s.exists()&&!entries.find(e=>e.id===id))entries.push({id,...s.data({serverTimestamps:'estimate'})});const e=entries.find(x=>x.id===id);if(e&&can.remark())detFieldRemarks=await loadFieldRemarks({entryId:id,date:e.date,placeId:e.placeId});renderDetail()});
   $('#remarkForm').style.display=can.remark()?'block':'none';resetRemark();show('v-detail');setTimeout(()=>sig.size(),50)}
 function entryHTML(e,photos,remarks,withPhotos=true){const rows=[['👷 തൊഴിലാളി (Worker)',e.workerName],['🕐 സമയം (Time)',e.time],['🏛️ അധികാര പരിധി (Jurisdiction)',jdLine(e.circle)],['📍 സ്ഥലം (Place)',[e.placeName,e.ward,e.area].filter(Boolean).join(', ')],['🏷️ തരം (Type)',hasStoredType(e)?(t=>t.icon+' '+t.ml+(t.en?' ('+t.en+')':''))(typeInfo(placeTypeOf(e),e)):''],['🗂️ വിഭാഗം (Category)',catMarks(e)],['🧹 ദൈനംദിന ജോലി (Daily work)',regWorksText(e)],['👥 തൊഴിലാളികൾ (Workers)',e.workers],['📝 തൊഴിലാളികളുടെ പേരുകൾ (Names)',crewOf(e).join(', ')],['🗑️ മാലിന്യം (Waste)',e.waste!=null?e.waste+' '+(e.wasteUnit||''):''],['📋 നില (Status)',photoStatus(e)],['📝 കുറിപ്പ് (Notes)',e.notes]].filter(x=>x[1]!==''&&x[1]!=null);
   const gpsRow=e.gps?`<tr><td>🛰️ GPS</td><td><a href="https://maps.google.com/?q=${e.gps.lat},${e.gps.lng}" target="_blank" rel="noopener">${e.gps.lat.toFixed(5)}, ${e.gps.lng.toFixed(5)}</a></td></tr>`:'';
   const grid=k=>{const a=photos.filter(p=>p.kind===k);return a.length?`<div class="rp-sub">${phCap(k)}</div><div class="rp-ph">${a.map(p=>`<figure><img src="${p.url||p.data}" alt="" loading="lazy" data-cap="${phCap(k)}">${phNoteHTML(p)}</figure>`).join('')}</div>`:''};
   return `<div class="rp-e card"><div class="rp-sub" style="font-size:16px">📅 ${fmtDate(e.date)} · ${esc(e.placeName)} ${kindBadge(e)} ${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">സ്കോർ ${e.score}</span>`:''}</div><table>${rows.map(x=>`<tr><td>${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('')}${gpsRow}</table>${e.mass?massBlockHTML(e):''}
     ${withPhotos?PH_ORDER.map(grid).join(''):''}${remarks?remarksHTML(remarks):''}</div>`}
+async function loadFieldRemarks(opts={}){if(!can.remark())return [];
+  try{const col=collection(db,'officerField');const jobs=[];
+    if(opts.entryId)jobs.push(getDocs(query(col,where('entryId','==',opts.entryId))));
+    if(opts.date)jobs.push(getDocs(query(col,where('date','==',opts.date))));
+    if(opts.month&&!opts.date)jobs.push(getDocs(query(col,where('month','==',opts.month))));
+    if(!jobs.length)return [];
+    const map=new Map();(await Promise.all(jobs)).forEach(s=>s.docs.forEach(d=>map.set(d.id,{id:d.id,...d.data({serverTimestamps:'estimate'})})));
+    let list=[...map.values()].filter(r=>r.status!=='hidden');
+    if(opts.entryId)list=list.filter(r=>r.entryId===opts.entryId||(!r.entryId&&(!r.placeId||r.placeId===opts.placeId)));
+    return list.sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0))}catch(e){console.warn('officerField',e.code||e);return []}}
+function fieldStars(n){n=Math.max(0,Math.min(5,+n||0));return '★'.repeat(n)+'☆'.repeat(5-n)}
+function fieldRemarksHTML(list){if(!list||!list.length)return '';
+  return `<div class="rp-sub">ഫീൽഡ് പരിശോധന അഭിപ്രായം <i>Field inspection remarks</i></div>`+list.map(r=>{
+    const when=r.createdAt?.seconds?new Date(r.createdAt.seconds*1000).toLocaleString('en-IN'):'';
+    const badge=r.verified?`<span class="of-badge ok">സ്ഥിരീകരിച്ചത് / Verified</span>`:`<span class="of-badge no">ലോഗിൻ ചെയ്യാതെ / Not verified</span>`;
+    const vis=r.visited?'<div class="hint">സ്ഥലത്ത് നേരിട്ട് പരിശോധിച്ചു <i>Visited the site in person</i></div>':'';
+    const sug=r.suggestions?`<div class="rm-tx"><b>നിർദേശം</b> <i>Suggestion</i>: ${esc(r.suggestions)}</div>`:'';
+    const pl=r.placeName?`<span class="hint"> · ${esc(r.placeName)}</span>`:'';
+    return `<div class="remark neat ofield"><div class="rm-hd"><b>${esc(r.name||'')}</b>${r.desig?', '+esc(r.desig):''}${pl}<span class="rm-rate">${fieldStars(r.rating)} <b>${esc(String(r.rating||''))}/5</b></span></div>${badge}<div class="rm-tx">${esc(r.remarks||'')}</div>${sug}${vis}<div class="hint">${when}</div></div>`}).join('')}
 function remarksHTML(rs){if(!rs.length)return '';return `<div class="rp-sub">ഉദ്യോഗസ്ഥരുടെ അഭിപ്രായം <i>Officer remarks</i></div>`+rs.map(r=>{const t=RATE[r.rating];return `<div class="remark neat"><div class="rm-hd"><b>${esc(r.officerName)}</b>${r.desig?', '+esc(r.desig):''}${t?`<span class="rm-rate">${rateStars(r.rating)} <b>${esc(t[0].replace(/^[^\s]+\s/,''))}</b> <i>(${t[1]})</i></span>`:''}</div><div class="rm-tx">${esc(r.text)}</div>${r.signature?`<img src="${r.signature}" alt="signature">`:''}<div class="hint">${r.createdAt?new Date(r.createdAt.seconds*1000).toLocaleString('en-IN'):''}</div></div>`}).join('')}
 function renderDetail(){const e=entries.find(x=>x.id===detailId);if(!e){$('#detOut').innerHTML=skelHTML(1);return}
   $('#jdLines').textContent=jdLine(e.circle);
   $('#detOut').innerHTML=entryHTML(e,detPhotos,null);{const b=$('#detPdf');if(!b.classList.contains('ready')||b.dataset.id!==e.id){b.classList.remove('ready');b.dataset.id=e.id;b.innerHTML=EPDF_LABEL;b.onclick=()=>entryPdfAction(e.id,'share',b)}$('#detSave').onclick=()=>entryPdfAction(e.id,'save',$('#detSave'));$('#detPrint').onclick=()=>entryPdfAction(e.id,'print',$('#detPrint'))}
-  $('#detRemarks').innerHTML=`<h2>${hic('badge','earth')}അഭിപ്രായങ്ങൾ <span class="en">(Remarks – live)</span></h2>`+(detRemarks.length?remarksHTML(detRemarks).replace(/^<div class="rp-sub">.*?<\/div>/,''):'<p class="hint">ഇതുവരെ അഭിപ്രായം ഇല്ല (No remarks yet)</p>');
+  $('#detRemarks').innerHTML=`<h2>${hic('badge','earth')}അഭിപ്രായങ്ങൾ <span class="en">(Remarks – live)</span></h2>`+(detRemarks.length?remarksHTML(detRemarks).replace(/^<div class="rp-sub">.*?<\/div>/,''):(detFieldRemarks.length?'':'<p class="hint">ഇതുവരെ അഭിപ്രായം ഇല്ല (No remarks yet)</p>'))+(can.remark()?fieldRemarksHTML(detFieldRemarks):'');
   const own=e.workerUid===me.uid;$('#detEdit').style.display=(own&&can.work())||can.sup()?'flex':'none';$('#detDelWrap').style.display=canDelEntry(e)?'block':'none'}
 $('#detEdit').onclick=()=>{const e=entries.find(x=>x.id===detailId);if(e)editEntry(e)};
 const canDelEntry=e=>!!e&&((e.workerUid===me.uid&&can.work())||can.sup());
@@ -736,7 +758,8 @@ async function makeDaily(){const tok=++reportToken;const d=$('#rDate').value||($
   const a=$('#rArea').value,w=$('#rWard').value,k=$('#rWorker').value,rty=$('#rType').value,pl=$('#rPlace').value;
   const s=await getDocs(query(collection(db,'entries'),where('date','==',d)));if(tok!==reportToken)return;
   const list=s.docs.map(x=>({id:x.id,...x.data({serverTimestamps:'estimate'})})).filter(e=>(!rty||placeTypeOf(e)===rty)&&(!a||e.area===a)&&(!w||e.ward===w)&&(!k||e.workerUid===k)&&(!pl||e.placeId===pl)).sort((x,z)=>(x.time||'').localeCompare(z.time||''));lastReportList=list;
-  const [fbList,sqList]=can.staff()?await Promise.all([rangeFeedback(new Date(d+'T00:00:00'),new Date(d+'T23:59:59.999'),a,w,rty,pl),rangeSquad(new Date(d+'T00:00:00'),new Date(d+'T23:59:59.999'),a,w,rty,pl)]):[[],[]];if(tok!==reportToken)return;
+  const [fbList,sqList]=can.staff()?await Promise.all([rangeFeedback(new Date(d+'T00:00:00'),new Date(d+'T23:59:59.999'),a,w,rty,pl),rangeSquad(new Date(d+'T00:00:00'),new Date(d+'T23:59:59.999'),a,w,rty,pl)]):[[],[]];
+  const ofList=can.remark()?await loadFieldRemarks({date:d}):[];if(tok!==reportToken)return;
   const pls=reportPlaces(list,{a,w,rty,pl});
   const pending=k?[]:pls.filter(p=>isActivePlace(p)&&!placeDone(p,list).length);const doneN=k?new Set(list.map(placeKey)).size:pls.filter(p=>placeDone(p,list).length).length;
   const st=stats(list);const rcount=list.reduce((n,e)=>n+(e.remarkCount||0),0);const fbAvg=fbList.length?fbList.reduce((n,f)=>n+f.rating,0)/fbList.length:null;
@@ -754,6 +777,7 @@ async function makeDaily(){const tok=++reportToken;const d=$('#rDate').value||($
     const parts=await Promise.all(list.map(async e=>{const [ps,rs]=await Promise.all([withPh?getDocs(collection(db,'entries',e.id,'photos')):null,getDocs(collection(db,'entries',e.id,'remarks'))]);
       return dailyEntryHTML(e,ps?ps.docs.map(x=>x.data()):[],rs.docs.map(x=>x.data({serverTimestamps:'estimate'})).sort((x,z)=>(x.createdAt?.seconds||0)-(z.createdAt?.seconds||0)),withPh)}));if(tok!==reportToken)return;h+=parts.join('')}
   else h+=emptyHTML('inbox','ഈ ദിവസം ജോലി എൻട്രികൾ ഇല്ല','No work entries this day');
+  if(can.remark())h+=fieldRemarksHTML(ofList);
   if(can.staff())h+=`<div class="rp-sub" style="font-size:15px">🗣️ സ്ഥലവാസികളുടെ അഭിപ്രായം / നിർദ്ദേശങ്ങൾ (Resident feedback & suggestions)</div>`+dayFbHTML(fbList)+sqDayHTML(sqList);
   h+=CREDIT();$('#reportOut').innerHTML=h;
   const L=[`🧹 ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം`,`🏛️ ${jdLine(uniqCircles(list).join(', '))}`,`📅 ദിവസ റിപ്പോർട്ട് (Daily report): ${fmtDate(d)}`,filt?`🔎 ${[a,w,pn,wk,rty?typeInfo(rty).ml:''].filter(Boolean).join(' · ')}`:'',
@@ -772,8 +796,8 @@ async function makeMonthly(){const tok=++reportToken;const m=$('#rMonth').value|
   const st=stats(list);const wk=k?users.find(u=>u.uid===k)?.name:'',pn=pl?places.find(p=>p.id===pl)?.name:'';const pls=reportPlaces(list,{a,w,rty,pl});
   const mfilt=[a,w,pn,wk,rty?typeInfo(rty).icon+' '+typeInfo(rty).ml:''].filter(Boolean).map(esc).join(' · ');
   let h=`<div class="rp-h"><div class="rp-brand"><span class="mark">${MARK_SVG}</span><b>ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം</b></div><div class="en">Bhadram Ee Bhoomi – Daily Cleaning</div><h2>🧹 മാസ റിപ്പോർട്ട് (Monthly Report) – ${fmtMonth(m)}</h2>${jdReportHTML(list)}${mfilt?`<div class="rp-filt">🔎 ${mfilt}</div>`:''}</div>`;
-  const fbList=can.staff()?(await monthFeedback(m,last,a,w,rty)).filter(f=>!pl||f.placeId===pl):[];const sqList=can.staff()?await rangeSquad(new Date(m+'-01T00:00:00'),new Date(last+'T23:59:59.999'),a,w,rty,pl):[];if(tok!==reportToken)return;
-  if(!list.length){const fb=can.staff()?typeReportHTML([],fbList)+fbReportHTML(fbList)+sqMonthHTML(sqList):'';$('#reportOut').innerHTML=h+placeChecklistHTML(pls,list,true,wk)+emptyHTML('inbox','ജോലി എൻട്രികൾ ഇല്ല','No work entries')+fb+CREDIT();return}
+  const fbList=can.staff()?(await monthFeedback(m,last,a,w,rty)).filter(f=>!pl||f.placeId===pl):[];const sqList=can.staff()?await rangeSquad(new Date(m+'-01T00:00:00'),new Date(last+'T23:59:59.999'),a,w,rty,pl):[];const ofList=can.remark()?await loadFieldRemarks({month:m}):[];if(tok!==reportToken)return;
+  if(!list.length){const fb=can.staff()?typeReportHTML([],fbList)+fbReportHTML(fbList)+sqMonthHTML(sqList):'';$('#reportOut').innerHTML=h+placeChecklistHTML(pls,list,true,wk)+emptyHTML('inbox','ജോലി എൻട്രികൾ ഇല്ല','No work entries')+(can.remark()?fieldRemarksHTML(ofList):'')+fb+CREDIT();return}
   h+=`<div class="rp-sum"><b>ആകെ (Summary):</b> ${list.length} ജോലി (entries) · ${st.days} ദിവസം (days) · ${st.places} സ്ഥലം (places) · ${st.workers} തൊഴിൽ (worker-days) · 📷 ${st.photos}${Object.keys(st.waste).length?' · 🗑️ '+Object.entries(st.waste).map(([u,v])=>`${+v.toFixed(2)} ${esc(u)}`).join(', '):''}<br>
     <b>ശുചിത്വ സ്കോർ (Cleanliness score): <span style="color:${scoreColor(st.avg)}">${st.avg??'–'}/100</span></b> · ഫോട്ടോ തെളിവ് (photo proof) ${st.proof}% · അഭിപ്രായം ബാക്കി (awaiting remark) ${st.awaiting}</div>`;
   h+=catSumHTML(list)+placeChecklistHTML(pls,list,true,wk)+crewReportHTML(list,true)+massReportHTML(list,true);
@@ -783,6 +807,7 @@ async function makeMonthly(){const tok=++reportToken;const m=$('#rMonth').value|
   const withPh=$('#rPhotos').checked;
   for(const e of list){const [ps,rs]=await Promise.all([withPh?getDocs(collection(db,'entries',e.id,'photos')):null,getDocs(collection(db,'entries',e.id,'remarks'))]);if(tok!==reportToken)return;
     h+=entryHTML(e,ps?ps.docs.map(d=>d.data()).sort((x,z)=>x.ts-z.ts):[],rs.docs.map(d=>d.data({serverTimestamps:'estimate'})).sort((x,z)=>(x.createdAt?.seconds||0)-(z.createdAt?.seconds||0)),withPh)}
+  if(can.remark())h+=fieldRemarksHTML(ofList);
   h+=`<p class="hint center">തയ്യാറാക്കിയത് (Generated): ${new Date().toLocaleString('en-IN')} · ${esc(meDoc?.name||'')} · ഭദ്രം ഈ ഭൂമി (Bhadram Ee Bhoomi)<br>ആപ്പ് ഡെവലപ്പർ: രാഹുൽ കെ.ടി. (Grok സഹായത്തോടെ) · Developed by Rahul K T with Grok</p>`;$('#reportOut').innerHTML=h;
   shareText=[`🧹 ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം`,`🏛️ ${jdLine(uniqCircles(list).join(', '))}`,`🗓️ മാസ റിപ്പോർട്ട് (Monthly report): ${fmtMonth(m)}`,`🧹 ജോലി (Entries): ${list.length} · ${st.days} ദിവസം · ${st.places} സ്ഥലം`,catSumText(list),`⭐ സ്കോർ (Score): ${st.avg??'–'}/100 · ഫോട്ടോ തെളിവ് ${st.proof}%`,`💬 അഭിപ്രായം ബാക്കി (Awaiting): ${st.awaiting}`,can.staff()&&fbList.length?`🗣️ സ്ഥലവാസി അഭിപ്രായം: ${fbList.length} · ശരാശരി ${(fbList.reduce((n,f)=>n+f.rating,0)/fbList.length).toFixed(1)}★`:'',pls.length?`📍 സ്ഥലങ്ങൾ / റോഡുകൾ (Places):\n${pls.map(p=>{const n=new Set(placeDone(p,list).map(e=>e.date)).size;return `${n?'✅':'⬜'} ${p.name}${p.ward?' – '+p.ward:''}${n?` (${n} ദിവസം)`:''}`}).join('\n')}`:'',crewShare(list,true),massShare(list,true),'— ഭദ്രം ഈ ഭൂമി app'].filter(Boolean).join('\n')}
 async function ensureShare(){if(!shareText||!$('#reportOut .rp-h'))await makeReport();return shareText||$('#reportOut').innerText.slice(0,1500)}
@@ -828,7 +853,7 @@ function entryWorkTypesHTML(e){const works=e.works||[],mw=e.massWorks||[];
   <div class="pcl ewt one">${boxItem(!!pl,`📍 ചെയ്ത സ്ഥലം <span class="en">(Place where done)</span>: ${pl?`<b>${esc(pl)}</b>${e.mass&&!e.placeId?' <span class="en">(one-off)</span>':''}`:'<span class="sg-line"></span>'}`)}</div>
   <div class="pcl ewt">${boxItem(!!massWardOf(e),`വാർഡ് <span class="en">(Ward)</span>: ${massWardOf(e)?`<b>${esc(massWardOf(e))}</b>`:'<span class="sg-line"></span>'}`)}${boxItem(!!massAreaOf(e),`ഏരിയ <span class="en">(Area)</span>: ${massAreaOf(e)?`<b>${esc(massAreaOf(e))}</b>`:'<span class="sg-line"></span>'}`)}</div>
   <div class="ewt-h">💪 മാസ് / സ്പെഷ്യൽ വർക്ക് ജോലികൾ <span class="en">(Mass / special work types)</span></div><div class="pcl ewt">${mass}${massOther}</div>`}
-function entryPdfHTML(e,photos,remarks){
+function entryPdfHTML(e,photos,remarks,fieldRs){
   const proof=photoStatus(e);
   const t=typeInfo(placeTypeOf(e),e);
   const rows=[['📅 തീയതി (Date)',esc(fmtDate(e.date))],['🕐 സമയം (Time)',esc(e.time||'')],['📍 സ്ഥലം / വാർഡ് (Place / ward)',esc([e.placeName,e.ward,e.area].filter(Boolean).join(', '))+(e.mass&&!e.placeId?' <span class="en">(one-off)</span>':'')],
@@ -842,15 +867,16 @@ function entryPdfHTML(e,photos,remarks){
   <table class="rp-tbl" style="margin:8px 0"><tbody>${rows.map(r=>`<tr><td style="width:36%">${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>
   ${entryWorkTypesHTML(e)}
   ${photoFramesHTML(e,ph)}
-  ${remarks&&remarks.length?remarksHTML(remarks):'<div class="rp-sub">👮 ഉദ്യോഗസ്ഥരുടെ അഭിപ്രായം (Officer remarks)</div><p class="hint">ഇതുവരെ ഇല്ല (None yet)</p>'}`+CREDIT()}
+  ${remarks&&remarks.length?remarksHTML(remarks):'<div class="rp-sub">👮 ഉദ്യോഗസ്ഥരുടെ അഭിപ്രായം (Officer remarks)</div><p class="hint">ഇതുവരെ ഇല്ല (None yet)</p>'}${fieldRemarksHTML(fieldRs||[])}`+CREDIT()}
 let entryPdfBusy=false;const EPDF_LABEL='<svg class="ic"><use href="#i-share"/></svg><span>PDF അയയ്ക്കുക / WhatsApp <small class="en">(Share)</small></span>';
 function detProg(on,msg,frac){const w=$('#detPdfProg');if(!w)return;w.hidden=!on;if(msg!=null)$('#detPdfMsg').textContent=msg;if(frac!=null)w.querySelector('.bar i').style.width=Math.round(frac*100)+'%'}
 async function entryData(id){let e=entries.find(x=>x.id===id);if(!e){const d=await getDoc(doc(db,'entries',id));if(!d.exists())throw new Error('entry not found');e={id,...d.data({serverTimestamps:'estimate'})}}
   const [ps,rs]=await Promise.all([getDocs(collection(db,'entries',id,'photos')),getDocs(collection(db,'entries',id,'remarks'))]);
   const photos=ps.docs.map(d=>d.data()),remarks=rs.docs.map(d=>d.data({serverTimestamps:'estimate'})).sort((x,z)=>(x.createdAt?.seconds||0)-(z.createdAt?.seconds||0));
+  const fieldRs=await loadFieldRemarks({entryId:id,date:e.date,placeId:e.placeId});
   const dd=(e.date||'').split('-').reverse().join('/');const rv=await getReview(e.date);
   const meta={review:reviewPdfHTML(rv,e.date),titleMl:`ജോലി റിപ്പോർട്ട് – ${fmtDate(e.date)}${e.time?' · '+e.time:''}${e.mass?' ('+kindText(e,false,false)+')':''}`,titleEn:`Work Entry Report – ${dd}${e.time?' '+e.time:''}${e.mass?' ('+kindText(e,true,false)+')':''}`,id:`WE-${(e.date||'').replace(/-/g,'')}-${(e.time||'').replace(':','')}-${id.slice(0,6).toUpperCase()}`,jdLines:jdLines(e.circle),place:[e.placeName,e.ward,e.area].filter(Boolean).join(', '),when:[e.date,e.time].filter(Boolean).join(' '),worker:e.workerName||''};attachReportLinks(meta,null,e);
-  return {e,html:entryPdfHTML(e,photos,remarks),meta,title:`Work entry ${dd} ${e.time||''}`,sig:JSON.stringify([e.updatedAt||e.createdAt||null,photos.length,remarks.length,remarks.map(r=>r.text||'').join('|').length,rv?JSON.stringify(rv):''])}}
+  return {e,html:entryPdfHTML(e,photos,remarks,fieldRs),meta,title:`Work entry ${dd} ${e.time||''}`,sig:JSON.stringify([e.updatedAt||e.createdAt||null,photos.length,remarks.length,remarks.map(r=>r.text||'').join('|').length,fieldRs.length,fieldRs.map(r=>(r.remarks||'')+(r.rating||'')).join('|').length,rv?JSON.stringify(rv):''])}}
 let entryPdfCache=null;
 async function buildEntryPdf(id){await Promise.all([loadScript('vendor/html2canvas.min.js'),loadScript('vendor/jspdf.umd.min.js')]);
   const d=await entryData(id);if(entryPdfCache&&entryPdfCache.id===id&&entryPdfCache.sig===d.sig){detProg(true,'✅ PDF തയ്യാർ (Ready)',1);return entryPdfCache.r}
@@ -878,7 +904,7 @@ function entryPdfMenu(id,btn){let m=$('#epMenu');if(m){const same=m.dataset.id==
   setTimeout(()=>{const close=ev=>{if(!m.contains(ev.target)){m.remove();document.removeEventListener('click',close,true)}};document.addEventListener('click',close,true)},0)}
 /* formal print view (reports and single entries) */
 async function printFormal(html,meta){let ps=$('#printSheet');if(!ps){ps=document.createElement('div');ps.id='printSheet';document.body.appendChild(ps)}
-  ps.className='fsheet';ps.innerHTML=formalHTML(html,meta);{const rv=ps.querySelector(':scope>.rvwrap'),sg=ps.querySelector(':scope>.sigblk');if(rv&&sg)sg.before(rv)}
+  ps.className='fsheet';ps.innerHTML=formalHTML(html,meta);{const rv=ps.querySelector(':scope>.rvwrap'),sg=ps.querySelector(':scope>.sigblk'),qr=ps.querySelector(':scope>.qrwrap');if(rv&&sg)sg.before(rv);if(qr)ps.appendChild(qr)}
   await Promise.all([...ps.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
   document.body.classList.add('pf');const done=()=>{document.body.classList.remove('pf');window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);print()}
 /* ---------- formal (letterhead) layout shared by all PDFs and the print view ---------- */
@@ -893,7 +919,7 @@ function qrImgHTML(text,px=92){try{if(!text||!window.qrcode)return '';const q=wi
 const PUBLIC_BASE='https://ktrahul0757dotcom.github.io/cleaning-diary/';
 function publicBase(){if(EMU||location.hostname==='localhost'||location.hostname==='127.0.0.1')return PUBLIC_BASE;
   const dir=location.pathname.replace(/\/[^/]*$/,'/');return location.origin+dir}
-function officerRemarkUrl(o){const u=new URL('index.html',publicBase());
+function officerRemarkUrl(o){const u=new URL('officer.html',publicBase());
   if(o.entry)u.searchParams.set('entry',o.entry);if(o.date)u.searchParams.set('date',o.date);if(o.month)u.searchParams.set('month',o.month);
   if(o.place)u.searchParams.set('place',o.place);if(o.circle)u.searchParams.set('circle',o.circle);if(o.report)u.searchParams.set('report',o.report);
   return u.toString()}
@@ -921,7 +947,7 @@ function qrPairHTML(officerUrl,publicUrl,size){if(!officerUrl&&!publicUrl)return
   const px=size==='sm'?72:size==='lg'?118:96;
   const card=(url,ttl,en,cls)=>!url?'':`<div class="qr-card ${cls||''}">${qrImgHTML(url,px)}<div class="qr-ttl">${ttl}</div><div class="qr-en">${en}</div><div class="qr-url">${esc(prettyLink(url))}</div></div>`;
   return `<div class="qr-pair ${size||''}">
-    ${card(officerUrl,'ഉദ്യോഗസ്ഥർക്ക് അഭിപ്രായം രേഖപ്പെടുത്താൻ','Officers: record remarks (sign in required)','qr-off')}
+    ${card(officerUrl,'ഉദ്യോഗസ്ഥർക്ക് അഭിപ്രായം രേഖപ്പെടുത്താൻ','Officers: record field remarks (login optional)','qr-off')}
     ${card(publicUrl,'സ്ഥലവാസികൾക്കും പൊതുജനങ്ങൾക്കും അഭിപ്രായം അറിയിക്കാം','Residents and the public: share feedback (no staff login)','qr-pub')}</div>`}
 
 function rateStars(rating){const n=rating==='good'?3:rating==='ok'?2:rating==='bad'?1:0;if(!n&&rating)return '';return `<span class="rtstars">${'★'.repeat(n)}${'☆'.repeat(Math.max(0,3-n))}</span>`}
@@ -961,7 +987,7 @@ function reportCoverHTML(list,st,meta,month){const cs=uniqCircles(list||[]);
       <div><div class="k">തയ്യാറാക്കിയത് <i>Prepared by</i></div><b>${esc(meDoc?.name||'')}</b><div class="s">${esc(noEmoji((meDoc?.desig||'').trim()||ROLES[meDoc?.role]||''))}</div></div>
       <div><div class="k">തയ്യാറാക്കിയ സമയം <i>Generated</i></div><b>${esc(fmtGen(meta.gen||new Date()))}</b></div></div>
     <div class="cov-kpis">${kpis.map(([v,ml,en])=>`<div class="cov-kpi"><b>${esc(String(v))}</b><span>${esc(ml)}</span><i>${esc(en)}</i></div>`).join('')}</div>
-    ${qrPairHTML(meta.officerUrl,meta.publicUrl,month?'':'lg')}
+    <p class="cov-qrnote">ഉദ്യോഗസ്ഥ / പൊതുജന QR കോഡുകൾ അവസാന പേജിൽ <i>Officer and public QR codes are on the last page</i></p>
     ${month?monthBarsHTML(list,month):''}
     <p class="cov-note">ഈ പേജിലെ കണക്കുകൾ ആപ്പിൽ സേവ് ചെയ്ത ജോലി എൻട്രികളിൽ നിന്ന് മാത്രമാണ്. ഇല്ലാത്ത വിവരം ചേർത്തിട്ടില്ല. <i>Figures are taken only from saved work entries. Nothing is invented.</i></p>
     <p class="cov-credit">ആപ്പ് ഡെവലപ്പർ: രാഹുൽ കെ.ടി. (Grok സഹായത്തോടെ) · Developed by Rahul K T with Grok</p>
@@ -976,14 +1002,15 @@ function formalHTML(html,meta){const d=document.createElement('div');d.innerHTML
   const qrs=qrPairHTML(meta.officerUrl,meta.publicUrl);
   const head=`<div class="lh"><div class="lh-top"><div class="lh-mark">${MARK_SVG}</div><div class="lh-name"><b>ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം</b><span>Bhadram Ee Bhoomi – Daily Cleaning</span><em class="lh-kick">ശുചീകരണ ജോലി രേഖ · Official work record</em></div>${jd.length?`<div class="lh-office">${jd.map(esc).join('<br>')}</div>`:''}</div>
     <div class="lh-title"><b>${esc(meta.titleMl)}</b><span>${esc(meta.titleEn)}</span></div>
-    <table class="lh-meta"><tr><td>റിപ്പോർട്ട് നമ്പർ <i>Report No.</i></td><td><b>${esc(meta.id)}</b></td><td>തയ്യാറാക്കിയ സമയം <i>Generated</i></td><td>${fmtGen(gen)}</td></tr>${filt?`<tr><td>ഫിൽറ്റർ <i>Filter</i></td><td colspan="3">${esc(noEmoji(filt))}</td></tr>`:''}</table></div>${(!meta.cover&&qrs)?qrs:''}`;
+    <table class="lh-meta"><tr><td>റിപ്പോർട്ട് നമ്പർ <i>Report No.</i></td><td><b>${esc(meta.id)}</b></td><td>തയ്യാറാക്കിയ സമയം <i>Generated</i></td><td>${fmtGen(gen)}</td></tr>${filt?`<tr><td>ഫിൽറ്റർ <i>Filter</i></td><td colspan="3">${esc(noEmoji(filt))}</td></tr>`:''}</table></div>`;
   const line='<span class="sg-line"></span>';
-  const sign=`<div class="sigblk">${qrs?`<div class="sig-qrs">${qrPairHTML(meta.officerUrl,meta.publicUrl,'sm')}</div>`:''}<table><tr><th>തയ്യാറാക്കിയത് <i>Prepared by</i></th><th>പരിശോധിച്ചത് <i>Verified by</i></th></tr>
-    <tr><td>പേര് <i>Name</i>: <b>${esc(meDoc?.name||'')}</b></td><td>പേര് <i>Name</i>: ${line}</td></tr>
-    <tr><td>പദവി <i>Designation</i>: ${esc(role)}</td><td>പദവി <i>Designation</i>: ${line}</td></tr>
-    <tr><td>തീയതി <i>Date</i>: ${fmtGen(gen).slice(0,10)}</td><td>തീയതി <i>Date</i>: ${line}</td></tr>
-    <tr class="sg"><td>ഒപ്പ് <i>Signature</i>: ${line}</td><td>ഒപ്പ് <i>Signature</i>: ${line}</td></tr></table></div>`;
-  return cover+head+d.innerHTML+sign+(meta.review?`<div class="rvwrap">${meta.review}</div>`:'')}
+  const sign=`<div class="sigblk"><table><tr><th>ഓഫീസ് ഹെഡ് <i>Office Head</i></th><th>തയ്യാറാക്കിയത് <i>Prepared by</i></th><th>പരിശോധിച്ചത് <i>Verified by</i></th></tr>
+    <tr><td>പേര് <i>Name</i>: ${line}</td><td>പേര് <i>Name</i>: <b>${esc(meDoc?.name||'')}</b></td><td>പേര് <i>Name</i>: ${line}</td></tr>
+    <tr><td>തസ്തിക: ${line}</td><td>പദവി <i>Designation</i>: ${esc(role)}</td><td>പദവി <i>Designation</i>: ${line}</td></tr>
+    <tr><td>തീയതി <i>Date</i>: ${line}</td><td>തീയതി <i>Date</i>: ${fmtGen(gen).slice(0,10)}</td><td>തീയതി <i>Date</i>: ${line}</td></tr>
+    <tr class="sg"><td>ഒപ്പ് <i>Signature</i>: ${line}</td><td>ഒപ്പ് <i>Signature</i>: ${line}</td><td>ഒപ്പ് <i>Signature</i>: ${line}</td></tr></table></div>`;
+  const qrPage=qrs?`<div class="qrwrap"><div class="qrpg"><div class="qrpg-kicker">ശുചീകരണ ജോലി രേഖ · Official work record</div><div class="qrpg-h"><b>അഭിപ്രായം രേഖപ്പെടുത്തുക</b><span>Record remarks and feedback</span></div><p class="qrpg-lead">ഈ പേജിലെ QR കോഡ് സ്കാൻ ചെയ്ത് അഭിപ്രായം അറിയിക്കാം. ഉദ്യോഗസ്ഥർക്ക് ലോഗിൻ ഐച്ഛികം. <i>Scan a code on this last page to record remarks. Officer login is optional.</i></p>${qrPairHTML(meta.officerUrl,meta.publicUrl,'lg')}<p class="qrpg-id">റിപ്പോർട്ട് <i>Report</i>: <b>${esc(meta.id||'')}</b></p></div></div>`:'';
+  return cover+head+d.innerHTML+sign+(meta.review?`<div class="rvwrap">${meta.review}</div>`:'')+qrPage}
 function reportMeta(){const fk=[$('#rArea').value,$('#rWard').value,$('#rPlace').value,$('#rWorker').value,$('#rType').value].join('|');let hsh=0;for(const c of fk)hsh=(hsh*31+c.charCodeAt(0))>>>0;const sfx=fk.replace(/\|/g,'')?'-F'+hsh.toString(36).slice(0,4).toUpperCase():'';
   if(rMode==='day'){const d=$('#rDate').value||today();return {titleMl:`ദിവസ റിപ്പോർട്ട് – ${fmtDate(d)}`,titleEn:`Daily Cleaning Report – ${d.split('-').reverse().join('/')}`,id:`DR-${d.replace(/-/g,'')}${sfx}`,jdLines:jdOfficeLines(lastReportList)}}
   const m=$('#rMonth').value||today().slice(0,7);const [y,mo]=m.split('-');return {titleMl:`മാസ റിപ്പോർട്ട് – ${fmtMonth(m)}`,titleEn:`Monthly Cleaning Report – ${new Date(+y,+mo-1,1).toLocaleString('en-GB',{month:'long'})} ${y}`,id:`MR-${y}${mo}${sfx}`,jdLines:jdOfficeLines(lastReportList)}}
@@ -1042,19 +1069,22 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
         if(ratio<=1/FIT){cur.push(it);continue}
         const carry=[];while(cur.length>1&&isHead(cur[cur.length-1]))carry.unshift(cur.pop());pages.push(cur);cur=[...carry,it];start=(carry[0]||it).offsetTop}else cur.push(it)}
     if(cur.length)pages.push(cur);return pages};
-  /* officers' evaluation: one page when possible, placed immediately before the last (signature) page */
+  /* officers' evaluation: one page when possible, immediately before the signature page; QR page is last */
   const rvEl=sheet.querySelector(':scope>.rvwrap');let rvSheet=null;
   if(rvEl){rvSheet=document.createElement('div');rvSheet.className=sheet.className;while(rvEl.firstChild)rvSheet.appendChild(rvEl.firstChild);rvEl.remove();document.body.appendChild(rvSheet)}
+  const qrEl=sheet.querySelector(':scope>.qrwrap');let qrSheet=null;
+  if(qrEl){qrSheet=document.createElement('div');qrSheet.className=sheet.className;while(qrEl.firstChild)qrSheet.appendChild(qrEl.firstChild);qrEl.remove();document.body.appendChild(qrSheet)}
   const covEl=sheet.querySelector(':scope>.cov');if(covEl)covEl.remove()
   const pages=paginate(sheet);if(covEl)pages.unshift([covEl]);
   if(rvSheet){const kids=[...rvSheet.children];const h=spanH(kids[0],kids[kids.length-1]);
     let rp;if(!kids.length)rp=[];else if(h<=PAGE_H||(h/PAGE_H)<=1/FIT)rp=[kids];else rp=paginate(rvSheet);
-    /* keep signature as the last page; leftover photos/remarks stay on the preceding content page */
+    /* review immediately before signature; leftover photos/remarks stay on the preceding content page */
     const last=pages[pages.length-1]||[];
     const sg=last.find(n=>n.classList&&n.classList.contains('sigblk'));
     if(sg&&last.length>1){last.splice(last.indexOf(sg),1);pages.push(...rp,[sg])}
     else if(pages.length>=2)pages.splice(pages.length-1,0,...rp);
     else pages.unshift(...rp)}
+  if(qrSheet){const kids=[...qrSheet.children];if(kids.length)pages.push(kids)}
   const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4',compress:true});
   for(let i=0;i<pages.length;i++){prog(true,`PDF തയ്യാറാക്കുന്നു… ${i+1}/${pages.length} പേജ് (Creating PDF)`,(i+.3)/pages.length);
     const pg=document.createElement('div');pg.className='pdfpage'+(meta?' fsheet':'');pages[i].forEach(n=>pg.appendChild(n));document.body.appendChild(pg);
@@ -1062,18 +1092,30 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
     // every page is rendered at 3x so Malayalam stays sharp; photos use a slightly higher JPEG quality
     const hasPh=!!pg.querySelector('.dr-ph img,.rp-ph img,.dr-fb img,img.fbph'),S=3,Q=hasPh?0.92:0.88;
     const cv=await window.html2canvas(pg,{scale:S,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:1024,onclone:fixCloneColors});
+    const linkHits=(()=>{const hits=[];if(!meta)return hits;const pr=pg.getBoundingClientRect();
+      const box=(el,url)=>{if(!el||!url)return;const r=el.getBoundingClientRect();const x=r.left-pr.left,y=r.top-pr.top,w=r.width,h=r.height;if(w>=4&&h>=4)hits.push({url,x,y,w,h})};
+      pg.querySelectorAll('.qr-card.qr-off').forEach(c=>{const u=meta.officerUrl;box(c.querySelector('img.doc-qr'),u);box(c.querySelector('.qr-url'),u)});
+      pg.querySelectorAll('.qr-card.qr-pub').forEach(c=>{const u=meta.publicUrl;box(c.querySelector('img.doc-qr'),u);box(c.querySelector('.qr-url'),u)});
+      return hits})();
     pg.remove();
     let hmm=cv.height/S*MM;
-    const add=(im,wmm,hmm2)=>{pdf.addImage(im.data,im.fmt,10+(190-wmm)/2,10,wmm,hmm2,undefined,'FAST')};
+    const putLinks=(wmm,hmm2,srcY=0,srcH=null)=>{if(!linkHits.length)return;
+      const cssW=cv.width/S,cssH=srcH!=null?srcH:cv.height/S;if(!cssW||!cssH)return;
+      const ox=10+(190-wmm)/2,oy=10,sx=wmm/cssW,sy=hmm2/cssH,y0=srcY,y1=srcY+cssH,pad=0.5;
+      for(const ht of linkHits){const top=ht.y,bot=ht.y+ht.h;if(bot<=y0+0.5||top>=y1-0.5)continue;
+        const yy=Math.max(top,y0),hh=Math.min(bot,y1)-yy;
+        try{pdf.link(ox+ht.x*sx-pad,oy+(yy-y0)*sy-pad,ht.w*sx+pad*2,hh*sy+pad*2,{url:ht.url})}catch(e){}}
+    };
+    const add=(im,wmm,hmm2)=>{pdf.addImage(im.data,im.fmt,10+(190-wmm)/2,10,wmm,hmm2,undefined,'FAST');putLinks(wmm,hmm2)};
     if(hmm<=0.8){/* skip nearly empty raster leftover */}
     else if(hmm<=277.5){if(i)pdf.addPage();const im=pageImg(cv,hasPh,Q);add(im,190,hmm)}
     else if(277.5/hmm>=FIT){if(i)pdf.addPage();const sc=277.5/hmm,im=pageImg(cv,hasPh,Q);add(im,190*sc,277.5)}
     else{const sliceH=Math.floor(277/MM*S);let y=0,first=true;
       while(y<cv.height){const h=Math.min(sliceH,cv.height-y);if(h<8)break;const c=document.createElement('canvas');c.width=cv.width;c.height=h;c.getContext('2d').drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
-        if(!first||i)pdf.addPage();const im=pageImg(c,hasPh,Q);pdf.addImage(im.data,im.fmt,10,10,190,h/S*MM,undefined,'FAST');y+=h;first=false}}
+        if(!first||i)pdf.addPage();const im=pageImg(c,hasPh,Q);pdf.addImage(im.data,im.fmt,10,10,190,h/S*MM,undefined,'FAST');putLinks(190,h/S*MM,y/S,h/S);y+=h;first=false}}
     await new Promise(r=>setTimeout(r,0))}
 
-  sheet.remove();rvSheet?.remove();
+  sheet.remove();rvSheet?.remove();qrSheet?.remove();
   const n=pdf.getNumberOfPages();
   for(let i=1;i<=n;i++){pdf.setPage(i);
     if(meta){pdf.addImage(footCanvas(meta,i,n),'PNG',10,284.8,190,190*36/718,undefined,'FAST');
@@ -1378,4 +1420,4 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
     // safety net: if the server already has a newer version than this page, reload once (or offer the button while a form is open)
     latestVer().then(L=>{if(L&&L!==APP_VER){check();if(formBusy())showUpdateBar();else if(sessionStorage.getItem('updTried')!==L){sessionStorage.setItem('updTried',L);setTimeout(()=>forceUpdate(),1500)}}})
   }).catch(()=>{})}
-window.__app={APP_VER,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
+window.__app={APP_VER,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};

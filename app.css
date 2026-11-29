@@ -736,3 +736,30 @@ body.pf #printSheet .dr-ph figure{margin:0 0 8px}
 #reportOut .dr-e,#reportOut .dr-fb{min-width:0;max-width:100%;overflow-wrap:anywhere}
 .fsheet .ba-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .fsheet .qr-pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+
+/* v34: QR codes last page, Office Head signature column, field remarks */
+.fsheet .cov-qrnote{margin:8px 0 10px;font-size:14.5px;font-weight:700;line-height:1.4;color:#111;text-align:center}
+.fsheet .cov-qrnote i{display:block;font-style:normal;font-weight:650;font-size:13px;margin-top:1px}
+.fsheet .sigblk th{width:33.33%;font-size:14.5px;line-height:1.3;color:#111}
+.fsheet .sigblk td{height:28px;vertical-align:bottom;font-size:13.5px;line-height:1.35;color:#111}
+.fsheet .sigblk tr.sg td{height:50px}
+.fsheet .sigblk .sg-line{min-width:72px}
+.fsheet .qrwrap,.pdfpage.fsheet .qrpg{break-inside:avoid;page-break-inside:avoid}
+.fsheet .qrpg{border:2px solid #14532d;padding:18px 16px 14px;background:#fbfaf6!important;color:#111}
+.fsheet .qrpg-kicker{font-size:14.5px;font-weight:800;color:#14532d;margin-bottom:6px}
+.fsheet .qrpg-h{text-align:center;border-top:2px solid #14532d;border-bottom:2px solid #14532d;padding:8px 0;margin:0 0 12px}
+.fsheet .qrpg-h b{display:block;font-size:22px;line-height:1.35;font-weight:800}
+.fsheet .qrpg-h span{display:block;font-size:15px;font-weight:700;margin-top:2px}
+.fsheet .qrpg-lead{font-size:15px;font-weight:650;line-height:1.45;color:#111;margin:0 0 12px}
+.fsheet .qrpg-lead i{display:block;font-style:normal;font-weight:600;font-size:13.5px;margin-top:2px}
+.fsheet .qrpg-id{margin:12px 0 0;font-size:14.5px;font-weight:700;text-align:center}
+.of-badge{display:inline-block;margin:4px 0 6px;padding:2px 8px;border-radius:999px;font-size:12.5px;font-weight:800;line-height:1.3}
+.of-badge.ok{background:#e8f6ec;color:#14532d;border:1px solid #15803d}
+.of-badge.no{background:#fdf3e4;color:#7c4a12;border:1px solid #b45309}
+.fsheet .of-badge{font-size:13.5px}
+#reportOut .ofield,#detOut .ofield,.pdfpage .ofield{margin:8px 0}
+@media print{
+  body.pf #printSheet .qrwrap{break-before:page;break-inside:avoid}
+  body.pf #printSheet .sigblk th{width:33.33%;font-size:14px}
+  body.pf #printSheet .cov-qrnote{font-size:14px}
+}
