@@ -21,7 +21,7 @@ function ymFromCompact(s){s=String(s||'').trim();if(/^\d{6}$/.test(s))return s.s
 const _pr=parseReportId(params.get('r')||params.get('report')||'');
 let aboutDate=ymdFromCompact(params.get('d')||'')||(_pr&&_pr.date)||(params.get('date')||'').trim();
 let aboutMonth=ymFromCompact(params.get('m')||'')||(_pr&&_pr.month)||(params.get('month')||'').trim();
-const aboutCircle=(params.get('circle')||params.get('c')||'').trim();
+let aboutCircle=(params.get('circle')||params.get('c')||'').trim();
 let aboutEntry=(params.get('entry')||params.get('e')||'').trim();
 let aboutReport=(_pr&&_pr.report)||(params.get('report')||params.get('r')||'').trim();
 const placeList=(params.get('p')||params.get('places')||'').split(',').map(s=>s.trim()).filter(id=>PLACE_RE.test(id));
@@ -42,6 +42,18 @@ function ctxHTML(){const bits=[];if(aboutDate&&DATE_RE.test(aboutDate))bits.push
   if(!bits.length)return '';
   return 'ഈ അഭിപ്രായം ഈ ശുചീകരണ ജോലിയുടെ ഫീൽഡ് പരിശോധനയെക്കുറിച്ചാണ്. <span class="en">(This is a field inspection of the work below.)</span><br>'+bits.join(' · ')}
 function showCtx(){const el=$('#fbCtx');const t=ctxHTML();if(t){el.innerHTML=t;el.hidden=false}else el.hidden=true}
+const JD_CITY='തിരുവനന്തപുരം നഗരസഭ',JD_CIRCLE_DEFAULT='സെക്രട്ടേറിയറ്റ് സർക്കിൾ';
+function setJd(circle){aboutCircle=(circle||'').trim();const c=aboutCircle||JD_CIRCLE_DEFAULT;const el=$('#jdLines');if(el)el.textContent=JD_CITY+' / '+c;const box=$('#jd');if(box)box.classList.add('on');showCtx()}
+async function loadReportCircle(){
+  let fromDoc='';
+  if(aboutReport){
+    try{if(!auth.currentUser)await A.signInAnonymously(auth);
+      const s=await F.getDoc(F.doc(db,'reports',aboutReport));
+      if(s.exists()){const d=s.data()||{};fromDoc=String(d.circle||(Array.isArray(d.circles)?d.circles.filter(Boolean).join(', '):'')||'').replace(/\s+/g,' ').trim()}
+    }catch(e){console.warn('report circle',e.code||e.message)}
+  }
+  setJd(fromDoc||aboutCircle);
+}
 function loginHref(){const u=new URL('index.html',location.href);const p=new URLSearchParams(location.search);p.set('go','officer');if(EMU&&!p.has('emulator'))p.set('emulator','1');u.search=p.toString();return u.toString()}
 
 const [{initializeApp},A,F]=await Promise.all([import(CDN+'firebase-app.js'),import(CDN+'firebase-auth.js'),import(CDN+'firebase-firestore.js')]);
@@ -74,8 +86,7 @@ async function readStaff(){
 
 async function loadPlace(id){try{const s=await F.getDoc(F.doc(db,'places',id));if(!s.exists())return null;placeId=id;place={id:s.id,...s.data()};return place}catch(e){return null}}
 
-$('#jdLines').textContent='തിരുവനന്തപുരം നഗരസഭ / '+(aboutCircle||'സെക്രട്ടേറിയറ്റ് സർക്കിൾ');
-$('#jd').classList.add('on');
+setJd(aboutCircle);
 $('#ofName').value=localStorage.getItem('bhadram_of_name')||'';
 $('#ofDesig').value=localStorage.getItem('bhadram_of_desig')||'';
 $('#ofPhone').value=localStorage.getItem('bhadram_of_phone')||'';
@@ -129,6 +140,8 @@ A.onAuthStateChanged(auth,async()=>{await readStaff();setVerifiedUI();await load
 
 (async()=>{
   try{
+    try{if(!auth.currentUser)await A.signInAnonymously(auth)}catch(e){console.warn('anon',e.code||e.message)}
+    await loadReportCircle();
     await setupPlaces();
     await readStaff();
     setVerifiedUI();

@@ -1,4 +1,4 @@
-const APP_VER='v44';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v45';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -401,7 +401,10 @@ $('#crAdd').onclick=()=>{const name=$('#crName').value.trim().replace(/\s+/g,' '
   else saveCrew([...crewNames,{id:'w_'+Date.now().toString(36),name,active:true}],'✅ ചേർത്തു (Added) – '+name);resetCrewForm()};
 $('#crName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#crAdd').click()}});
 /* ---------- officers' evaluation ("ഓഫീസർമാരുടെ പ്രവർത്തനങ്ങളുടെ വിലയിരുത്തൽ") – one review per date (reviews/{YYYY-MM-DD}); officer list in meta/officers ---------- */
-const RV_H1='തിരുവനന്തപുരം നഗരസഭ, പബ്ലിക് ഹെൽത്ത് ഇൻസ്പെക്ടർ ഓഫീസ്, സെക്രട്ടേറിയറ്റ് സർക്കിൾ';
+const RV_OFFICE='പബ്ലിക് ഹെൽത്ത് ഇൻസ്പെക്ടർ ഓഫീസ്';
+function rvCircleText(circle,list){if(list&&list.length)return uniqCircles(list).join(', ');if(Array.isArray(circle))return (circle.map(circleName).filter((n,i,a)=>a.indexOf(n)===i).join(', ')||JD_CIRCLE_DEFAULT);return circleName(circle)}
+function rvHeading(circle,list){return `${JD_CITY}, ${RV_OFFICE}, ${rvCircleText(circle,list)}`}
+const RV_H1=()=>rvHeading();
 const RV_H2='പൊതുജനങ്ങൾക്ക് വേണ്ടി, ഇന്ന് നടത്തിയ ശുചീകരണ പ്രവർത്തന സേവനങ്ങളിൽ, മേൽനോട്ടം വഹിച്ച ഈ സർക്കിളിലെ ഓഫീസർമാരുടെ പ്രവർത്തനങ്ങളുടെ വിലയിരുത്തൽ';
 const RV_C=['ശുചീകരണ പ്രവർത്തനങ്ങളുടെ പ്രാധാന്യം (priority) അനുസരിച്ച് ആദ്യം ചെയ്ത് തീർക്കേണ്ട ജോലികളുടെ ആസൂത്രണം',
   'ചെയ്യാൻ പോകുന്ന ശുചീകരണ പ്രവർത്തനങ്ങളുടെ പ്രാധാന്യം, ശ്രദ്ധിക്കേണ്ട കാര്യങ്ങൾ തുടങ്ങിയ കാര്യങ്ങളെക്കുറിച്ച് സാനിട്ടേഷൻ വർക്കർമാരോട് പറഞ്ഞു മനസ്സിലാക്കി കൊടുക്കൽ',
@@ -416,25 +419,25 @@ async function getMonthReviews(m){try{const s=await getDocs(query(collection(db,
 const rvOfficers=r=>(r?.officers||[]).filter(o=>o&&(o.name||'').trim());
 const rvCrit=r=>RV_C.map((_,i)=>{const c=(r?.crit||[])[i]||{};return {v:c.v==='good'||c.v==='poor'?c.v:'',why:String(c.why||'')}});
 const rvBox=on=>`<span class="rv-bx${on?' on':''}">${on?'✓':''}</span>`;
-const rvHead=(sub)=>`<div class="rv-h"><b>${RV_H1}</b><div class="rv-h2">${RV_H2}</div><div class="rv-dt">${sub}</div></div>`;
+const rvHead=(sub,circle,list)=>`<div class="rv-h"><b>${esc(rvHeading(circle,list))}</b><div class="rv-h2">${RV_H2}</div><div class="rv-dt">${sub}</div></div>`;
 /* PDF / print block for one day (blank boxes + lines when not filled, for pen filling) */
-function reviewPdfHTML(r,d){const of=rvOfficers(r);const n=Math.max(RV_MIN,of.length);const cr=rvCrit(r);
+function reviewPdfHTML(r,d,circle,list){const of=rvOfficers(r);const n=Math.max(RV_MIN,of.length);const cr=rvCrit(r);
   const orows=Array.from({length:n},(_,i)=>{const o=of[i];return `<tr><td class="rvn">${i+1}</td><td>${o?esc(o.name):''}</td><td>${o?esc(o.desig||''):''}</td></tr>`}).join('');
   const crows=cr.map((c,i)=>`<tr><td class="rvn">${i+1}</td><td class="rvq">${RV_C[i]}</td><td class="rvx">${rvBox(c.v==='good')}</td><td class="rvx">${rvBox(c.v==='poor')}</td><td class="rvw">${esc(c.why)}</td></tr>`).join('');
-  return `${rvHead(`തീയതി <i>Date</i>: <b>${d?dmy(d):'____ / ____ / ________'}</b>`)}
+  return `${rvHead(`തീയതി <i>Date</i>: <b>${d?dmy(d):'____ / ____ / ________'}</b>`,circle,list)}
   <div class="rp-sub rv-sub">മേൽനോട്ടം വഹിച്ച ഓഫീസർമാർ <span class="en">(Supervising officers)</span></div>
   <table class="rp-tbl rv-of"><tr><th class="rvn">ക്രമ നം.</th><th>പേര് <i>Name</i></th><th>തസ്തിക <i>Designation</i></th></tr>${orows}</table>
   <div class="rp-sub rv-sub">വിലയിരുത്തൽ <span class="en">(Evaluation – tick one per item)</span></div>
   <table class="rp-tbl rv-ct"><tr><th class="rvn">നം.</th><th>വിഷയം <i>Item</i></th><th class="rvx">${RV_G}</th><th class="rvx">${RV_P}</th><th class="rvw">കാരണം <i>Reason</i></th></tr>${crows}</table>
   <div class="rv-by">${r&&r.byName?`വിലയിരുത്തിയത് <i>Evaluated by</i>: <b>${esc(r.byName)}</b>${r.updatedAt?.toDate?' · '+fmtGen(r.updatedAt.toDate()):''}`:'വിലയിരുത്തിയത് <i>Evaluated by</i>: <span class="sg-line"></span>'}</div>`}
 /* monthly: the month's daily reviews summarised; blank form when none */
-function reviewMonthHTML(list,m){if(!list.length)return reviewPdfHTML(null,'').replace('തീയതി <i>Date</i>: <b>____ / ____ / ________</b>',`മാസം <i>Month</i>: <b>${esc(fmtMonth(m))}</b> · തീയതി <i>Date</i>: ____ / ____ / ________`);
+function reviewMonthHTML(list,m,circles){if(!list.length)return reviewPdfHTML(null,'',circles).replace('തീയതി <i>Date</i>: <b>____ / ____ / ________</b>',`മാസം <i>Month</i>: <b>${esc(fmtMonth(m))}</b> · തീയതി <i>Date</i>: ____ / ____ / ________`);
   const om=new Map();list.forEach(r=>rvOfficers(r).forEach(o=>{const k=o.name.trim().toLowerCase();const x=om.get(k)||{name:o.name.trim(),desig:o.desig||'',days:0};x.days++;if(!x.desig&&o.desig)x.desig=o.desig;om.set(k,x)}));
   const ofs=[...om.values()];const n=Math.max(RV_MIN,ofs.length);
   const orows=Array.from({length:n},(_,i)=>{const o=ofs[i];return `<tr><td class="rvn">${i+1}</td><td>${o?esc(o.name):''}</td><td>${o?esc(o.desig):''}</td><td class="rvx">${o?o.days:''}</td></tr>`}).join('');
   const crows=RV_C.map((q,i)=>{let g=0,p=0;const why=[];list.forEach(r=>{const c=rvCrit(r)[i];if(c.v==='good')g++;if(c.v==='poor')p++;if(c.why.trim())why.push(`${dmy(r.date).slice(0,5)}: ${esc(c.why.trim())}`)});
     return `<tr><td class="rvn">${i+1}</td><td class="rvq">${q}</td><td class="rvx"><b>${g}</b></td><td class="rvx"><b>${p}</b></td><td class="rvw">${why.join('<br>')}</td></tr>`}).join('');
-  return `${rvHead(`മാസം <i>Month</i>: <b>${esc(fmtMonth(m))}</b> · വിലയിരുത്തിയ ദിവസങ്ങൾ <i>Days evaluated</i>: <b>${list.length}</b>`)}
+  return `${rvHead(`മാസം <i>Month</i>: <b>${esc(fmtMonth(m))}</b> · വിലയിരുത്തിയ ദിവസങ്ങൾ <i>Days evaluated</i>: <b>${list.length}</b>`,circles)}
   <div class="rp-sub rv-sub">മേൽനോട്ടം വഹിച്ച ഓഫീസർമാർ <span class="en">(Supervising officers)</span></div>
   <table class="rp-tbl rv-of"><tr><th class="rvn">ക്രമ നം.</th><th>പേര് <i>Name</i></th><th>തസ്തിക <i>Designation</i></th><th class="rvx">ദിവസങ്ങൾ <i>Days</i></th></tr>${orows}</table>
   <div class="rp-sub rv-sub">വിലയിരുത്തൽ – ദിവസങ്ങളുടെ എണ്ണം <span class="en">(Evaluation – number of days)</span></div>
@@ -667,6 +670,7 @@ $('#saveBtn').onclick=async()=>{const mass=massOn(),mKind=mass?['mass','special'
     try{await Promise.race([b.commit(),new Promise((_,rej)=>setTimeout(()=>rej(Object.assign(new Error('timeout'),{code:'deadline-exceeded'})),20000))])}
     catch(e){console.error(e);toast(saveErrorMsg(e),6000);return}
     includeDateInRange(entryDate);
+    upsertReportDoc(null,null,{id:ref.id,...data});
     toast(wasEdit?'✅ മാറ്റങ്ങൾ സേവ് ചെയ്തു (Updated)':'✅ സേവ് ചെയ്തു (Saved)',4000);
     resetForm();openDetail(ref.id)}
   catch(e){console.error(e);toast(saveErrorMsg(e),6000)}finally{btn.disabled=false}};
@@ -861,7 +865,7 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);toast('�
 $('#rShare').onclick=async()=>{const t=await ensureShare();if(navigator.share){try{await navigator.share({title:'ഭദ്രം ഈ ഭൂമി – റിപ്പോർട്ട്',text:t});return}catch(e){if(e.name==='AbortError')return}}copyText(t)};
 $('#rWa').onclick=async()=>{const t=await ensureShare();window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')};
 $('#rCopy').onclick=async()=>copyText(await ensureShare());
-async function fullReportMeta(){const meta={...reportMeta(),review:await reportReviewHTML(),gen:new Date()};attachReportLinks(meta,lastReportList||[]);
+async function fullReportMeta(){const meta={...reportMeta(),review:await reportReviewHTML(),gen:new Date()};attachReportLinks(meta,lastReportList||[]);upsertReportDoc(meta,lastReportList||[]);
   const st=stats(lastReportList||[]);meta.cover=reportCoverHTML(lastReportList||[],st,meta,rMode==='month'?($('#rMonth').value||today().slice(0,7)):null);return meta}
 $('#rPrint').onclick=async()=>{if(!$('#reportOut .rp-h')||reportKey()!==lastReportKey)await makeReport();await printFormal($('#reportOut').innerHTML,await fullReportMeta())};
 /* ---------- on-device PDF (html2canvas + jsPDF, vendored for offline) ---------- */
@@ -875,7 +879,7 @@ const CSS_COLOR_PROPS=['color','background-color','background-image','border-top
 const toRGBA=v=>v.replace(/color\(srgb\s+([\d.e+-]+)\s+([\d.e+-]+)\s+([\d.e+-]+)(?:\s*\/\s*([\d.e+-]+))?\)/g,(m,r,g,b,a)=>`rgba(${Math.round(r*255)},${Math.round(g*255)},${Math.round(b*255)},${a==null?1:+a})`).replace(/(?:oklab|oklch|lab|lch|color)\([^()]*\)/g,'rgba(0,0,0,0)');
 function fixCloneColors(doc){const win=doc.defaultView;for(const el of doc.querySelectorAll('.pdfpage, .pdfpage *')){const cs=win.getComputedStyle(el);
   for(const pr of CSS_COLOR_PROPS){const v=cs.getPropertyValue(pr);if(v&&/(color|oklab|oklch|lab|lch)\(/.test(v))el.style.setProperty(pr,toRGBA(v),'important')}}}
-async function reportReviewHTML(){if(rMode==='day'){const d=$('#rDate').value||today();return reviewPdfHTML(await getReview(d),d)}const m=$('#rMonth').value||today().slice(0,7);return reviewMonthHTML(await getMonthReviews(m),m)}
+async function reportReviewHTML(){const cs=uniqCircles(lastReportList||[]);if(rMode==='day'){const d=$('#rDate').value||today();return reviewPdfHTML(await getReview(d),d,cs.join(', '),lastReportList)}const m=$('#rMonth').value||today().slice(0,7);return reviewMonthHTML(await getMonthReviews(m),m,cs.join(', '))}
 async function buildReportPdf(){
   await Promise.all([loadScript('vendor/html2canvas.min.js'),loadScript('vendor/jspdf.umd.min.js')]);
   if(!$('#reportOut .rp-h')||reportKey()!==lastReportKey)await makeReport();
@@ -926,8 +930,8 @@ async function entryData(id){let e=entries.find(x=>x.id===id);if(!e){const d=awa
   const photos=ps.docs.map(d=>d.data()),remarks=rs.docs.map(d=>d.data({serverTimestamps:'estimate'})).sort((x,z)=>(x.createdAt?.seconds||0)-(z.createdAt?.seconds||0));
   const fieldRs=await loadFieldRemarks({entryId:id,date:e.date,placeId:e.placeId});
   const dd=(e.date||'').split('-').reverse().join('/');const rv=await getReview(e.date);
-  const meta={review:reviewPdfHTML(rv,e.date),titleMl:`ജോലി റിപ്പോർട്ട് – ${fmtDate(e.date)}${e.time?' · '+e.time:''}${e.mass?' ('+kindText(e,false,false)+')':''}`,titleEn:`Work Entry Report – ${dd}${e.time?' '+e.time:''}${e.mass?' ('+kindText(e,true,false)+')':''}`,id:`WE-${(e.date||'').replace(/-/g,'')}-${(e.time||'').replace(':','')}-${id.slice(0,6).toUpperCase()}`,jdLines:jdLines(e.circle),place:[e.placeName,e.ward,e.area].filter(Boolean).join(', '),when:[e.date,e.time].filter(Boolean).join(' '),worker:e.workerName||''};attachReportLinks(meta,null,e);
-  return {e,html:entryPdfHTML(e,photos,remarks,fieldRs),meta,title:`Work entry ${dd} ${e.time||''}`,sig:JSON.stringify([e.updatedAt||e.createdAt||null,photos.length,remarks.length,remarks.map(r=>r.text||'').join('|').length,fieldRs.length,fieldRs.map(r=>(r.remarks||'')+(r.rating||'')).join('|').length,rv?JSON.stringify(rv):''])}}
+  const meta={review:reviewPdfHTML(rv,e.date,e.circle),titleMl:`ജോലി റിപ്പോർട്ട് – ${fmtDate(e.date)}${e.time?' · '+e.time:''}${e.mass?' ('+kindText(e,false,false)+')':''}`,titleEn:`Work Entry Report – ${dd}${e.time?' '+e.time:''}${e.mass?' ('+kindText(e,true,false)+')':''}`,id:`WE-${(e.date||'').replace(/-/g,'')}-${(e.time||'').replace(':','')}-${id.slice(0,6).toUpperCase()}`,jdLines:jdLines(e.circle),place:[e.placeName,e.ward,e.area].filter(Boolean).join(', '),when:[e.date,e.time].filter(Boolean).join(' '),worker:e.workerName||''};attachReportLinks(meta,null,e);
+  upsertReportDoc(meta,null,e);return {e,html:entryPdfHTML(e,photos,remarks,fieldRs),meta,title:`Work entry ${dd} ${e.time||''}`,sig:JSON.stringify([e.updatedAt||e.createdAt||null,photos.length,remarks.length,remarks.map(r=>r.text||'').join('|').length,fieldRs.length,fieldRs.map(r=>(r.remarks||'')+(r.rating||'')).join('|').length,rv?JSON.stringify(rv):''])}}
 let entryPdfCache=null;
 async function buildEntryPdf(id){await Promise.all([loadScript('vendor/html2canvas.min.js'),loadScript('vendor/jspdf.umd.min.js')]);
   const d=await entryData(id);if(entryPdfCache&&entryPdfCache.id===id&&entryPdfCache.sig===d.sig){detProg(true,'✅ PDF തയ്യാർ (Ready)',1);return entryPdfCache.r}
@@ -979,6 +983,20 @@ function parseReportId(r){r=String(r||'').trim();let m;
   if((m=/^MR-(\d{4})(\d{2})$/.exec(r)))return {kind:'month',report:r,month:`${m[1]}-${m[2]}`};
   if((m=/^WE-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})-([A-Za-z0-9]{4,8})$/.exec(r)))return {kind:'entry',report:r,date:`${m[1]}-${m[2]}-${m[3]}`,time:`${m[4]}:${m[5]}`,entryKey:m[6]};
   return null}
+function entryReportId(e){const id=String(e&&e.id||'');return `WE-${(e.date||'').replace(/-/g,'')}-${(e.time||'').replace(':','')}-${id.slice(0,6).toUpperCase()}`}
+async function upsertReportDoc(meta,list,e){
+  try{const rid=(meta&&meta.id)||(e&&e.id?entryReportId(e):'');
+    if(!rid||!isAscii(rid)||rid.length<8||rid.length>40)return;
+    const cs=e?[circleName(e.circle)]:uniqCircles(list||[]);
+    const data={id:rid,circle:cs[0]||JD_CIRCLE_DEFAULT,circles:cs,updatedAt:serverTimestamp()};
+    if(me&&me.uid)data.updatedBy=me.uid;
+    if(e){data.kind='entry';if(e.id)data.entryId=e.id;if(e.date)data.date=e.date;if(e.time)data.time=e.time;
+      if(e.placeName)data.placeName=String(e.placeName).slice(0,150);
+      if(e.placeId&&isAscii(String(e.placeId)))data.placeId=e.placeId}
+    else if(rid.startsWith('MR-')){data.kind='month';const raw=rid.slice(3).split('-')[0];data.month=raw.length>=6?raw.slice(0,4)+'-'+raw.slice(4,6):(($('#rMonth')&&$('#rMonth').value)||today().slice(0,7))}
+    else{data.kind='day';data.date=($('#rDate')&&$('#rDate').value)||today()}
+    await setDoc(doc(db,'reports',rid),data,{merge:true})}
+  catch(err){console.warn('report doc',err.code||err.message)}}
 function officerRemarkUrl(o){const q=[];
   if(o.report&&isAscii(o.report))q.push(['r',o.report]);
   else if(o.date&&isAscii(compactDate(o.date)))q.push(['d',compactDate(o.date)]);
@@ -1539,4 +1557,4 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
     // safety net: if the server already has a newer version than this page, reload once (or offer the button while a form is open)
     latestVer().then(L=>{if(L&&L!==APP_VER){check();if(formBusy())showUpdateBar();else if(sessionStorage.getItem('updTried')!==L){sessionStorage.setItem('updTried',L);setTimeout(()=>forceUpdate(),1500)}}})
   }).catch(()=>{})}
-window.__app={APP_VER,KIND,DATE_AHEAD_MAX,photoFramesHTML,dailyEntryHTML,entryHTML,dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
+window.__app={APP_VER,KIND,DATE_AHEAD_MAX,photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
