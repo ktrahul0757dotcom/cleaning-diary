@@ -828,3 +828,20 @@ body.pf #printSheet .teamblk:has(+ .rp-sub){break-after:page;page-break-after:al
 .pcl.cat3{grid-template-columns:1fr}
 .fsheet .pcl.ewt.cat3,.pdfpage .pcl.ewt.cat3{grid-template-columns:1fr}
 .kgrid3 .mwc.kc .mwt b{white-space:normal;overflow-wrap:break-word}
+
+/* v44: 8 work photos per formal PDF page (4 Before|After rows). Team / QR pages unchanged. */
+.pdfpage .ba-pack,.fsheet .ba-pack{break-inside:avoid;page-break-inside:avoid;margin:0 0 8px}
+.pdfpage .ba-pack .rp-sub,.fsheet .ba-pack .rp-sub{margin:2px 0 6px!important;padding:0 0 2px!important;font-size:14px!important;line-height:1.25}
+.pdfpage .ba-pack .ba-row,.fsheet .ba-pack .ba-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:0 0 6px;page-break-inside:avoid;break-inside:avoid}
+.pdfpage .ba-pack .ba-row.present,.fsheet .ba-pack .ba-row.present,
+.pdfpage .ba-pack .ba-row.present.odd,.fsheet .ba-pack .ba-row.present.odd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pdfpage .ba-pack .ba-ph,.fsheet .ba-pack .ba-ph{margin:0;padding:0 0 2px;min-width:0}
+.pdfpage .ba-pack .ba-lbl,.fsheet .ba-pack .ba-lbl{font-size:11.5px!important;font-weight:800;padding:3px 6px!important;line-height:1.25;letter-spacing:0}
+.pdfpage .ba-pack .ba-lbl i,.fsheet .ba-pack .ba-lbl i{font-size:10.5px!important;font-weight:650}
+.pdfpage .ba-pack .ba-ph img,.fsheet .ba-pack .ba-ph img{width:100%;height:200px;max-height:200px;aspect-ratio:auto;object-fit:contain;object-position:center;background:#f3f1ea;display:block;border:0;border-radius:0!important}
+.pdfpage .ba-pack .ba-ph figcaption,.fsheet .ba-pack .ba-ph figcaption,
+.pdfpage .ba-pack .ba-ph .phn,.fsheet .ba-pack .ba-ph .phn{font-size:10.5px!important;font-weight:600;line-height:1.25!important;padding:2px 4px 0!important;max-height:2.6em;overflow:hidden;text-align:center;color:#111!important}
+.pdfpage .ba-pack .ba-miss,.fsheet .ba-pack .ba-miss{height:200px;min-height:200px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;font-weight:700;padding:8px;box-sizing:border-box}
+body.pf #printSheet .ba-pack{break-inside:avoid;page-break-inside:avoid}
+body.pf #printSheet .ba-pack .ba-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2.5mm;margin:0 0 2.5mm}
+body.pf #printSheet .ba-pack .ba-ph img{height:48mm;max-height:48mm;object-fit:contain;aspect-ratio:auto}
