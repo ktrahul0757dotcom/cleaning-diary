@@ -77,7 +77,7 @@
   <div class="brandtxt"><h1>ഭദ്രം ഈ ഭൂമി</h1><small>ദൈനംദിന ശുചീകരണം <span class="net" id="net">ഓൺലൈൻ</span></small></div>
   <div class="who" id="who"></div>
 </header>
-<div class="jd" id="jd"><div class="jdi"><svg class="ic"><use href="#i-landmark"/></svg><div><div class="jdh">അധികാര പരിധി (ഓഫീസ് / സർക്കിൾ)</div><div class="jdl" id="jdLines"></div></div></div></div>
+<div class="jd" id="jd"><div class="jdi"><svg class="ic"><use href="#i-landmark"/></svg><div><div class="jdh">അധികാര പരിധി (Jurisdiction)</div><div class="jdl" id="jdLines"></div></div></div></div>
 <main id="main">
   <section id="v-loading" class="view active" aria-busy="true">
     <div class="skc" style="flex-direction:column"><div class="sk l" style="width:40%;height:14px"></div><div class="row"><div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div></div></div>
@@ -154,6 +154,11 @@
       <h2><span class="stepno">1</span>ജോലി വിവരം <span class="en">(Work details)</span></h2>
       <div class="row"><div><label class="f" style="margin-top:0">തീയതി <span class="en">(Date)</span></label><input type="date" id="fDate"></div><div><label class="f" style="margin-top:0">സമയം <span class="en">(Time)</span></label><input type="time" id="fTime"></div></div>
       <div class="kindrow" id="fKind"><div class="kh">ജോലി വിഭാഗം <span class="en">(Work category – tick one or more)</span></div><div class="kgrid3"><label class="mwc kc dl on"><input type="checkbox" id="fDaily" checked><span class="mwbx"></span><span class="mwt"><b>ദൈനംദിന ശുചീകരണം</b><span class="en">🧹 Daily cleaning</span></span></label><label class="mwc kc"><input type="checkbox" id="fMass"><span class="mwbx"></span><span class="mwt"><b>മാസ് വർക്ക്</b><span class="en">💪 Mass work</span></span></label><label class="mwc kc sp"><input type="checkbox" id="fSpecial"><span class="mwbx"></span><span class="mwt"><b>സ്പെഷ്യൽ വർക്ക്</b><span class="en">⭐ Special work</span></span></label></div><p class="hint" id="fCatHint" style="display:none;margin:6px 2px 0;color:#b45309">⚠️ ഒരു വിഭാഗമെങ്കിലും ടിക്ക് ചെയ്യുക (tick at least one)</p></div>
+      <label class="f">അധികാര പരിധി <span class="en">(Jurisdiction)</span></label>
+      <div class="jdform"><span class="jdcity">തിരുവനന്തപുരം നഗരസഭ /</span>
+        <input type="text" id="fCircle" list="circleList" lang="ml" maxlength="80" placeholder="സർക്കിൾ (Circle)" autocomplete="off"></div>
+      <p class="hint" id="fCircleHint">സാധാരണ: സെക്രട്ടേറിയറ്റ് സർക്കിൾ. മറ്റൊരു സർക്കിളിലാണെങ്കിൽ പേര് എഴുതുക; പിന്നീട് ലിസ്റ്റിൽ നിന്ന് തിരഞ്ഞെടുക്കാം. <span class="en">(Default is Secretariat Circle. Type another circle to reuse it later.)</span></p>
+      <datalist id="circleList"></datalist>
       <label class="f">സ്ഥലം / വാർഡ് <span class="en">(Place / Ward)</span></label>
       <select id="fType" style="margin-bottom:8px"></select>
       <select id="fPlace"></select>
@@ -320,6 +325,15 @@
       <p class="hint" style="margin:2px 0 6px">✏️ പേര് മാറ്റാം (rename) · ▲▼ ക്രമം മാറ്റാം (reorder) · ⏸ ഒഴിവാക്കാം (remove – പഴയ റിപ്പോർട്ടുകളിൽ പേര് നിലനിൽക്കും / old reports keep the name)</p>
       <div id="pList" class="plist"></div>
       <details class="more" id="pOffWrap" style="margin-top:10px;display:none"><summary><svg class="ic sm"><use href="#i-pause"/></svg> ഒഴിവാക്കിയ സ്ഥലങ്ങൾ <span class="en">(Removed places)</span> <span class="cnt" id="pOffCount"></span></summary><div id="pOffList" class="plist"></div></details></div>
+    <div class="card" id="dwCard" style="display:none"><h2><span class="hic"><svg class="ic"><use href="#i-spark"/></svg></span>ദൈനംദിന ശുചീകരണ ജോലികൾ <span class="en">(Daily cleaning work types)</span></h2>
+      <div class="row"><input type="text" id="dwIcon" placeholder="🧹" maxlength="4" style="flex:0 0 60px;text-align:center"><input type="text" id="dwMl" maxlength="80" placeholder="ജോലി (മലയാളം)"></div>
+      <input type="text" id="dwEn" maxlength="80" placeholder="English (optional)" style="margin-top:8px">
+      <p class="hint" id="dwEditHint" style="display:none;margin:8px 0 0">✏️ <b id="dwEditName"></b> – പേര് മാറ്റിയാലും പഴയ എൻട്രികൾ അതേപടി നിലനിൽക്കും (Old entries keep their record)</p>
+      <div class="row" style="margin-top:10px"><button class="btn out" id="dwCancel" style="display:none"><svg class="ic"><use href="#i-x"/></svg>റദ്ദാക്കുക</button><button class="btn block" id="dwAdd"><svg class="ic"><use href="#i-plus"/></svg>ജോലി ചേർക്കുക <span class="en">(Add work type)</span></button></div>
+      <div class="pl-head"><b>ഇപ്പോഴത്തെ ലിസ്റ്റ് <span class="en">(Current list)</span></b> <span class="cnt" id="dwCount"></span></div>
+      <p class="hint" style="margin:2px 0 6px">✏️ പേര് മാറ്റാം (rename) · ▲▼ ക്രമം (reorder) · ⏸ ഒഴിവാക്കാം (remove – പഴയ എൻട്രികളിൽ നിലനിൽക്കും / old entries keep it)</p>
+      <div id="dwList" class="plist"></div>
+      <details class="more" id="dwOffWrap" style="margin-top:10px;display:none"><summary><svg class="ic sm"><use href="#i-pause"/></svg> ഒഴിവാക്കിയ ജോലികൾ <span class="en">(Removed work types)</span> <span class="cnt" id="dwOffCount"></span></summary><div id="dwOffList" class="plist"></div></details></div>
     <div class="card" id="mwCard" style="display:none"><h2><span class="hic"><svg class="ic"><use href="#i-spark"/></svg></span>മാസ് / സ്പെഷ്യൽ വർക്ക് ജോലികൾ <span class="en">(Mass / special work types – one common list)</span></h2>
       <div class="row"><input type="text" id="mwIcon" placeholder="🧹" maxlength="4" style="flex:0 0 60px;text-align:center"><input type="text" id="mwMl" maxlength="80" placeholder="ജോലി (മലയാളം)"></div>
       <input type="text" id="mwEn" maxlength="80" placeholder="English (optional)" style="margin-top:8px">
@@ -354,10 +368,14 @@
     <div class="card" id="qrCard" style="display:none"><h2><span class="hic earth"><svg class="ic"><use href="#i-qr"/></svg></span>അഭിപ്രായ QR കോഡുകൾ <span class="en">(Resident feedback QR codes)</span></h2>
       <p class="hint" style="margin-top:-6px">ഓരോ സ്ഥലത്തും ഈ QR ഒട്ടിക്കുക. സ്ഥലവാസികൾക്ക് ലോഗിൻ ഇല്ലാതെ അഭിപ്രായം അയക്കാം. (Print and put up the QR at each place – residents can give feedback without login.)</p>
       <div id="qrList"></div></div>
-    <div class="card" id="jdCard" style="display:none"><h2><span class="hic"><svg class="ic"><use href="#i-landmark"/></svg></span>അധികാര പരിധി <span class="en">(Jurisdiction – office / circle)</span></h2>
-      <p class="hint" style="margin-top:-6px">ഓരോ വരിയിലും ഒന്ന് – ഉദാ: ഓഫീസിൻ്റെ പേര്, സർക്കിൾ. എല്ലാ സ്ക്രീനിലും, റിപ്പോർട്ടിലും, QR പോസ്റ്ററിലും, സ്ഥലവാസി ഫോമിലും കാണിക്കും. ശൂന്യമാക്കിയാൽ മറയ്ക്കും. (One per line, e.g. office name, circle. Shown on every screen, reports, QR posters and the resident form. Leave empty to hide.)</p>
-      <textarea id="jdText" rows="3" maxlength="300" placeholder="ഉദാ: ആരോഗ്യ വിഭാഗം, തൃശ്ശൂർ കോർപ്പറേഷൻ&#10;സർക്കിൾ 4 – സൗത്ത്"></textarea>
-      <div class="row" style="margin-top:10px;align-items:center"><span class="hint" id="jdCount" style="flex:1"></span><button class="btn" id="jdSave" style="flex:0 0 auto"><svg class="ic"><use href="#i-save"/></svg>സേവ് <span class="en">(Save)</span></button></div></div>
+    <div class="card" id="jdCard" style="display:none"><h2><span class="hic"><svg class="ic"><use href="#i-landmark"/></svg></span>അധികാര പരിധി – സർക്കിൾ ലിസ്റ്റ് <span class="en">(Jurisdiction – circle list)</span></h2>
+      <p class="hint" style="margin-top:-6px">നഗരസഭ: <b>തിരുവനന്തപുരം നഗരസഭ</b> (ഉറപ്പ്). സർക്കിൾ ഓരോ ജോലിക്കും തിരഞ്ഞെടുക്കാം; സാധാരണ <b>സെക്രട്ടേറിയറ്റ് സർക്കിൾ</b>. പുതിയ സർക്കിൾ ഇവിടെ അല്ലെങ്കിൽ ജോലി ഫോമിൽ എഴുതി ചേർക്കാം. <span class="en">(City name is fixed. Pick a circle per entry; default Secretariat Circle. Add circles here or by typing on the form.)</span></p>
+      <div class="row"><input type="text" id="ciMl" maxlength="80" placeholder="സർക്കിൾ (മലയാളം)" lang="ml"></div>
+      <p class="hint" id="ciEditHint" style="display:none;margin:8px 0 0">✏️ <b id="ciEditName"></b> – പേര് മാറ്റിയാലും പഴയ എൻട്രികളിലെ സർക്കിൾ നിലനിൽക്കും (Old entries keep their saved circle)</p>
+      <div class="row" style="margin-top:10px"><button class="btn out" id="ciCancel" style="display:none"><svg class="ic"><use href="#i-x"/></svg>റദ്ദാക്കുക</button><button class="btn block" id="ciAdd"><svg class="ic"><use href="#i-plus"/></svg>സർക്കിൾ ചേർക്കുക <span class="en">(Add circle)</span></button></div>
+      <div class="pl-head"><b>ഇപ്പോഴത്തെ ലിസ്റ്റ് <span class="en">(Current list)</span></b> <span class="cnt" id="ciCount"></span></div>
+      <div id="ciList" class="plist"></div>
+      <details class="more" id="ciOffWrap" style="margin-top:10px;display:none"><summary><svg class="ic sm"><use href="#i-pause"/></svg> ഒഴിവാക്കിയ സർക്കിളുകൾ <span class="en">(Removed circles)</span> <span class="cnt" id="ciOffCount"></span></summary><div id="ciOffList" class="plist"></div></details></div>
     <div class="card"><h2><span class="hic"><svg class="ic"><use href="#i-info"/></svg></span>ആപ്പ് <span class="en">(About)</span></h2><p class="hint" id="aboutTxt"></p><a class="btn out block" href="offline/"><svg class="ic"><use href="#i-phone"/></svg>ഓഫ്‌ലൈൻ പതിപ്പ് <span class="en">(Offline-only version)</span></a><div class="credit">ആപ്പ് ഡെവലപ്പർ: രാഹുൽ കെ.ടി. (Grok സഹായത്തോടെ)<br><span class="en">Developed by Rahul K T with Grok</span></div></div>
   </section>
 </main>

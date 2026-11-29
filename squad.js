@@ -37,7 +37,7 @@ async function showSubmitted(fresh){const s=await F.getDoc(F.doc(db,'squadFeedba
 
 (async()=>{
 let link=null,rating=0,photo=null;
-F.getDoc(F.doc(db,'public','banner')).then(s=>{const t=(s.exists()&&s.data().text||'').trim();if(t){$('#jdLines').textContent=t;$('#jd').classList.add('on')}}).catch(e=>console.warn('banner',e.code));
+$('#jdLines').textContent='തിരുവനന്തപുരം നഗരസഭ / സെക്രട്ടേറിയറ്റ് സർക്കിൾ';$('#jd').classList.add('on');
 try{if(!auth.currentUser)await A.signInAnonymously(auth);
   const s=await F.getDoc(F.doc(db,'squadLinks',token));if(!s.exists())return bad();link=s.data();
   if(link.status==='used'){if(!await showSubmitted(false))bad();return}

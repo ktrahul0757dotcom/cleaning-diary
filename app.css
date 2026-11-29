@@ -632,3 +632,9 @@ body.pf #printSheet{font-size:16px;line-height:1.5;color:#111}
 @media (max-width:340px){.photos{grid-template-columns:1fr}}
 body.pf #printSheet p.hint{break-before:avoid;page-break-before:avoid;break-inside:avoid;page-break-inside:avoid;margin:6px 0 4px}
 body.pf #printSheet .dr-ph figure{margin:0 0 8px}
+
+/* v32: jurisdiction city + per-entry circle */
+.jdform{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 2px}
+.jdform .jdcity{font-weight:800;color:var(--text);font-size:15px;line-height:1.4;white-space:nowrap}
+.jdform #fCircle{flex:1 1 160px;min-width:0}
+@media (max-width:340px){.jdform .jdcity{white-space:normal}}
