@@ -1,4 +1,4 @@
-const APP_VER='v38';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v39';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -99,12 +99,20 @@ const {collection,doc,setDoc,getDoc,getDocs,updateDoc,deleteDoc,writeBatch,onSna
 /* ---------- state ---------- */
 let me=null,meDoc=null,users=[],places=[],entries=[],editing=null,curPhotos=[],gps=null,unsubs=[],entryUnsub=null,detailId=null,detailUnsubs=[],notifs=[],notifReady=false;
 const role=()=>meDoc?.role||'none';
-/* photo kinds: before, after, and present status (ഇപ്പോഴത്തെ അവസ്ഥ). Old entries have only before/after. */
-const PH_KIND={before:['📷','മുമ്പ്','Before'],after:['✨','ശേഷം','After'],present:['📍','ഇപ്പോഴത്തെ അവസ്ഥ','Present Status']};
+/* photo kinds: before, after, present status, and optional today's team (group or individual). Old entries have only before/after. */
+const PH_KIND={before:['📷','മുമ്പ്','Before'],after:['✨','ശേഷം','After'],present:['📍','ഇപ്പോഴത്തെ അവസ്ഥ','Present Status'],team_group:['👥','ഗ്രൂപ്പ് ഫോട്ടോ','Group photo'],team_single:['👤','ജീവനക്കാരൻ','Staff']};
 const PH_ORDER=['before','after','present'];
+const TEAM_KINDS=['team_group','team_single'];
+const TEAM_SINGLE_MAX=8;
+const isTeamKind=k=>TEAM_KINDS.includes(k);
+const workPhotosOf=list=>(list||[]).filter(p=>p&&!p.removed&&!isTeamKind(p.kind));
+const teamPhotosOf=list=>(list||[]).filter(p=>p&&!p.removed&&isTeamKind(p.kind)).sort((a,b)=>((a.kind===b.kind)?0:(a.kind==='team_group'?-1:1))||(a.ts||0)-(b.ts||0));
 const phCap=k=>{const t=PH_KIND[k]||['','',k];return `${t[0]} ${t[1]} (${t[2]})`};
 const PH_NOTE_MAX=200;
+const TEAM_NAME_MAX=80;
 const phNoteOf=p=>String(p&&p.note||'').replace(/\s+/g,' ').trim().slice(0,PH_NOTE_MAX);
+const teamNameOf=p=>String(p&&p.name||'').replace(/\s+/g,' ').trim().slice(0,TEAM_NAME_MAX);
+let teamMode='group';
 const phNoteHTML=p=>{const n=phNoteOf(p);return n?`<div class="phn">${esc(n)}</div>`:''};
 const phRank=k=>{const i=PH_ORDER.indexOf(k);return i<0?99:i};
 const phSort=(x,z)=>phRank(x.kind)-phRank(z.kind)||(x.ts||0)-(z.ts||0);
@@ -545,13 +553,29 @@ async function compressPhoto(file){const img=await decodeImage(file);
   const thumb=scaleCanvas(img,240).toDataURL('image/jpeg',0.65);if(img.close)img.close();
   return{blob:full.blob,inline,thumb}}
 window.__compressPhoto=compressPhoto;
-$$('input[type=file][data-kind]').forEach(inp=>inp.onchange=async()=>{const fs=[...inp.files];inp.value='';if(!fs.length)return;toast('⏳ ഫോട്ടോ ചേർക്കുന്നു...');
-  for(const f of fs){try{const p=await compressPhoto(f);curPhotos.push({id:doc(collection(db,'x')).id,kind:inp.dataset.kind,isNew:true,ts:Date.now(),...p,src:p.inline})}catch(e){toast('⚠️ ഫോട്ടോ ചേർക്കാനായില്ല')}}
+$$('input[type=file][data-kind]').forEach(inp=>inp.onchange=async()=>{const fs=[...inp.files];inp.value='';if(!fs.length)return;
+  const kind=inp.dataset.kind,taken=curPhotos.filter(p=>p.kind===kind&&!p.removed).length;
+  const max=kind==='team_group'?1:kind==='team_single'?TEAM_SINGLE_MAX:99,room=Math.max(0,max-taken);
+  if(!room)return toast(kind==='team_group'?'⚠️ ഗ്രൂപ്പ് ഫോട്ടോ ഒന്ന് മാത്രം (Only one group photo)':`⚠️ പരമാവധി ${TEAM_SINGLE_MAX} ഫോട്ടോ (Maximum ${TEAM_SINGLE_MAX} photos)`);
+  const use=fs.slice(0,room);if(fs.length>use.length)toast(`⚠️ പരമാവധി ${TEAM_SINGLE_MAX} ഫോട്ടോ (Maximum ${TEAM_SINGLE_MAX} photos)`);
+  toast('⏳ ഫോട്ടോ ചേർക്കുന്നു...');
+  for(const f of use){try{const p=await compressPhoto(f);curPhotos.push({id:doc(collection(db,'x')).id,kind,isNew:true,ts:Date.now(),...p,src:p.inline,name:'',note:''})}catch(e){toast('⚠️ ഫോട്ടോ ചേർക്കാനായില്ല')}}
   renderFormPhotos();toast('✅ ഫോട്ടോ ചേർത്തു')});
+function setTeamMode(mode){teamMode=mode==='single'?'single':'group';
+  $$('#fTeamMode [data-tm]').forEach(b=>b.classList.toggle('on',b.dataset.tm===teamMode));
+  const g=$('#fTeamGroup'),s=$('#fTeamSingle');if(g)g.hidden=teamMode!=='group';if(s)s.hidden=teamMode!=='single'}
+function inferTeamMode(photos,e){if(e&&(e.teamMode==='single'||e.teamMode==='group'))return e.teamMode;
+  return (photos||[]).some(p=>!p.removed&&p.kind==='team_single')?'single':'group'}
+function bindFormPhotoUi(){
+  $$('#v-new .ph button').forEach(b=>b.onclick=()=>{const p=curPhotos.find(x=>x.id===b.dataset.id);if(p)p.removed=true;renderFormPhotos()});
+  $$('#v-new textarea.phnote').forEach(t=>t.addEventListener('input',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(p)p.note=t.value.slice(0,PH_NOTE_MAX)}));
+  $$('#v-new input.phname').forEach(t=>t.addEventListener('input',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(p)p.name=t.value.slice(0,TEAM_NAME_MAX)}))}
 function renderFormPhotos(){for(const k of PH_ORDER){const box=$(k==='before'?'#phBefore':k==='after'?'#phAfter':'#phPresent');if(!box)continue;
     box.innerHTML=curPhotos.filter(p=>p.kind===k&&!p.removed).map(p=>`<div class="phitem"><div class="ph"><img src="${p.src}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><textarea class="phnote" lang="ml" rows="2" maxlength="${PH_NOTE_MAX}" placeholder="ഫോട്ടോയെക്കുറിച്ച് എഴുതുക (വേണമെങ്കിൽ)" data-id="${p.id}">${esc(p.note||'')}</textarea></div>`).join('')}
-  $$('#v-new .ph button').forEach(b=>b.onclick=()=>{const p=curPhotos.find(x=>x.id===b.dataset.id);if(p)p.removed=true;renderFormPhotos()});
-  $$('#v-new textarea.phnote').forEach(t=>t.addEventListener('input',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(p)p.note=t.value.slice(0,PH_NOTE_MAX)}))}
+  const gBox=$('#phTeamGroup');if(gBox)gBox.innerHTML=curPhotos.filter(p=>p.kind==='team_group'&&!p.removed).map(p=>`<div class="phitem"><div class="ph"><img src="${p.src}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><textarea class="phnote" lang="ml" rows="2" maxlength="${PH_NOTE_MAX}" placeholder="പേരുകൾ / കുറിപ്പ് (Names / caption – optional)" data-id="${p.id}">${esc(p.note||'')}</textarea></div>`).join('');
+  const sBox=$('#phTeamSingle');if(sBox)sBox.innerHTML=curPhotos.filter(p=>p.kind==='team_single'&&!p.removed).map(p=>`<div class="phitem"><div class="ph"><img src="${p.src}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><input type="text" class="phname" lang="ml" maxlength="${TEAM_NAME_MAX}" placeholder="പേര് (Name)" data-id="${p.id}" value="${esc(p.name||'')}">`).join('');
+  bindFormPhotoUi()}
+if($('#fTeamMode'))$('#fTeamMode').addEventListener('click',e=>{const b=e.target.closest('[data-tm]');if(!b)return;e.preventDefault();setTeamMode(b.dataset.tm)});
 
 /* ---------- form ---------- */
 function renderDailyChips(){const box=$('#fWork');if(!box)return;let cur=new Set($$('#fWork input:checked').map(i=>i.value));
@@ -580,13 +604,13 @@ $('#fMassWork').addEventListener('change',e=>{const l=e.target.closest('.mwc');i
 $('#fPlace').addEventListener('change',syncMassForm);
 function resetForm(){editing=null;curPhotos=[];gps=null;$('#fDate').value=today();$('#fTime').value=nowTime();if($('#fCircle'))$('#fCircle').value=JD_CIRCLE_DEFAULT;{const ap=activePlaces();$('#fPlace').value=ap.length===1?ap[0].id:''}
   $$('#fWork input').forEach(i=>{i.checked=false;i.closest('.chip').classList.remove('on')});$('#fWorkOther').value='';$('#fWorkOther').style.display='none';renderDailyChips();
-  ['#fWorkers','#fWaste','#fNotes','#fMassOther','#fMassPlace','#fMassWard','#fMassArea','#fCrewOther'].forEach(s=>$(s).value='');$('#fWorkers').dataset.manual='';$$('#fCrew input').forEach(i=>i.checked=false);renderCrewChips();$('#fDaily').checked=true;$('#fMass').checked=false;$('#fSpecial').checked=false;$('#fType').value='';$$('#fMassWork input').forEach(i=>i.checked=false);renderMassChips();syncMassForm();$('#fWasteUnit').selectedIndex=0;renderFormPhotos();renderGPS();
+  ['#fWorkers','#fWaste','#fNotes','#fMassOther','#fMassPlace','#fMassWard','#fMassArea','#fCrewOther'].forEach(s=>$(s).value='');$('#fWorkers').dataset.manual='';$$('#fCrew input').forEach(i=>i.checked=false);renderCrewChips();$('#fDaily').checked=true;$('#fMass').checked=false;$('#fSpecial').checked=false;$('#fType').value='';$$('#fMassWork input').forEach(i=>i.checked=false);renderMassChips();syncMassForm();$('#fWasteUnit').selectedIndex=0;setTeamMode('group');renderFormPhotos();renderGPS();
   $('#formTitle').innerHTML='📝 പുതിയ ജോലി <span class="en">(New Work Entry)</span>';$('#cancelEdit').style.display='none';resetFormReview()}
 $('#cancelEdit').onclick=()=>{resetForm();show('v-dash')};
 async function editEntry(e){resetForm();editing=e;if(e.placeId&&!isActivePlace(places.find(p=>p.id===e.placeId)))renderPlaces();$('#fDate').value=e.date;resetFormReview();$('#fTime').value=e.time||'';if($('#fCircle'))$('#fCircle').value=circleName(e.circle);$('#fPlace').value=e.placeId||'';
   renderDailyChips();$$('#fWork input').forEach(i=>{i.checked=(e.works||[]).includes(i.value);i.closest('.chip').classList.toggle('on',i.checked)});$('#fWorkOther').value=e.workOther||'';$('#fWorkOther').style.display=(e.works||[]).includes('other')?'block':'none';
   $('#fWorkers').value=e.workers??'';$('#fWaste').value=e.waste??'';if(e.wasteUnit)$('#fWasteUnit').value=e.wasteUnit;$('#fNotes').value=e.notes||'';gps=e.gps||null;renderGPS();
-  const ps=await getDocs(collection(db,'entries',e.id,'photos'));curPhotos=ps.docs.map(d=>{const x=d.data();return {id:d.id,...x,isNew:false,src:x.url||x.data,note:x.note||'',note0:phNoteOf(x)}});renderFormPhotos();
+  const ps=await getDocs(collection(db,'entries',e.id,'photos'));curPhotos=ps.docs.map(d=>{const x=d.data();return {id:d.id,...x,isNew:false,src:x.url||x.data,note:x.note||'',note0:phNoteOf(x),name:x.name||'',name0:teamNameOf(x)}});setTeamMode(inferTeamMode(curPhotos,e));renderFormPhotos();
   renderCrewChips();$$('#fCrew input').forEach(i=>{i.checked=(e.crew||[]).includes(i.value);i.closest('.mwc').classList.toggle('on',i.checked)});$('#fCrewOther').value=e.crewOther||'';{const n=crewCount();$('#fWorkers').dataset.manual=(e.workers??null)!==(n||null)&&e.workers!=null?'1':'';$('#fWorkers').value=e.workers??'';$('#fCrewN').textContent=n?`✓ ${n} പേര് (names)`:''}
   {const ks=kindsOf(e);$('#fDaily').checked=ks.includes('daily');$('#fMass').checked=ks.includes('mass');$('#fSpecial').checked=ks.includes('special')}$('#fMassPlace').value=massPlaceOf(e);$('#fMassWard').value=massWardOf(e);$('#fMassArea').value=massAreaOf(e);renderMassChips();$$('#fMassWork input').forEach(i=>{i.checked=(e.massWorks||[]).includes(i.value);i.closest('.mwc').classList.toggle('on',i.checked)});$('#fMassOther').value=e.massOther||'';syncMassForm();
   if(e.mass&&!e.placeId){$('#fPlace').value='__oneoff';syncMassForm()}
@@ -600,19 +624,21 @@ $('#saveBtn').onclick=async()=>{const mass=massOn(),mKind=mass?['mass','special'
   if(mass&&!mIds.length&&!mOther)return toast('⚠️ മാസ് / സ്പെഷ്യൽ വർക്കിൽ ചെയ്ത ജോലികൾ ടിക്ക് ചെയ്യുക (Tick the mass / special works done)');
   if(daily&&!mass&&!works.length&&!$('#fNotes').value.trim())return toast('⚠️ ചെയ്ത ജോലി തിരഞ്ഞെടുക്കുക (Select work done)');
   const btn=$('#saveBtn');btn.disabled=true;
-  try{const ref=editing?doc(db,'entries',editing.id):doc(collection(db,'entries'));const live=curPhotos.filter(p=>!p.removed);
+  try{const ref=editing?doc(db,'entries',editing.id):doc(collection(db,'entries'));
+    for(const p of curPhotos){if((teamMode==='group'&&p.kind==='team_single')||(teamMode==='single'&&p.kind==='team_group'))p.removed=true}
+    const live=curPhotos.filter(p=>!p.removed),workLive=workPhotosOf(live);
     const useStorage=storage&&navigator.onLine;const newPh=live.filter(p=>p.isNew);
     if(useStorage){toast('⏫ ഫോട്ടോ അപ്‌ലോഡ് ചെയ്യുന്നു...');for(const p of newPh){try{const sr=S.ref(storage,`photos/${ref.id}/${p.id}.jpg`);await S.uploadBytes(sr,p.blob,{contentType:'image/jpeg'});p.url=await S.getDownloadURL(sr);p.path=sr.fullPath}catch(e){console.warn('storage upload failed, inline fallback',e)}}}
-    const thumbP=live.find(p=>p.kind==='after')||live.find(p=>p.kind==='present')||live[0];let thumb=editing?.thumb||'';if(thumbP&&thumbP.thumb)thumb=thumbP.thumb;else if(!live.length)thumb='';
+    const thumbP=workLive.find(p=>p.kind==='after')||workLive.find(p=>p.kind==='present')||workLive[0];let thumb=editing?.thumb||'';if(thumbP&&thumbP.thumb)thumb=thumbP.thumb;else if(!workLive.length)thumb='';
     else if(thumbP&&thumbP.id!==editing?.thumbId){try{thumb=(await toCanvasBlob(await loadImage(thumbP.src),240,0.6)).c.toDataURL('image/jpeg',0.6)}catch(e){}}
     const data={date:$('#fDate').value||today(),time:$('#fTime').value,placeId:pl.id,placeName:pl.name,area:pl.area||'',ward:pl.ward||'',circle:circleName($('#fCircle')&&$('#fCircle').value),works,workLabels:works.filter(w=>w!=='other').map(id=>dailyById(id)?.ml||id),workOther:daily?$('#fWorkOther').value.trim():'',cats:[...(daily?['daily']:[]),...mKind],mass,massWorks:mIds,massLabels:mIds.map(id=>massById(id)?.ml||id),massOther:mOther,oneOff,massKind:mKind,massPlace:mPlace,massWard:mWard,massArea:mArea,crew:cIds,crewNames:cIds.map((id,i)=>crewById(id)?.name||(editing?.crewNames||[])[(editing?.crew||[]).indexOf(id)]||id),crewOther:$('#fCrewOther').value.trim().slice(0,500),
       workers:$('#fWorkers').value===''?null:+$('#fWorkers').value,waste:$('#fWaste').value===''?null:+$('#fWaste').value,wasteUnit:$('#fWasteUnit').value,notes:$('#fNotes').value.trim(),gps:gps||null,
-      photoCount:live.length,hasBefore:live.some(p=>p.kind==='before'),hasAfter:live.some(p=>p.kind==='after'),hasPresent:live.some(p=>p.kind==='present'),thumb,thumbId:thumbP?.id||'',updatedAt:serverTimestamp()};
+      photoCount:workLive.length,hasBefore:workLive.some(p=>p.kind==='before'),hasAfter:workLive.some(p=>p.kind==='after'),hasPresent:workLive.some(p=>p.kind==='present'),teamMode,teamPhotoCount:teamPhotosOf(live).length,thumb,thumbId:thumbP?.id||'',updatedAt:serverTimestamp()};
     if(editing&&hasStoredType(editing)){data.placeType=editing.placeType||'';data.placeTypeOther=editing.placeTypeOther||''}
     ensureCircleInList(data.circle);
     const b=writeBatch(db);
     if(editing)b.update(ref,data);else b.set(ref,{...data,workerUid:me.uid,workerName:meDoc.name||me.displayName||'',remarkCount:0,score:null,lastRating:'',createdAt:serverTimestamp()});
-    for(const p of curPhotos){const pr=doc(db,'entries',ref.id,'photos',p.id);if(p.removed){if(!p.isNew)b.delete(pr)}else if(p.isNew){const n=phNoteOf(p);b.set(pr,{kind:p.kind,ts:p.ts,by:me.uid,...(p.url?{url:p.url,path:p.path}:{data:p.inline}),...(n?{note:n}:{})})}else{const n=phNoteOf(p),was=p.note0||'';if(n!==was)b.update(pr,{note:n})}}
+    for(const p of curPhotos){const pr=doc(db,'entries',ref.id,'photos',p.id);if(p.removed){if(!p.isNew)b.delete(pr)}else if(p.isNew){const n=phNoteOf(p),nm=teamNameOf(p);b.set(pr,{kind:p.kind,ts:p.ts,by:me.uid,...(p.url?{url:p.url,path:p.path}:{data:p.inline}),...(n?{note:n}:{}),...(nm?{name:nm}:{})})}else{const patch={},n=phNoteOf(p),was=p.note0||'',nm=teamNameOf(p),wasN=p.name0||'';if(n!==was)patch.note=n;if(nm!==wasN)patch.name=nm;if(Object.keys(patch).length)b.update(pr,patch)}}
     const rvV=(fRv.touched&&fRv.loaded&&can.sup()&&$('#fRvBody .rvRows'))?collectRv($('#fRvBody')):null,rvD=data.date;
     const commit=b.commit();const wasEdit=!!editing;
     if(rvV&&!rvV.empty){if(rvD!==fRv.d)toast('⚠️ തീയതി മാറി – വിലയിരുത്തൽ സേവ് ചെയ്തില്ല (date changed – evaluation not saved)');else saveRv(rvD,rvV).then(()=>{toast('✅ വിലയിരുത്തലും സേവ് ചെയ്തു (Evaluation saved too)');resetPdfBtn()}).catch(e=>toast('⚠️ വിലയിരുത്തൽ: '+(e.code||e.message),5000))}
@@ -633,7 +659,7 @@ function entryHTML(e,photos,remarks,withPhotos=true){const rows=[['👷 തൊ�
   const gpsRow=e.gps?`<tr><td>🛰️ GPS</td><td><a href="https://maps.google.com/?q=${e.gps.lat},${e.gps.lng}" target="_blank" rel="noopener">${e.gps.lat.toFixed(5)}, ${e.gps.lng.toFixed(5)}</a></td></tr>`:'';
   const grid=k=>{const a=photos.filter(p=>p.kind===k);return a.length?`<div class="rp-sub">${phCap(k)}</div><div class="rp-ph">${a.map(p=>`<figure><img src="${p.url||p.data}" alt="" loading="lazy" data-cap="${phCap(k)}">${phNoteHTML(p)}</figure>`).join('')}</div>`:''};
   return `<div class="rp-e card"><div class="rp-sub" style="font-size:16px">📅 ${fmtDate(e.date)} · ${esc(e.placeName)} ${kindBadge(e)} ${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">സ്കോർ ${e.score}</span>`:''}</div><table>${rows.map(x=>`<tr><td>${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('')}${gpsRow}</table>${e.mass?massBlockHTML(e):''}
-    ${withPhotos?PH_ORDER.map(grid).join(''):''}${remarks?remarksHTML(remarks):''}</div>`}
+    ${withPhotos?PH_ORDER.map(grid).join('')+teamBlockHTML(e,photos):''}${remarks?remarksHTML(remarks):''}</div>`}
 async function loadFieldRemarks(opts={}){if(!can.remark())return [];
   try{const col=collection(db,'officerField');const jobs=[];
     if(opts.entryId)jobs.push(getDocs(query(col,where('entryId','==',opts.entryId))));
@@ -966,13 +992,23 @@ function stampLine(e){const bits=[];if(e.date)bits.push(fmtDate(e.date));if(e.ti
   if(e.gps&&e.gps.lat!=null)bits.push(`${(+e.gps.lat).toFixed(5)}, ${(+e.gps.lng).toFixed(5)}${e.gps.acc?` ±${Math.round(e.gps.acc)} m`:''}`);return bits.join(' · ')}
 function baFrame(p,e,ml,en){if(!p)return `<figure class="ba-ph empty"><div class="ba-lbl">${esc(ml)} <i>${esc(en)}</i></div><div class="ba-miss">ഫോട്ടോ ഇല്ല<br><i>No photo recorded</i></div></figure>`;
   const cap=stampLine(e);return `<figure class="ba-ph"><div class="ba-lbl">${esc(ml)} <i>${esc(en)}</i></div><img src="${p.url||p.data}" alt="${esc(ml)}"><figcaption>${esc(cap)}${phNoteHTML(p)}</figcaption></figure>`}
-function photoFramesHTML(e,photos){const ph=(photos||[]).slice().sort(phSort);if(!ph.length)return '';
-  const g={before:[],after:[],present:[]};ph.forEach(p=>{(g[p.kind]||(g[p.kind]=[])).push(p)});
+function teamBlockHTML(e,photos){const tp=teamPhotosOf(photos);if(!tp.length)return '';
+  const group=tp.filter(p=>p.kind==='team_group'),singles=tp.filter(p=>p.kind==='team_single');
+  const frame=(p,group)=>{const src=p.url||p.data||p.src||'';const cap=group?(phNoteOf(p)||''):(teamNameOf(p)||phNoteOf(p)||'');
+    const lbl=group?`ഗ്രൂപ്പ് ഫോട്ടോ <i>Group photo</i>`:`ജീവനക്കാരൻ <i>Staff</i>`;
+    return `<figure class="ba-ph team-ph${group?' group':''}"><div class="ba-lbl">${lbl}</div><img src="${src}" alt="${esc(group?'Group photo':'Staff')}" data-cap="ടീം / Team">${cap?`<figcaption>${esc(cap)}</figcaption>`:''}</figure>`};
+  let h=`<div class="teamblk"><div class="rp-sub">ടീം / Team</div>`;
+  if(group.length)h+=`<div class="team-row ba-row">`+group.map(p=>frame(p,true)).join('')+`</div>`;
+  if(singles.length)h+=`<div class="team-grid">`+singles.map(p=>frame(p,false)).join('')+`</div>`;
+  return h+'</div>'}
+function photoFramesHTML(e,photos){const ph=(photos||[]).slice().sort(phSort);
+  const work=ph.filter(p=>!isTeamKind(p.kind));
+  const g={before:[],after:[],present:[]};work.forEach(p=>{(g[p.kind]||(g[p.kind]=[])).push(p)});
   let h='';const n=Math.max(g.before.length,g.after.length);
   if(n){h+=`<div class="rp-sub">മുമ്പും ശേഷവും <i>Before &amp; After</i></div>`;
     for(let i=0;i<n;i++)h+=`<div class="ba-row">${baFrame(g.before[i],e,'മുമ്പ്','Before')}${baFrame(g.after[i],e,'ശേഷം','After')}</div>`}
   if(g.present.length){h+=`<div class="rp-sub">ഇപ്പോഴത്തെ അവസ്ഥ <i>Present status</i></div><div class="ba-row present">`+g.present.map(p=>baFrame(p,e,'ഇപ്പോഴത്തെ അവസ്ഥ','Present')).join('')+`</div>`}
-  return h}
+  return h+teamBlockHTML(e,ph)}
 function monthBarsHTML(list,month){if(!month||!/^\d{4}-\d{2}$/.test(month))return '';
   const [y,mo]=month.split('-').map(Number);const dim=new Date(y,mo,0).getDate();
   const cnt={};for(let d=1;d<=dim;d++)cnt[month+'-'+String(d).padStart(2,'0')]=0;
@@ -1413,7 +1449,7 @@ addEventListener('keydown',e=>{if(!$('#viewer').classList.contains('show'))retur
 document.addEventListener('click',async e=>{const im=e.target.closest('img');if(!im||im.id==='vwImg')return;
   const grid=im.closest('.rp-ph,.photos,.dr-ph');
   if(grid){e.preventDefault();e.stopPropagation();const imgs=[...grid.closest('.dr-e,.rp-e,.card,#v-new')?.querySelectorAll('.rp-ph img,.photos img,.dr-ph img')||grid.querySelectorAll('img')];
-    const list=imgs.map(x=>{const n=x.closest('figure')?.querySelector('.phn')?.textContent||'';const cap=x.closest('.photos')?.id==='phBefore'?phCap('before'):x.closest('.photos')?.id==='phAfter'?phCap('after'):x.closest('.photos')?.id==='phPresent'?phCap('present'):(x.dataset.cap||'');return {src:x.src,cap:cap+(n?' – '+n.trim():'')}});openViewer(list,imgs.indexOf(im));return}
+    const list=imgs.map(x=>{const n=x.closest('figure')?.querySelector('.phn')?.textContent||x.closest('figure')?.querySelector('figcaption')?.textContent||x.closest('.phitem')?.querySelector('.phname,.phnote')?.value||'';const cap=({phBefore:phCap('before'),phAfter:phCap('after'),phPresent:phCap('present'),phTeamGroup:phCap('team_group'),phTeamSingle:phCap('team_single')})[x.closest('.photos')?.id]||x.dataset.cap||'';return {src:x.src,cap:cap+(n?' – '+n.trim():'')}});openViewer(list,imgs.indexOf(im));return}
   if(im.classList.contains('fbph')){e.stopPropagation();openViewer([{src:im.src,cap:'🗣️ സ്ഥലവാസിയുടെ ഫോട്ടോ (Resident photo)'}]);return}
   if(im.classList.contains('thumb')){const card=im.closest('.entry');if(!card)return;e.stopPropagation();toast('⏳');
     try{const s=await getDocs(collection(db,'entries',card.dataset.id,'photos'));const ps=s.docs.map(d=>d.data()).sort(phSort);
@@ -1441,4 +1477,4 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
     // safety net: if the server already has a newer version than this page, reload once (or offer the button while a form is open)
     latestVer().then(L=>{if(L&&L!==APP_VER){check();if(formBusy())showUpdateBar();else if(sessionStorage.getItem('updTried')!==L){sessionStorage.setItem('updTried',L);setTimeout(()=>forceUpdate(),1500)}}})
   }).catch(()=>{})}
-window.__app={APP_VER,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
+window.__app={APP_VER,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,workPhotosOf,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};

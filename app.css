@@ -575,7 +575,7 @@ details.more.rvform>summary .ic{flex:0 0 auto;margin-top:2px}
 .fsheet .rv-bx{width:20px;height:20px;line-height:18px;font-size:16px;border-color:#111;color:#111}
 body.pf #printSheet{font-size:16px;line-height:1.5;color:#111}
 /* v27: Present Status photos (ഇപ്പോഴത്തെ അവസ്ഥ) */
-.dot.present{background:var(--info,#1d5f99)}
+.dot.present{background:var(--info,#1d5f99)}.dot.team{background:#7c3aed}
 #phHint{margin:10px 2px 4px;line-height:1.45}
 
 /* v28: officers' evaluation (and its evaluated-by line) must fit on one A4 page.
@@ -767,3 +767,25 @@ body.pf #printSheet .dr-ph figure{margin:0 0 8px}
   body.pf #printSheet .sigblk th{width:33.33%;font-size:14px}
   body.pf #printSheet .cov-qrnote{font-size:14px}
 }
+
+
+/* v39: today's team photos (form + detail + formal PDFs) */
+.teamsec{margin:0 0 18px;padding:0 0 16px;border-bottom:1px dashed var(--line-2)}
+#fTeamMode{margin:0 0 12px}
+#fTeamMode.seg.sm button{white-space:normal;line-height:1.25;padding:6px 8px;min-height:44px;font-size:13px}
+.phname{width:100%;min-width:0;box-sizing:border-box;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--text);font:inherit;font-size:14px;line-height:1.35}
+.phname:focus{outline:2px solid var(--brand-500);outline-offset:1px;border-color:var(--brand-500)}
+.teamblk{margin:12px 0 16px}
+.team-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}
+.team-row{display:grid;grid-template-columns:1fr;gap:10px;margin:8px 0}
+.team-ph{margin:0;min-width:0}
+#detOut .team-row img,#detOut .team-grid img{aspect-ratio:auto;max-height:70vh;background:#0f1a17}
+.fsheet .teamblk,.pdfpage .teamblk{break-inside:avoid;page-break-inside:avoid}
+.fsheet .team-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.fsheet .team-row{grid-template-columns:1fr;margin:0 0 12px}
+.fsheet .team-ph.group img{aspect-ratio:4/3}
+.fsheet .team-grid .team-ph img{aspect-ratio:3/4;object-fit:cover;background:#f3f1ea}
+#reportOut .team-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#reportOut .team-row{grid-template-columns:1fr}
+body.pf #printSheet .team-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:3mm}
+@media(max-width:360px){.team-grid{grid-template-columns:1fr 1fr;gap:8px}}
