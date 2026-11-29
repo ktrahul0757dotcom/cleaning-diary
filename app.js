@@ -1,4 +1,4 @@
-const APP_VER='v36';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v37';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -313,9 +313,12 @@ function resetPlaceForm(){editingPlace=null;$('#pName').value='';$('#pType').val
 $('#pCancel').onclick=resetPlaceForm;
 $('#pAdd').onclick=async()=>{const area=$('#pArea').value.trim(),ward=$('#pWard').value.trim(),name=$('#pName').value.trim(),type=$('#pType').value;if(!name)return toast('⚠️ സ്ഥലത്തിൻ്റെ പേര് നൽകുക (Enter place name)');
   if(!type)return toast('⚠️ തരം തിരഞ്ഞെടുക്കുക (Select a type)');const t=typeById(type);
-  const data={area,ward,name,type,typeOther:type==='other'?$('#pTypeOther').value.trim().slice(0,60):'',typeLabel:t.ml,typeIcon:t.icon};
-  try{if(editingPlace){updateDoc(doc(db,'places',editingPlace.id),{...data,updatedBy:me.uid,updatedAt:serverTimestamp()}).catch(e=>toast('⚠️ '+e.code));toast('✅ മാറ്റം സേവ് ചെയ്തു (Saved)')}
-    else{const act=activePlaces(),b=writeBatch(db);orderFix(b,act);b.set(doc(collection(db,'places')),{...data,active:true,order:act.length,createdBy:me.uid,createdAt:serverTimestamp()});b.commit().catch(e=>toast('⚠️ '+e.code));toast('✅ ചേർത്തു (Added)')}resetPlaceForm()}catch(e){toast('⚠️ '+e.message)}};
+  const data={area,ward,name,type,typeOther:type==='other'?$('#pTypeOther').value.trim().slice(0,80):'',typeLabel:t.ml,typeIcon:t.icon};
+  const btn=$('#pAdd');btn.disabled=true;
+  try{if(editingPlace){await updateDoc(doc(db,'places',editingPlace.id),{...data,updatedBy:me.uid,updatedAt:serverTimestamp()});toast('✅ മാറ്റം സേവ് ചെയ്തു (Saved)')}
+    else{const act=activePlaces(),b=writeBatch(db);orderFix(b,act);b.set(doc(collection(db,'places')),{...data,active:true,order:act.length,createdBy:me.uid,createdAt:serverTimestamp()});await b.commit();toast('✅ ചേർത്തു (Added)')}resetPlaceForm()}
+  catch(e){toast('⚠️ '+(e.code||e.message))}
+  finally{btn.disabled=false}};
 $('#ctAdd').onclick=()=>{const ml=$('#ctMl').value.trim(),en=$('#ctEn').value.trim(),icon=$('#ctIcon').value.trim()||'🏷️';if(!ml)return toast('⚠️ മലയാളം പേര് നൽകുക');
   const id='c_'+Date.now().toString(36);setDoc(doc(db,'meta','placeTypes'),{types:[...customTypes,{id,icon:icon.slice(0,4),ml:ml.slice(0,40),en:en.slice(0,40)}],updatedBy:me.uid,updatedAt:serverTimestamp()}).then(()=>toast('✅ തരം ചേർത്തു (Type added)')).catch(e=>toast('⚠️ '+e.code));
   $('#ctMl').value='';$('#ctEn').value='';$('#ctIcon').value=''};
