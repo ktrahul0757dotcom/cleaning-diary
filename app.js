@@ -1,4 +1,4 @@
-const APP_VER='v40';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v41';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -100,18 +100,26 @@ const {collection,doc,setDoc,getDoc,getDocs,updateDoc,deleteDoc,writeBatch,onSna
 let me=null,meDoc=null,users=[],places=[],entries=[],editing=null,curPhotos=[],gps=null,unsubs=[],entryUnsub=null,detailId=null,detailUnsubs=[],notifs=[],notifReady=false;
 const role=()=>meDoc?.role||'none';
 /* photo kinds: before, after, present status, and optional today's team (group or individual). Old entries have only before/after. */
-const PH_KIND={before:['📷','മുമ്പ്','Before'],after:['✨','ശേഷം','After'],present:['📍','ഇപ്പോഴത്തെ അവസ്ഥ','Present Status'],team_group:['👥','ഗ്രൂപ്പ് ഫോട്ടോ','Group photo'],team_single:['👤','ജീവനക്കാരൻ','Staff']};
+const PH_KIND={before:['📷','മുമ്പ്','Before'],after:['✨','ശേഷം','After'],present:['📍','ഇപ്പോഴത്തെ അവസ്ഥ','Present Status'],team_group:['👥','ഡ്യൂട്ടിക്ക് കയറുമ്പോൾ','At duty start'],team_group_end:['👥','ഡ്യൂട്ടി കഴിഞ്ഞ് ഇറങ്ങുമ്പോൾ','At duty end'],team_single:['👤','ജീവനക്കാരൻ','Staff']};
 const PH_ORDER=['before','after','present'];
-const TEAM_KINDS=['team_group','team_single'];
 const TEAM_SINGLE_MAX=8;
-const isTeamKind=k=>TEAM_KINDS.includes(k);
+const isTeamGroupKind=k=>k==='team_group'||k==='team_group_end'||k==='team_group_start';
+const isTeamKind=k=>k==='team_single'||isTeamGroupKind(k);
+const isGroupEnd=k=>k==='team_group_end';
 const workPhotosOf=list=>(list||[]).filter(p=>p&&!p.removed&&!isTeamKind(p.kind));
-const teamPhotosOf=list=>(list||[]).filter(p=>p&&!p.removed&&isTeamKind(p.kind)).sort((a,b)=>((a.kind===b.kind)?0:(a.kind==='team_group'?-1:1))||(a.ts||0)-(b.ts||0));
+const teamSlot=p=>isTeamGroupKind(p.kind)?(isGroupEnd(p.kind)?1:0):2;
+const teamPhotosOf=list=>(list||[]).filter(p=>p&&!p.removed&&isTeamKind(p.kind)).sort((a,b)=>teamSlot(a)-teamSlot(b)||(a.ts||0)-(b.ts||0));
 const phCap=k=>{const t=PH_KIND[k]||['','',k];return `${t[0]} ${t[1]} (${t[2]})`};
 const PH_NOTE_MAX=200;
 const TEAM_NAME_MAX=80;
 const phNoteOf=p=>String(p&&p.note||'').replace(/\s+/g,' ').trim().slice(0,PH_NOTE_MAX);
 const teamNameOf=p=>String(p&&p.name||'').replace(/\s+/g,' ').trim().slice(0,TEAM_NAME_MAX);
+function tsToLocalInput(ts){const d=new Date(+ts||0);if(!+ts||isNaN(d))return '';const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`}
+function localInputToTs(v){if(!v)return 0;const t=new Date(v).getTime();return isNaN(t)?0:t}
+function photoTakenLine(p){const t=+((p&&p.ts)||0);if(!t)return '';const d=new Date(t);if(isNaN(d))return '';const ymd=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;const hm=d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});return `${fmtDate(ymd)} · ${hm}`}
+function parseExifDateStr(s){const m=/^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(s||'');if(!m)return 0;const t=new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6]).getTime();return (t>8e11&&t<Date.now()+864e5*2)?t:0}
+function exifTakenAt(u8){try{if(u8[0]!==0xFF||u8[1]!==0xD8)return 0;let i=2;while(i+8<u8.length){if(u8[i]!==0xFF)break;const m=u8[i+1],len=(u8[i+2]<<8)|u8[i+3];if(m===0xE1){const off=i+4;if(u8[off]===0x45&&u8[off+1]===0x78&&u8[off+2]===0x69&&u8[off+3]===0x66){const tiff=off+6,view=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);const le=u8[tiff]===0x49;const u16=o=>{const p=tiff+o;return p+2>u8.length?0:(le?view.getUint16(p,true):view.getUint16(p,false))};const u32=o=>{const p=tiff+o;return p+4>u8.length?0:(le?view.getUint32(p,true):view.getUint32(p,false))};const readIFD=off=>{if(off<0||tiff+off+2>u8.length)return {};const n=u16(off),found={};for(let j=0;j<n;j++){const e=off+2+j*12,tag=u16(e),type=u16(e+2),cnt=u32(e+4),val=u32(e+8);if(tag===0x8769)Object.assign(found,readIFD(val));if((tag===0x9003||tag===0x9004||tag===0x0132)&&type===2&&cnt>=19){const so=cnt<=4?e+8-tiff:val;const s=String.fromCharCode.apply(null,u8.subarray(tiff+so,tiff+so+Math.min(cnt-1,19)));found[tag]=s}}return found};const f=readIFD(u32(4));return parseExifDateStr(f[0x9003]||f[0x9004]||f[0x0132])}}if(m===0xDA||m===0xD9)break;i+=2+len} }catch(e){}return 0}
+async function fileTakenAt(file){try{const buf=await file.slice(0,256*1024).arrayBuffer();const t=exifTakenAt(new Uint8Array(buf));if(t)return t}catch(e){}const lm=file&&file.lastModified;if(lm&&lm>8e11&&lm<Date.now()+864e5)return lm;return Date.now()}
 let teamMode='group';
 const phNoteHTML=p=>{const n=phNoteOf(p);return n?`<div class="phn">${esc(n)}</div>`:''};
 const phRank=k=>{const i=PH_ORDER.indexOf(k);return i<0?99:i};
@@ -554,12 +562,12 @@ async function compressPhoto(file){const img=await decodeImage(file);
   return{blob:full.blob,inline,thumb}}
 window.__compressPhoto=compressPhoto;
 $$('input[type=file][data-kind]').forEach(inp=>inp.onchange=async()=>{const fs=[...inp.files];inp.value='';if(!fs.length)return;
-  const kind=inp.dataset.kind,taken=curPhotos.filter(p=>p.kind===kind&&!p.removed).length;
-  const max=kind==='team_group'?1:kind==='team_single'?TEAM_SINGLE_MAX:99,room=Math.max(0,max-taken);
-  if(!room)return toast(kind==='team_group'?'⚠️ ഗ്രൂപ്പ് ഫോട്ടോ ഒന്ന് മാത്രം (Only one group photo)':`⚠️ പരമാവധി ${TEAM_SINGLE_MAX} ഫോട്ടോ (Maximum ${TEAM_SINGLE_MAX} photos)`);
+  const kind=inp.dataset.kind,taken=curPhotos.filter(p=>(kind==='team_group'?(!isGroupEnd(p.kind)&&isTeamGroupKind(p.kind)):p.kind===kind)&&!p.removed).length;
+  const max=isTeamGroupKind(kind)?1:kind==='team_single'?TEAM_SINGLE_MAX:99,room=Math.max(0,max-taken);
+  if(!room)return toast(isTeamGroupKind(kind)?'⚠️ ഈ സ്ലോട്ടിൽ ഒരു ഫോട്ടോ മാത്രം (Only one photo in this slot)':`⚠️ പരമാവധി ${TEAM_SINGLE_MAX} ഫോട്ടോ (Maximum ${TEAM_SINGLE_MAX} photos)`);
   const use=fs.slice(0,room);if(fs.length>use.length)toast(`⚠️ പരമാവധി ${TEAM_SINGLE_MAX} ഫോട്ടോ (Maximum ${TEAM_SINGLE_MAX} photos)`);
   toast('⏳ ഫോട്ടോ ചേർക്കുന്നു...');
-  for(const f of use){try{const p=await compressPhoto(f);curPhotos.push({id:doc(collection(db,'x')).id,kind,isNew:true,ts:Date.now(),...p,src:p.inline,name:'',note:''})}catch(e){toast('⚠️ ഫോട്ടോ ചേർക്കാനായില്ല')}}
+  for(const f of use){try{const p=await compressPhoto(f);const ts=await fileTakenAt(f);curPhotos.push({id:doc(collection(db,'x')).id,kind,isNew:true,ts,...p,src:p.inline,name:'',note:''})}catch(e){toast('⚠️ ഫോട്ടോ ചേർക്കാനായില്ല')}}
   renderFormPhotos();toast('✅ ഫോട്ടോ ചേർത്തു')});
 function setTeamMode(mode){teamMode=mode==='single'?'single':'group';
   $$('#fTeamMode [data-tm]').forEach(b=>b.classList.toggle('on',b.dataset.tm===teamMode));
@@ -569,10 +577,13 @@ function inferTeamMode(photos,e){if(e&&(e.teamMode==='single'||e.teamMode==='gro
 function bindFormPhotoUi(){
   $$('#v-new .ph button').forEach(b=>b.onclick=()=>{const p=curPhotos.find(x=>x.id===b.dataset.id);if(p)p.removed=true;renderFormPhotos()});
   $$('#v-new textarea.phnote').forEach(t=>t.addEventListener('input',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(p)p.note=t.value.slice(0,PH_NOTE_MAX)}));
-  $$('#v-new input.phname').forEach(t=>t.addEventListener('input',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(p)p.name=t.value.slice(0,TEAM_NAME_MAX)}))}
+  $$('#v-new input.phname').forEach(t=>t.addEventListener('input',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(p)p.name=t.value.slice(0,TEAM_NAME_MAX)}));
+  $$('#v-new input.phts').forEach(t=>t.addEventListener('change',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(!p)return;const v=localInputToTs(t.value);if(v)p.ts=v}))}
+function teamGroupItemHTML(p){return `<div class="phitem"><div class="ph"><img src="${p.src}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><label class="phts-w"><span>സമയം <span class="en">(Time – photo or capture, editable)</span></span><input type="datetime-local" class="phts" data-id="${p.id}" value="${esc(tsToLocalInput(p.ts))}"></label><textarea class="phnote" lang="ml" rows="2" maxlength="${PH_NOTE_MAX}" placeholder="പേരുകൾ / കുറിപ്പ് (Names / caption – optional)" data-id="${p.id}">${esc(p.note||'')}</textarea></div>`}
 function renderFormPhotos(){for(const k of PH_ORDER){const box=$(k==='before'?'#phBefore':k==='after'?'#phAfter':'#phPresent');if(!box)continue;
     box.innerHTML=curPhotos.filter(p=>p.kind===k&&!p.removed).map(p=>`<div class="phitem"><div class="ph"><img src="${p.src}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><textarea class="phnote" lang="ml" rows="2" maxlength="${PH_NOTE_MAX}" placeholder="ഫോട്ടോയെക്കുറിച്ച് എഴുതുക (വേണമെങ്കിൽ)" data-id="${p.id}">${esc(p.note||'')}</textarea></div>`).join('')}
-  const gBox=$('#phTeamGroup');if(gBox)gBox.innerHTML=curPhotos.filter(p=>p.kind==='team_group'&&!p.removed).map(p=>`<div class="phitem"><div class="ph"><img src="${p.src}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><textarea class="phnote" lang="ml" rows="2" maxlength="${PH_NOTE_MAX}" placeholder="പേരുകൾ / കുറിപ്പ് (Names / caption – optional)" data-id="${p.id}">${esc(p.note||'')}</textarea></div>`).join('');
+  const gStart=$('#phTeamGroupStart')||$('#phTeamGroup');if(gStart)gStart.innerHTML=curPhotos.filter(p=>isTeamGroupKind(p.kind)&&!isGroupEnd(p.kind)&&!p.removed).map(teamGroupItemHTML).join('');
+  const gEnd=$('#phTeamGroupEnd');if(gEnd)gEnd.innerHTML=curPhotos.filter(p=>isGroupEnd(p.kind)&&!p.removed).map(teamGroupItemHTML).join('');
   const sBox=$('#phTeamSingle');if(sBox)sBox.innerHTML=curPhotos.filter(p=>p.kind==='team_single'&&!p.removed).map(p=>`<div class="phitem"><div class="ph"><img src="${p.src}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><input type="text" class="phname" lang="ml" maxlength="${TEAM_NAME_MAX}" placeholder="പേര് (Name)" data-id="${p.id}" value="${esc(p.name||'')}">`).join('');
   bindFormPhotoUi()}
 if($('#fTeamMode'))$('#fTeamMode').addEventListener('click',e=>{const b=e.target.closest('[data-tm]');if(!b)return;e.preventDefault();setTeamMode(b.dataset.tm)});
@@ -610,7 +621,7 @@ $('#cancelEdit').onclick=()=>{resetForm();show('v-dash')};
 async function editEntry(e){resetForm();editing=e;if(e.placeId&&!isActivePlace(places.find(p=>p.id===e.placeId)))renderPlaces();$('#fDate').value=e.date;resetFormReview();$('#fTime').value=e.time||'';if($('#fCircle'))$('#fCircle').value=circleName(e.circle);$('#fPlace').value=e.placeId||'';
   renderDailyChips();$$('#fWork input').forEach(i=>{i.checked=(e.works||[]).includes(i.value);i.closest('.chip').classList.toggle('on',i.checked)});$('#fWorkOther').value=e.workOther||'';$('#fWorkOther').style.display=(e.works||[]).includes('other')?'block':'none';
   $('#fWorkers').value=e.workers??'';$('#fWaste').value=e.waste??'';if(e.wasteUnit)$('#fWasteUnit').value=e.wasteUnit;$('#fNotes').value=e.notes||'';gps=e.gps||null;renderGPS();
-  const ps=await getDocs(collection(db,'entries',e.id,'photos'));curPhotos=ps.docs.map(d=>{const x=d.data();return {id:d.id,...x,isNew:false,src:x.url||x.data,note:x.note||'',note0:phNoteOf(x),name:x.name||'',name0:teamNameOf(x)}});setTeamMode(inferTeamMode(curPhotos,e));renderFormPhotos();
+  const ps=await getDocs(collection(db,'entries',e.id,'photos'));curPhotos=ps.docs.map(d=>{const x=d.data();return {id:d.id,...x,isNew:false,src:x.url||x.data,note:x.note||'',note0:phNoteOf(x),name:x.name||'',name0:teamNameOf(x),ts:+x.ts||x.ts,ts0:+x.ts||0}});setTeamMode(inferTeamMode(curPhotos,e));renderFormPhotos();
   renderCrewChips();$$('#fCrew input').forEach(i=>{i.checked=(e.crew||[]).includes(i.value);i.closest('.mwc').classList.toggle('on',i.checked)});$('#fCrewOther').value=e.crewOther||'';{const n=crewCount();$('#fWorkers').dataset.manual=(e.workers??null)!==(n||null)&&e.workers!=null?'1':'';$('#fWorkers').value=e.workers??'';$('#fCrewN').textContent=n?`✓ ${n} പേര് (names)`:''}
   {const ks=kindsOf(e);$('#fDaily').checked=ks.includes('daily');$('#fMass').checked=ks.includes('mass');$('#fSpecial').checked=ks.includes('special')}$('#fMassPlace').value=massPlaceOf(e);$('#fMassWard').value=massWardOf(e);$('#fMassArea').value=massAreaOf(e);renderMassChips();$$('#fMassWork input').forEach(i=>{i.checked=(e.massWorks||[]).includes(i.value);i.closest('.mwc').classList.toggle('on',i.checked)});$('#fMassOther').value=e.massOther||'';syncMassForm();
   if(e.mass&&!e.placeId){$('#fPlace').value='__oneoff';syncMassForm()}
@@ -625,7 +636,7 @@ $('#saveBtn').onclick=async()=>{const mass=massOn(),mKind=mass?['mass','special'
   if(daily&&!mass&&!works.length&&!$('#fNotes').value.trim())return toast('⚠️ ചെയ്ത ജോലി തിരഞ്ഞെടുക്കുക (Select work done)');
   const btn=$('#saveBtn');btn.disabled=true;
   try{const ref=editing?doc(db,'entries',editing.id):doc(collection(db,'entries'));
-    for(const p of curPhotos){if((teamMode==='group'&&p.kind==='team_single')||(teamMode==='single'&&p.kind==='team_group'))p.removed=true}
+    for(const p of curPhotos){if((teamMode==='group'&&p.kind==='team_single')||(teamMode==='single'&&isTeamGroupKind(p.kind)))p.removed=true}
     const live=curPhotos.filter(p=>!p.removed),workLive=workPhotosOf(live);
     const useStorage=storage&&navigator.onLine;const newPh=live.filter(p=>p.isNew);
     if(useStorage){toast('⏫ ഫോട്ടോ അപ്‌ലോഡ് ചെയ്യുന്നു...');for(const p of newPh){try{const sr=S.ref(storage,`photos/${ref.id}/${p.id}.jpg`);await S.uploadBytes(sr,p.blob,{contentType:'image/jpeg'});p.url=await S.getDownloadURL(sr);p.path=sr.fullPath}catch(e){console.warn('storage upload failed, inline fallback',e)}}}
@@ -638,7 +649,7 @@ $('#saveBtn').onclick=async()=>{const mass=massOn(),mKind=mass?['mass','special'
     ensureCircleInList(data.circle);
     const b=writeBatch(db);
     if(editing)b.update(ref,data);else b.set(ref,{...data,workerUid:me.uid,workerName:meDoc.name||me.displayName||'',remarkCount:0,score:null,lastRating:'',createdAt:serverTimestamp()});
-    for(const p of curPhotos){const pr=doc(db,'entries',ref.id,'photos',p.id);if(p.removed){if(!p.isNew)b.delete(pr)}else if(p.isNew){const n=phNoteOf(p),nm=teamNameOf(p);b.set(pr,{kind:p.kind,ts:p.ts,by:me.uid,...(p.url?{url:p.url,path:p.path}:{data:p.inline}),...(n?{note:n}:{}),...(nm?{name:nm}:{})})}else{const patch={},n=phNoteOf(p),was=p.note0||'',nm=teamNameOf(p),wasN=p.name0||'';if(n!==was)patch.note=n;if(nm!==wasN)patch.name=nm;if(Object.keys(patch).length)b.update(pr,patch)}}
+    for(const p of curPhotos){const pr=doc(db,'entries',ref.id,'photos',p.id);if(p.removed){if(!p.isNew)b.delete(pr)}else if(p.isNew){const n=phNoteOf(p),nm=teamNameOf(p);b.set(pr,{kind:p.kind,ts:p.ts,by:me.uid,...(p.url?{url:p.url,path:p.path}:{data:p.inline}),...(n?{note:n}:{}),...(nm?{name:nm}:{})})}else{const patch={},n=phNoteOf(p),was=p.note0||'',nm=teamNameOf(p),wasN=p.name0||'',ts=+p.ts||0,wasT=+p.ts0||0;if(n!==was)patch.note=n;if(nm!==wasN)patch.name=nm;if(ts&&ts!==wasT)patch.ts=ts;if(Object.keys(patch).length)b.update(pr,patch)}}
     const rvV=(fRv.touched&&fRv.loaded&&can.sup()&&$('#fRvBody .rvRows'))?collectRv($('#fRvBody')):null,rvD=data.date;
     const commit=b.commit();const wasEdit=!!editing;
     if(rvV&&!rvV.empty){if(rvD!==fRv.d)toast('⚠️ തീയതി മാറി – വിലയിരുത്തൽ സേവ് ചെയ്തില്ല (date changed – evaluation not saved)');else saveRv(rvD,rvV).then(()=>{toast('✅ വിലയിരുത്തലും സേവ് ചെയ്തു (Evaluation saved too)');resetPdfBtn()}).catch(e=>toast('⚠️ വിലയിരുത്തൽ: '+(e.code||e.message),5000))}
@@ -659,7 +670,7 @@ function entryHTML(e,photos,remarks,withPhotos=true){const rows=[['👷 തൊ�
   const gpsRow=e.gps?`<tr><td>🛰️ GPS</td><td><a href="https://maps.google.com/?q=${e.gps.lat},${e.gps.lng}" target="_blank" rel="noopener">${e.gps.lat.toFixed(5)}, ${e.gps.lng.toFixed(5)}</a></td></tr>`:'';
   const grid=k=>{const a=photos.filter(p=>p.kind===k);return a.length?`<div class="rp-sub">${phCap(k)}</div><div class="rp-ph">${a.map(p=>`<figure><img src="${p.url||p.data}" alt="" loading="lazy" data-cap="${phCap(k)}">${phNoteHTML(p)}</figure>`).join('')}</div>`:''};
   return `<div class="rp-e card"><div class="rp-sub" style="font-size:16px">📅 ${fmtDate(e.date)} · ${esc(e.placeName)} ${kindBadge(e)} ${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">സ്കോർ ${e.score}</span>`:''}</div><table>${rows.map(x=>`<tr><td>${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('')}${gpsRow}</table>${e.mass?massBlockHTML(e):''}
-    ${withPhotos?PH_ORDER.map(grid).join('')+teamBlockHTML(e,photos):''}${remarks?remarksHTML(remarks):''}</div>`}
+    ${withPhotos?teamBlockHTML(e,photos)+PH_ORDER.map(grid).join(''):''}${remarks?remarksHTML(remarks):''}</div>`}
 async function loadFieldRemarks(opts={}){if(!can.remark())return [];
   try{const col=collection(db,'officerField');const jobs=[];
     if(opts.entryId)jobs.push(getDocs(query(col,where('entryId','==',opts.entryId))));
@@ -1000,12 +1011,13 @@ function stampLine(e){const bits=[];if(e.date)bits.push(fmtDate(e.date));if(e.ti
 function baFrame(p,e,ml,en){if(!p)return `<figure class="ba-ph empty"><div class="ba-lbl">${esc(ml)} <i>${esc(en)}</i></div><div class="ba-miss">ഫോട്ടോ ഇല്ല<br><i>No photo recorded</i></div></figure>`;
   const cap=stampLine(e);return `<figure class="ba-ph"><div class="ba-lbl">${esc(ml)} <i>${esc(en)}</i></div><img src="${p.url||p.data}" alt="${esc(ml)}"><figcaption>${esc(cap)}${phNoteHTML(p)}</figcaption></figure>`}
 function teamBlockHTML(e,photos){const tp=teamPhotosOf(photos);if(!tp.length)return '';
-  const group=tp.filter(p=>p.kind==='team_group'),singles=tp.filter(p=>p.kind==='team_single');
-  const frame=(p,group)=>{const src=p.url||p.data||p.src||'';const cap=group?(phNoteOf(p)||''):(teamNameOf(p)||phNoteOf(p)||'');
-    const lbl=group?`ഗ്രൂപ്പ് ഫോട്ടോ <i>Group photo</i>`:`ജീവനക്കാരൻ <i>Staff</i>`;
-    return `<figure class="ba-ph team-ph${group?' group':''}"><div class="ba-lbl">${lbl}</div><img src="${src}" alt="${esc(group?'Group photo':'Staff')}" data-cap="ടീം / Team">${cap?`<figcaption>${esc(cap)}</figcaption>`:''}</figure>`};
+  const group=tp.filter(p=>isTeamGroupKind(p.kind)),singles=tp.filter(p=>p.kind==='team_single');
+  const frame=(p,group)=>{const src=p.url||p.data||p.src||'';const when=photoTakenLine(p);const cap=group?(phNoteOf(p)||''):(teamNameOf(p)||phNoteOf(p)||'');
+    const bits=[when,cap].filter(Boolean).join(' · ');
+    const lbl=group?(isGroupEnd(p.kind)?`ഡ്യൂട്ടി കഴിഞ്ഞ് ഇറങ്ങുമ്പോൾ <i>At duty end</i>`:`ഡ്യൂട്ടിക്ക് കയറുമ്പോൾ <i>At duty start</i>`):`ജീവനക്കാരൻ <i>Staff</i>`;
+    return `<figure class="ba-ph team-ph${group?' group':''}"><div class="ba-lbl">${lbl}</div><img src="${src}" alt="${esc(group?'Group photo':'Staff')}" data-cap="ടീം / Team">${bits?`<figcaption>${esc(bits)}</figcaption>`:''}</figure>`};
   let h=`<div class="teamblk"><div class="rp-sub">ടീം / Team</div>`;
-  if(group.length)h+=`<div class="team-row ba-row">`+group.map(p=>frame(p,true)).join('')+`</div>`;
+  if(group.length)h+=`<div class="team-row ba-row${group.length>1?' pair':''}">`+group.map(p=>frame(p,true)).join('')+`</div>`;
   if(singles.length)h+=`<div class="team-grid">`+singles.map(p=>frame(p,false)).join('')+`</div>`;
   return h+'</div>'}
 function photoFramesHTML(e,photos){const ph=(photos||[]).slice().sort(phSort);
@@ -1015,7 +1027,8 @@ function photoFramesHTML(e,photos){const ph=(photos||[]).slice().sort(phSort);
   if(n){h+=`<div class="rp-sub">മുമ്പും ശേഷവും <i>Before &amp; After</i></div>`;
     for(let i=0;i<n;i++)h+=`<div class="ba-row">${baFrame(g.before[i],e,'മുമ്പ്','Before')}${baFrame(g.after[i],e,'ശേഷം','After')}</div>`}
   if(g.present.length){h+=`<div class="rp-sub">ഇപ്പോഴത്തെ അവസ്ഥ <i>Present status</i></div><div class="ba-row present">`+g.present.map(p=>baFrame(p,e,'ഇപ്പോഴത്തെ അവസ്ഥ','Present')).join('')+`</div>`}
-  return h+teamBlockHTML(e,ph)}
+  /* Team section immediately before before/after (and present) photos. */
+  return teamBlockHTML(e,ph)+h}
 function monthBarsHTML(list,month){if(!month||!/^\d{4}-\d{2}$/.test(month))return '';
   const [y,mo]=month.split('-').map(Number);const dim=new Date(y,mo,0).getDate();
   const cnt={};for(let d=1;d<=dim;d++)cnt[month+'-'+String(d).padStart(2,'0')]=0;
@@ -1138,6 +1151,20 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
   const pages=paginate(sheet);
   /* fold a trailing almost-empty leftover (e.g. a credit line) back into the previous content page */
   while(pages.length>=2){const last=pages[pages.length-1];if(!last.length){pages.pop();continue}const h=spanH(last[0],last[last.length-1]);if(h>PAGE_H*0.18)break;pages[pages.length-2]=pages[pages.length-2].concat(last);pages.pop()}
+  /* Keep the Team block on its own page immediately before the before/after section (including when both sit inside a .dr-e / .rp-e wrapper). */
+  {const isBaEl=el=>el&&el.classList&&!el.classList.contains('teamblk')&&!el.classList.contains('team-row')&&(el.classList.contains('ba-row')||el.classList.contains('rp-ph')||(el.classList.contains('rp-sub')&&/മുമ്പും ശേഷവും|Before|ഇപ്പോഴത്തെ അവസ്ഥ|Present status/.test(el.textContent||'')));
+    const hasTeam=el=>el&&(el.classList.contains('teamblk')||!!el.querySelector?.('.teamblk'));
+    const hasBa=el=>el&&(isBaEl(el)||[...el.querySelectorAll('.rp-sub,.ba-row,.rp-ph')].some(isBaEl));
+    const splitTeamBa=el=>{if(!el||!el.children||!el.children.length)return [el];
+      const kids=[...el.children];const ti=kids.findIndex(hasTeam);const bi=ti>=0?kids.findIndex((c,i)=>i>ti&&hasBa(c)):-1;
+      if(ti>=0&&bi>ti){const a=el.cloneNode(false);kids.slice(0,bi).forEach(n=>a.appendChild(n));const b=el.cloneNode(false);kids.slice(bi).forEach(n=>b.appendChild(n));return [a,b]}
+      if(ti>=0&&hasBa(kids[ti])){const parts=splitTeamBa(kids[ti]);if(parts.length>1){const a=el.cloneNode(false);kids.slice(0,ti).forEach(n=>a.appendChild(n));a.appendChild(parts[0]);const b=el.cloneNode(false);b.appendChild(parts[1]);kids.slice(ti+1).forEach(n=>b.appendChild(n));return [a,b]}}
+      return [el]};
+    const out=[];
+    for(const kids of pages){const flat=kids.flatMap(splitTeamBa);let cur=[],saw=false;const flush=()=>{if(cur.length)out.push(cur);cur=[]};
+      for(const el of flat){if(saw&&hasBa(el)&&!hasTeam(el)){flush();saw=false}cur.push(el);if(hasTeam(el))saw=true}
+      flush()}
+    pages.splice(0,pages.length,...out)}
   if(covEl)pages.unshift([covEl]);
   const finalKids=endSheet?[...endSheet.children]:[];
   const endH=endSheet?endSheet.offsetHeight:0;
@@ -1466,7 +1493,7 @@ addEventListener('keydown',e=>{if(!$('#viewer').classList.contains('show'))retur
 document.addEventListener('click',async e=>{const im=e.target.closest('img');if(!im||im.id==='vwImg')return;
   const grid=im.closest('.rp-ph,.photos,.dr-ph');
   if(grid){e.preventDefault();e.stopPropagation();const imgs=[...grid.closest('.dr-e,.rp-e,.card,#v-new')?.querySelectorAll('.rp-ph img,.photos img,.dr-ph img')||grid.querySelectorAll('img')];
-    const list=imgs.map(x=>{const n=x.closest('figure')?.querySelector('.phn')?.textContent||x.closest('figure')?.querySelector('figcaption')?.textContent||x.closest('.phitem')?.querySelector('.phname,.phnote')?.value||'';const cap=({phBefore:phCap('before'),phAfter:phCap('after'),phPresent:phCap('present'),phTeamGroup:phCap('team_group'),phTeamSingle:phCap('team_single')})[x.closest('.photos')?.id]||x.dataset.cap||'';return {src:x.src,cap:cap+(n?' – '+n.trim():'')}});openViewer(list,imgs.indexOf(im));return}
+    const list=imgs.map(x=>{const n=x.closest('figure')?.querySelector('.phn')?.textContent||x.closest('figure')?.querySelector('figcaption')?.textContent||x.closest('.phitem')?.querySelector('.phname,.phnote')?.value||'';const cap=({phBefore:phCap('before'),phAfter:phCap('after'),phPresent:phCap('present'),phTeamGroup:phCap('team_group'),phTeamGroupStart:phCap('team_group'),phTeamGroupEnd:phCap('team_group_end'),phTeamSingle:phCap('team_single')})[x.closest('.photos')?.id]||x.dataset.cap||'';return {src:x.src,cap:cap+(n?' – '+n.trim():'')}});openViewer(list,imgs.indexOf(im));return}
   if(im.classList.contains('fbph')){e.stopPropagation();openViewer([{src:im.src,cap:'🗣️ സ്ഥലവാസിയുടെ ഫോട്ടോ (Resident photo)'}]);return}
   if(im.classList.contains('thumb')){const card=im.closest('.entry');if(!card)return;e.stopPropagation();toast('⏳');
     try{const s=await getDocs(collection(db,'entries',card.dataset.id,'photos'));const ps=s.docs.map(d=>d.data()).sort(phSort);
@@ -1494,4 +1521,4 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
     // safety net: if the server already has a newer version than this page, reload once (or offer the button while a form is open)
     latestVer().then(L=>{if(L&&L!==APP_VER){check();if(formBusy())showUpdateBar();else if(sessionStorage.getItem('updTried')!==L){sessionStorage.setItem('updTried',L);setTimeout(()=>forceUpdate(),1500)}}})
   }).catch(()=>{})}
-window.__app={APP_VER,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,workPhotosOf,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
+window.__app={APP_VER,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};

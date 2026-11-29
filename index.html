@@ -188,14 +188,22 @@
       <h2><span class="stepno">2</span>ഫോട്ടോകൾ <span class="en">(Photos)</span></h2>
       <div class="teamsec phgroup" id="fTeamWrap">
         <div class="phlabel"><span class="dot team"></span><span class="phtxt">ഇന്നത്തെ ജീവനക്കാർ <span class="en">(Today's team)</span></span></div>
-        <p class="hint" style="margin:0 0 10px">ഐച്ഛികം. ഗ്രൂപ്പ് ഫോട്ടോയോ ഓരോ ആളുടെ ഫോട്ടോയോ ചേർക്കാം. <span class="en">(Optional – add a group photo or individual photos.)</span></p>
+        <p class="hint" style="margin:0 0 10px">ഐച്ഛികം. ഗ്രൂപ്പ് ഫോട്ടോ (ഡ്യൂട്ടി തുടക്കം / അവസാനം) അല്ലെങ്കിൽ ഓരോ ആളുടെ ഫോട്ടോ ചേർക്കാം. <span class="en">(Optional – group photos at duty start and end, or individual photos.)</span></p>
         <div class="seg sm" id="fTeamMode" role="tablist" aria-label="Today's team photo type">
           <button type="button" data-tm="group" class="on">ഗ്രൂപ്പ് ഫോട്ടോ <span class="en">(Group photo)</span></button>
           <button type="button" data-tm="single">ഒറ്റയ്ക്കുള്ള ഫോട്ടോകൾ <span class="en">(Individual photos)</span></button>
         </div>
         <div id="fTeamGroup">
-          <div class="phbtns"><label class="tile"><svg class="ic lg"><use href="#i-camera"/></svg><span>ക്യാമറ<small>Camera</small></span><input type="file" accept="image/*" capture="environment" hidden data-kind="team_group"></label><label class="tile alt"><svg class="ic lg"><use href="#i-image"/></svg><span>ഗാലറി<small>Gallery</small></span><input type="file" accept="image/*" hidden data-kind="team_group"></label></div>
-          <div class="photos" id="phTeamGroup"></div>
+          <div class="teamslot" data-slot="start">
+            <div class="phlabel"><span class="dot team"></span><span class="phtxt">ഡ്യൂട്ടിക്ക് കയറുമ്പോൾ <span class="en">(At duty start)</span></span></div>
+            <div class="phbtns"><label class="tile"><svg class="ic lg"><use href="#i-camera"/></svg><span>ക്യാമറ<small>Camera</small></span><input type="file" accept="image/*" capture="environment" hidden data-kind="team_group"></label><label class="tile alt"><svg class="ic lg"><use href="#i-image"/></svg><span>ഗാലറി<small>Gallery</small></span><input type="file" accept="image/*" hidden data-kind="team_group"></label></div>
+            <div class="photos" id="phTeamGroupStart"></div>
+          </div>
+          <div class="teamslot" data-slot="end">
+            <div class="phlabel"><span class="dot team"></span><span class="phtxt">ഡ്യൂട്ടി കഴിഞ്ഞ് ഇറങ്ങുമ്പോൾ <span class="en">(At duty end)</span></span></div>
+            <div class="phbtns"><label class="tile"><svg class="ic lg"><use href="#i-camera"/></svg><span>ക്യാമറ<small>Camera</small></span><input type="file" accept="image/*" capture="environment" hidden data-kind="team_group_end"></label><label class="tile alt"><svg class="ic lg"><use href="#i-image"/></svg><span>ഗാലറി<small>Gallery</small></span><input type="file" accept="image/*" hidden data-kind="team_group_end"></label></div>
+            <div class="photos" id="phTeamGroupEnd"></div>
+          </div>
         </div>
         <div id="fTeamSingle" hidden>
           <p class="hint" style="margin:0 0 8px">ഓരോ ഫോട്ടോയ്ക്കും പേര് എഴുതുക. പരമാവധി 8. <span class="en">(Add a name under each photo. Up to 8.)</span></p>
