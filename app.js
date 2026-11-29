@@ -1,4 +1,4 @@
-const APP_VER='v42';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v43';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -36,7 +36,7 @@ const activeCrew=()=>crewNames.filter(c=>c.active!==false);
 const splitNames=t=>String(t||'').split(/[,،\n;]+/).map(x=>x.trim()).filter(Boolean);
 function crewOf(e){const snap=e.crewNames||[];const L=(e.crew||[]).map((id,i)=>crewById(id)?.name||snap[i]||id);return L.concat(splitNames(e.crewOther))}
 /* kind of work for mass-mode entries: മാസ് വർക്ക് and/or സ്പെഷ്യൽ വർക്ക് (old mass entries = മാസ് വർക്ക്) */
-const KIND={daily:['🧹','ദൈനംദിന ശുചീകരണം','Daily cleaning'],mass:['💪','മാസ് വർക്ക്','Mass work'],special:['⭐','സ്പെഷ്യൽ വർക്ക്','Special work']};
+const KIND={daily:['🧹','ദൈനം ദിന ശുചീകരണ പ്രവർത്തനങ്ങൾ','Daily cleaning activities'],mass:['💪','ശുചീകരണ പ്രവർത്തനങ്ങൾ (മാസ് വർക്ക്)','Cleaning activities (Mass work)'],special:['⭐','ശുചീകരണ പ്രവർത്തനങ്ങൾ (സ്പെഷ്യൽ വർക്ക്)','Cleaning activities (Special work)']};
 /* work categories (any combination): old entries = ദൈനംദിന unless flagged mass; old mass entries = മാസ് (+ ദൈനംദിന if they also had daily works) */
 const kindsOf=e=>{if(!e)return [];if(Array.isArray(e.cats)&&e.cats.length)return Object.keys(KIND).filter(k=>e.cats.includes(k));
   if(!e.mass)return ['daily'];const mk=Array.isArray(e.massKind)&&e.massKind.length?e.massKind.filter(k=>KIND[k]&&k!=='daily'):['mass'];return ((e.works||[]).length?['daily']:[]).concat(mk)};
@@ -639,7 +639,7 @@ $('#saveBtn').onclick=async()=>{const mass=massOn(),mKind=mass?['mass','special'
   if(oneOff&&!pl.name){$('#fMassPlace').focus();return toast('⚠️ ചെയ്ത സ്ഥലം എഴുതുക (Type the place where the work was done)')}
   if(!pl)return toast('⚠️ സ്ഥലം തിരഞ്ഞെടുക്കുക (Select a place)');
   const cIds=$$('#fCrew input:checked').map(i=>i.value);const mIds=mass?$$('#fMassWork input:checked').map(i=>i.value):[],mOther=mass?$('#fMassOther').value.trim():'';
-  if(mass&&!mIds.length&&!mOther)return toast('⚠️ മാസ് / സ്പെഷ്യൽ വർക്കിൽ ചെയ്ത ജോലികൾ ടിക്ക് ചെയ്യുക (Tick the mass / special works done)');
+  if(mass&&!mIds.length&&!mOther)return toast('⚠️ ശുചീകരണ പ്രവർത്തനങ്ങൾ (മാസ് / സ്പെഷ്യൽ വർക്ക്) – ചെയ്ത ജോലികൾ ടിക്ക് ചെയ്യുക (Tick the mass / special works done)');
   if(daily&&!mass&&!works.length&&!$('#fNotes').value.trim())return toast('⚠️ ചെയ്ത ജോലി തിരഞ്ഞെടുക്കുക (Select work done)');
   const entryDate=$('#fDate').value||today();
   if(!/^\d{4}-\d{2}-\d{2}$/.test(entryDate))return toast('⚠️ തീയതി തെറ്റാണ് (Invalid date)');
@@ -784,11 +784,11 @@ function massBlockHTML(e,compact){const ks=kindsOf(e),pl=massPlaceOf(e),it=massI
   <div class="mwl">${it.map(x=>`<div class="mwi on">${bx()}<span>${esc(x.label)}${x.removed?' <span class="en">(ഒഴിവാക്കി · removed)</span>':''}</span></div>`).join('')}${other?`<div class="mwi on">${bx()}<span>➕ മറ്റുള്ളവ <span class="en">(Other)</span>: <b>${esc(e.massOther)}</b></span></div>`:''}</div>`:'';
   return `<div class="mwbox${compact?' c':''}">${cats?`<div class="mwk">${cats}</div>`:''}${pl||massWardOf(e)||massAreaOf(e)?`<div class="mwp">📍 ചെയ്ത സ്ഥലം <span class="en">(Place where done)</span>: <b>${esc(pl||'–')}</b>${massWardOf(e)?` · വാർഡ് <span class="en">(Ward)</span>: <b>${esc(massWardOf(e))}</b>`:''}${massAreaOf(e)?` · ഏരിയ <span class="en">(Area)</span>: <b>${esc(massAreaOf(e))}</b>`:''}</div>`:''}${works}</div>`}
 function massReportHTML(list,monthly){const m=list.filter(e=>e.mass);if(!m.length)return '';
-  const nk=k=>m.filter(e=>kindsOf(e).includes(k)).length;return `<div class="rp-sub" style="font-size:15px">💪 മാസ് / ⭐ സ്പെഷ്യൽ വർക്ക് <span class="en">(Mass / special work)</span>: ${m.length} <span class="en">(മാസ് ${nk('mass')} · സ്പെഷ്യൽ ${nk('special')})</span></div>`+m.map(e=>`<div class="mwrep"><div class="mwrh"><b>📍 ${esc(e.placeName)}</b>${e.ward?` <span class="en">– ${esc(e.ward)}</span>`:''}${e.placeId?'':' <span class="badge">✍️ പ്രത്യേക സ്ഥലം (one-off)</span>'} ${kindBadge(e)}<div class="en">${monthly?'📅 '+fmtDate(e.date)+' · ':''}🕐 ${esc(e.time||'')} · 👷 ${esc(e.workerName||'')}${e.workers?' · 👥 '+e.workers:''}${crewOf(e).length?' · '+esc(crewOf(e).join(', ')):''}</div></div>${massBlockHTML(e,true)}</div>`).join('')}
+  const nk=k=>m.filter(e=>kindsOf(e).includes(k)).length;return `<div class="rp-sub" style="font-size:15px">💪 ${KIND.mass[1]} / ⭐ ${KIND.special[1]} <span class="en">(Mass / special work)</span>: ${m.length} <span class="en">(മാസ് ${nk('mass')} · സ്പെഷ്യൽ ${nk('special')})</span></div>`+m.map(e=>`<div class="mwrep"><div class="mwrh"><b>📍 ${esc(e.placeName)}</b>${e.ward?` <span class="en">– ${esc(e.ward)}</span>`:''}${e.placeId?'':' <span class="badge">✍️ പ്രത്യേക സ്ഥലം (one-off)</span>'} ${kindBadge(e)}<div class="en">${monthly?'📅 '+fmtDate(e.date)+' · ':''}🕐 ${esc(e.time||'')} · 👷 ${esc(e.workerName||'')}${e.workers?' · 👥 '+e.workers:''}${crewOf(e).length?' · '+esc(crewOf(e).join(', ')):''}</div></div>${massBlockHTML(e,true)}</div>`).join('')}
 const catCount=(list,k)=>list.filter(e=>kindsOf(e).includes(k)).length;
 const catSumHTML=list=>`<div class="catsum">🗂️ വിഭാഗം <span class="en">(Category)</span>: ${Object.entries(KIND).map(([k,v])=>`${v[0]} ${v[1]} <b>${catCount(list,k)}</b>`).join(' · ')}</div>`;
 const catSumText=list=>'🗂️ '+Object.entries(KIND).map(([k,v])=>`${v[1]}: ${catCount(list,k)}`).join(' · ');
-const massShare=(list,monthly)=>{const m=list.filter(e=>e.mass);return m.length?`💪 മാസ് / ⭐ സ്പെഷ്യൽ വർക്ക് (Mass / special work): ${m.length}\n`+m.map(e=>{const ks=kindsOf(e),pl=massPlaceOf(e);return `📍 ${monthly?fmtDate(e.date)+' · ':''}${e.placeName}${e.ward?' – '+e.ward:''}\n   ${catMarks(e)}${massLocText(e)?`\n   📍 ചെയ്ത സ്ഥലം: ${massLocText(e)}`:''}\n${massLabels(e,false,false).map(x=>'   ✓ '+x).join('\n')}`}).join('\n'):''};
+const massShare=(list,monthly)=>{const m=list.filter(e=>e.mass);return m.length?`💪 ${KIND.mass[1]} / ⭐ ${KIND.special[1]} (Mass / special work): ${m.length}\n`+m.map(e=>{const ks=kindsOf(e),pl=massPlaceOf(e);return `📍 ${monthly?fmtDate(e.date)+' · ':''}${e.placeName}${e.ward?' – '+e.ward:''}\n   ${catMarks(e)}${massLocText(e)?`\n   📍 ചെയ്ത സ്ഥലം: ${massLocText(e)}`:''}\n${massLabels(e,false,false).map(x=>'   ✓ '+x).join('\n')}`}).join('\n'):''};
 /* places/roads checklist for reports: every place in scope with a ✓ box when it had work in the period */
 function reportPlaces(list,{a,w,rty,pl}){const keys=new Set(list.map(placeKey));
   return places.filter(p=>(!rty||placeTypeOf(p)===rty)&&(!a||p.area===a)&&(!w||p.ward===w)&&(!pl||p.id===pl)&&(isActivePlace(p)||keys.has(p.id)))}
@@ -897,12 +897,12 @@ function entryWorkTypesHTML(e){const works=e.works||[],ks=kindsOf(e),pl=massPlac
     +(massOther?boxItem(true,`➕ മറ്റുള്ളവ <span class="en">(Other)</span>${e.massOther?`: <b>${esc(e.massOther)}</b>`:''}`):'');
   let h=`<div class="rp-sub" style="font-size:16px">🧹 തൊഴിൽ തരം <span class="en">(Type of work)</span></div>`;
   if(cat)h+=`<div class="ewt-h">ജോലി വിഭാഗം <span class="en">(Work category)</span></div><div class="pcl ewt cat3">${cat}</div>`;
-  if(daily)h+=`<div class="ewt-h">ദൈനംദിന ശുചീകരണ ജോലികൾ <span class="en">(Daily cleaning works)</span></div><div class="pcl ewt">${daily}</div>`;
+  if(daily)h+=`<div class="ewt-h">ദൈനം ദിന ശുചീകരണ പ്രവർത്തനങ്ങൾ – ജോലികൾ <span class="en">(Daily cleaning activities – works)</span></div><div class="pcl ewt">${daily}</div>`;
   const loc=[];
   if(pl)loc.push(boxItem(true,`📍 ചെയ്ത സ്ഥലം <span class="en">(Place where done)</span>: <b>${esc(pl)}</b>${e.mass&&!e.placeId?' <span class="en">(one-off)</span>':''}`));
   if(massWardOf(e)||massAreaOf(e))loc.push((massWardOf(e)?boxItem(true,`വാർഡ് <span class="en">(Ward)</span>: <b>${esc(massWardOf(e))}</b>`):'')+(massAreaOf(e)?boxItem(true,`ഏരിയ <span class="en">(Area)</span>: <b>${esc(massAreaOf(e))}</b>`):''));
   if(loc.length)h+=`<div class="pcl ewt${pl&&loc.length===1?' one':''}">${loc.join('')}</div>`;
-  if(mass)h+=`<div class="ewt-h">💪 മാസ് / സ്പെഷ്യൽ വർക്ക് ജോലികൾ <span class="en">(Mass / special work types)</span></div><div class="pcl ewt">${mass}</div>`;
+  if(mass)h+=`<div class="ewt-h">ശുചീകരണ പ്രവർത്തനങ്ങൾ (മാസ് / സ്പെഷ്യൽ വർക്ക്) – ജോലികൾ <span class="en">(Mass / special work types)</span></div><div class="pcl ewt">${mass}</div>`;
   return h}
 function entryPdfHTML(e,photos,remarks,fieldRs){
   const proof=photoStatus(e);
@@ -1533,4 +1533,4 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
     // safety net: if the server already has a newer version than this page, reload once (or offer the button while a form is open)
     latestVer().then(L=>{if(L&&L!==APP_VER){check();if(formBusy())showUpdateBar();else if(sessionStorage.getItem('updTried')!==L){sessionStorage.setItem('updTried',L);setTimeout(()=>forceUpdate(),1500)}}})
   }).catch(()=>{})}
-window.__app={APP_VER,DATE_AHEAD_MAX,dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
+window.__app={APP_VER,KIND,DATE_AHEAD_MAX,dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};

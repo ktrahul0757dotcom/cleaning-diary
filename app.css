@@ -821,3 +821,10 @@ body.pf #printSheet .team-row.pair{grid-template-columns:minmax(0,1fr) minmax(0,
 @media(max-width:360px){.team-row.pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}}
 
 body.pf #printSheet .teamblk:has(+ .rp-sub){break-after:page;page-break-after:always}
+
+/* v43: longer category labels wrap instead of overflowing */
+.badge.mwb{white-space:normal;line-height:1.3;display:inline-block;max-width:100%;font-weight:700}
+.catsum,.catm,.fsheet .catm,.rp-tbl td.catm{overflow-wrap:break-word;word-break:keep-all;line-height:1.4}
+.pcl.cat3{grid-template-columns:1fr}
+.fsheet .pcl.ewt.cat3,.pdfpage .pcl.ewt.cat3{grid-template-columns:1fr}
+.kgrid3 .mwc.kc .mwt b{white-space:normal;overflow-wrap:break-word}
