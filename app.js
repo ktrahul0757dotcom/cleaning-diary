@@ -1,4 +1,4 @@
-const APP_VER='v34';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v35';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -919,16 +919,27 @@ function qrImgHTML(text,px=92){try{if(!text||!window.qrcode)return '';const q=wi
 const PUBLIC_BASE='https://ktrahul0757dotcom.github.io/cleaning-diary/';
 function publicBase(){if(EMU||location.hostname==='localhost'||location.hostname==='127.0.0.1')return PUBLIC_BASE;
   const dir=location.pathname.replace(/\/[^/]*$/,'/');return location.origin+dir}
-function officerRemarkUrl(o){const u=new URL('officer.html',publicBase());
-  if(o.entry)u.searchParams.set('entry',o.entry);if(o.date)u.searchParams.set('date',o.date);if(o.month)u.searchParams.set('month',o.month);
-  if(o.place)u.searchParams.set('place',o.place);if(o.circle)u.searchParams.set('circle',o.circle);if(o.report)u.searchParams.set('report',o.report);
-  return u.toString()}
-function publicFeedbackUrl(o){const u=new URL('feedback.html',publicBase());
-  if(o.place)u.searchParams.set('place',o.place);
-  else if(o.places&&o.places.length){if(o.places.length===1)u.searchParams.set('place',o.places[0]);else u.searchParams.set('places',o.places.join(','))}
-  if(o.date)u.searchParams.set('date',o.date);if(o.month)u.searchParams.set('month',o.month);
-  if(o.circle)u.searchParams.set('circle',o.circle);if(o.entry)u.searchParams.set('entry',o.entry);if(o.report)u.searchParams.set('report',o.report);
-  return u.toString()}
+function isAscii(s){return typeof s==='string'&&[...s].every(ch=>ch.charCodeAt(0)<128)}
+function compactDate(d){return (d||'').replace(/-/g,'')}
+function asciiQuery(parts){return parts.filter(([k,v])=>v!=null&&String(v)!==''&&isAscii(String(v))).map(([k,v])=>k+'='+String(v).replace(/[^A-Za-z0-9._~,-]/g,encodeURIComponent)).join('&')}
+function shortUrl(file,parts){const u=new URL(file,publicBase());u.search=asciiQuery(parts);return u.toString()}
+function parseReportId(r){r=String(r||'').trim();let m;
+  if((m=/^DR-(\d{4})(\d{2})(\d{2})$/.exec(r)))return {kind:'day',report:r,date:`${m[1]}-${m[2]}-${m[3]}`};
+  if((m=/^MR-(\d{4})(\d{2})$/.exec(r)))return {kind:'month',report:r,month:`${m[1]}-${m[2]}`};
+  if((m=/^WE-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})-([A-Za-z0-9]{4,8})$/.exec(r)))return {kind:'entry',report:r,date:`${m[1]}-${m[2]}-${m[3]}`,time:`${m[4]}:${m[5]}`,entryKey:m[6]};
+  return null}
+function officerRemarkUrl(o){const q=[];
+  if(o.report&&isAscii(o.report))q.push(['r',o.report]);
+  else if(o.date&&isAscii(compactDate(o.date)))q.push(['d',compactDate(o.date)]);
+  else if(o.month&&isAscii(compactDate(o.month)))q.push(['m',compactDate(o.month)]);
+  return shortUrl('o.html',q)}
+function publicFeedbackUrl(o){const q=[];
+  if(o.report&&isAscii(o.report))q.push(['r',o.report]);
+  else if(o.date&&isAscii(compactDate(o.date)))q.push(['d',compactDate(o.date)]);
+  else if(o.month&&isAscii(compactDate(o.month)))q.push(['m',compactDate(o.month)]);
+  const ids=o.place?[o.place]:(o.places||[]);
+  if(ids.length&&ids.every(id=>isAscii(String(id))))q.push(['p',ids.join(',')]);
+  return shortUrl('f.html',q)}
 function reportLinkOpts(list,meta,e){const o={report:meta&&meta.id||''};
   if(e){if(e.id)o.entry=e.id;if(e.date)o.date=e.date;if(e.placeId)o.place=e.placeId;if(e.circle)o.circle=circleName(e.circle)}
   else{
@@ -942,13 +953,18 @@ function reportLinkOpts(list,meta,e){const o={report:meta&&meta.id||''};
     const pl=$('#rPlace')?.value;if(pl)o.place=pl}
   return o}
 function attachReportLinks(meta,list,e){const o=reportLinkOpts(list,meta,e);meta.officerUrl=officerRemarkUrl(o);meta.publicUrl=publicFeedbackUrl(o);meta.linkOpts=o;return meta}
-function prettyLink(url){try{return decodeURI(url)}catch(e){return url}}
+function prettyLink(url){try{return String(url||'').replace(/^https:\/\//,'')}catch(e){return url}}
 function qrPairHTML(officerUrl,publicUrl,size){if(!officerUrl&&!publicUrl)return '';
   const px=size==='sm'?72:size==='lg'?118:96;
-  const card=(url,ttl,en,cls)=>!url?'':`<div class="qr-card ${cls||''}">${qrImgHTML(url,px)}<div class="qr-ttl">${ttl}</div><div class="qr-en">${en}</div><div class="qr-url">${esc(prettyLink(url))}</div></div>`;
+  const card=(url,ttl,en,cls)=>!url?'':`<div class="qr-card ${cls||''}">${qrImgHTML(url,px)}<div class="qr-ttl">${ttl}</div><div class="qr-en">${en}</div></div>`;
+  const row=(url,lbl,cls)=>!url?'':`<div class="qr-linkrow ${cls}"><div class="qr-linklbl">${lbl}</div><div class="qr-url">${esc(prettyLink(url))}</div></div>`;
   return `<div class="qr-pair ${size||''}">
     ${card(officerUrl,'ഉദ്യോഗസ്ഥർക്ക് അഭിപ്രായം രേഖപ്പെടുത്താൻ','Officers: record field remarks (login optional)','qr-off')}
-    ${card(publicUrl,'സ്ഥലവാസികൾക്കും പൊതുജനങ്ങൾക്കും അഭിപ്രായം അറിയിക്കാം','Residents and the public: share feedback (no staff login)','qr-pub')}</div>`}
+    ${card(publicUrl,'സ്ഥലവാസികൾക്കും പൊതുജനങ്ങൾക്കും അഭിപ്രായം അറിയിക്കാം','Residents and the public: share feedback (no staff login)','qr-pub')}
+    <div class="qr-links">
+      ${row(officerUrl,'ഉദ്യോഗസ്ഥർ / Officers','qr-off')}
+      ${row(publicUrl,'പൊതുജനം / Public','qr-pub')}
+    </div></div>`}
 
 function rateStars(rating){const n=rating==='good'?3:rating==='ok'?2:rating==='bad'?1:0;if(!n&&rating)return '';return `<span class="rtstars">${'★'.repeat(n)}${'☆'.repeat(Math.max(0,3-n))}</span>`}
 function stampLine(e){const bits=[];if(e.date)bits.push(fmtDate(e.date));if(e.time)bits.push(e.time);if(e.placeName)bits.push(e.placeName);
@@ -1093,18 +1109,28 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
     const hasPh=!!pg.querySelector('.dr-ph img,.rp-ph img,.dr-fb img,img.fbph'),S=3,Q=hasPh?0.92:0.88;
     const cv=await window.html2canvas(pg,{scale:S,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:1024,onclone:fixCloneColors});
     const linkHits=(()=>{const hits=[];if(!meta)return hits;const pr=pg.getBoundingClientRect();
-      const box=(el,url)=>{if(!el||!url)return;const r=el.getBoundingClientRect();const x=r.left-pr.left,y=r.top-pr.top,w=r.width,h=r.height;if(w>=4&&h>=4)hits.push({url,x,y,w,h})};
-      pg.querySelectorAll('.qr-card.qr-off').forEach(c=>{const u=meta.officerUrl;box(c.querySelector('img.doc-qr'),u);box(c.querySelector('.qr-url'),u)});
-      pg.querySelectorAll('.qr-card.qr-pub').forEach(c=>{const u=meta.publicUrl;box(c.querySelector('img.doc-qr'),u);box(c.querySelector('.qr-url'),u)});
+      const box=(el,url,kind)=>{if(!el||!url||!isAscii(url))return;const r=el.getBoundingClientRect();const x=r.left-pr.left,y=r.top-pr.top,w=r.width,h=r.height;if(w>=4&&h>=4)hits.push({url,x,y,w,h,kind:kind||'qr'})};
+      pg.querySelectorAll('.qr-card.qr-off img.doc-qr').forEach(el=>box(el,meta.officerUrl,'qr'));
+      pg.querySelectorAll('.qr-card.qr-pub img.doc-qr').forEach(el=>box(el,meta.publicUrl,'qr'));
+      pg.querySelectorAll('.qr-linkrow.qr-off .qr-url').forEach(el=>box(el,meta.officerUrl,'text'));
+      pg.querySelectorAll('.qr-linkrow.qr-pub .qr-url').forEach(el=>box(el,meta.publicUrl,'text'));
       return hits})();
     pg.remove();
     let hmm=cv.height/S*MM;
     const putLinks=(wmm,hmm2,srcY=0,srcH=null)=>{if(!linkHits.length)return;
       const cssW=cv.width/S,cssH=srcH!=null?srcH:cv.height/S;if(!cssW||!cssH)return;
-      const ox=10+(190-wmm)/2,oy=10,sx=wmm/cssW,sy=hmm2/cssH,y0=srcY,y1=srcY+cssH,pad=0.5;
+      const ox=10+(190-wmm)/2,oy=10,sx=wmm/cssW,sy=hmm2/cssH,y0=srcY,y1=srcY+cssH,pad=0.6;
       for(const ht of linkHits){const top=ht.y,bot=ht.y+ht.h;if(bot<=y0+0.5||top>=y1-0.5)continue;
         const yy=Math.max(top,y0),hh=Math.min(bot,y1)-yy;
-        try{pdf.link(ox+ht.x*sx-pad,oy+(yy-y0)*sy-pad,ht.w*sx+pad*2,hh*sy+pad*2,{url:ht.url})}catch(e){}}
+        const x=ox+ht.x*sx,y=oy+(yy-y0)*sy,w=ht.w*sx,h=Math.max(hh*sy,3);
+        if(ht.kind==='text'){
+          const shown=prettyLink(ht.url);
+          try{pdf.setFont('courier','normal');let fs=8.2;pdf.setFontSize(fs);
+            const maxw=Math.max(w-2.2,10);
+            while(fs>5.2&&pdf.getTextWidth(shown)>maxw){fs-=0.15;pdf.setFontSize(fs)}
+            pdf.setTextColor(17,17,17);
+            pdf.text(shown,x+1.1,y+h/2,{baseline:'middle'})}catch(e){}}
+        try{pdf.link(x-pad,y-pad,w+pad*2,h+pad*2,{url:ht.url})}catch(e){}}
     };
     const add=(im,wmm,hmm2)=>{pdf.addImage(im.data,im.fmt,10+(190-wmm)/2,10,wmm,hmm2,undefined,'FAST');putLinks(wmm,hmm2)};
     if(hmm<=0.8){/* skip nearly empty raster leftover */}
@@ -1420,4 +1446,4 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
     // safety net: if the server already has a newer version than this page, reload once (or offer the button while a form is open)
     latestVer().then(L=>{if(L&&L!==APP_VER){check();if(formBusy())showUpdateBar();else if(sessionStorage.getItem('updTried')!==L){sessionStorage.setItem('updTried',L);setTimeout(()=>forceUpdate(),1500)}}})
   }).catch(()=>{})}
-window.__app={APP_VER,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
+window.__app={APP_VER,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};

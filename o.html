@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b5d4b">
+<meta name="color-scheme" content="light dark">
+<title>ഫീൽഡ് പരിശോധന – ഭദ്രം ഈ ഭൂമി (Field inspection – Bhadram Ee Bhoomi)</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-192.png" sizes="192x192">
+<link rel="preload" href="fonts/noto-malayalam.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="ui.css">
+<style>
+body{padding-bottom:36px}
+.rhero{position:relative;overflow:hidden;color:#fff;background:linear-gradient(150deg,#07372d,#0b5d4b 55%,#0e7a62);padding:22px 18px 64px;padding-top:max(22px,env(safe-area-inset-top));border-radius:0 0 30px 30px}
+.rhero .in{max-width:560px;margin:0 auto;display:flex;gap:14px;align-items:center;position:relative;z-index:1}
+.rhero .mark{width:54px;height:54px;border-radius:16px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);display:grid;place-items:center;flex:none}
+.rhero .mark svg{width:34px;height:34px}
+.rhero h1{margin:0;font-size:22px;font-weight:800}
+.rhero .s{font-size:14px;opacity:.92;font-weight:600}
+.rhero .e{font-size:12px;opacity:.78}
+.rhero .pill{display:inline-flex;align-items:center;gap:6px;margin-top:8px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:3px 12px;font-size:12.5px;font-weight:700}
+main{max-width:560px;margin:-44px auto 0;padding:0 14px;position:relative;z-index:2}
+.jd{margin:0 0 12px;padding:0}
+.view{display:none}.view.active{display:block}
+.trust{display:flex;gap:12px;align-items:flex-start;background:var(--good-50);border:1.5px solid color-mix(in srgb,var(--good) 30%,transparent);border-radius:var(--r);padding:14px;margin-bottom:14px;box-shadow:var(--sh-2)}
+.trust .sh{width:40px;height:40px;border-radius:12px;background:var(--good);color:#fff;display:grid;place-items:center;flex:none}
+.trust b{color:var(--text);font-size:15px;line-height:1.5}
+.fbctx{background:#eef6f0;border:1.5px solid #14532d;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:15px;line-height:1.45;font-weight:650;color:#111}
+.loginrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
+.loginrow a,.loginrow button.link{font:inherit;font-size:15px;font-weight:800;color:var(--brand);background:none;border:none;padding:8px 0;cursor:pointer;text-decoration:underline;min-height:44px}
+.verif{border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:15px;font-weight:700;line-height:1.45}
+.verif.on{background:#e8f6ec;border:1.5px solid #15803d;color:#14532d}
+.verif.off{background:#fdf3e4;border:1.5px solid #b45309;color:#7c4a12}
+.stars{display:flex;justify-content:space-between;gap:6px;margin-top:8px}
+.stars button{flex:1;min-width:0;border:1.5px solid var(--line-2);background:var(--surface);border-radius:16px;font-size:32px;line-height:1;padding:10px 0;cursor:pointer;color:var(--line-2);transition:transform .15s,background .2s,color .2s,border-color .2s;min-height:60px}
+.stars button.on{color:#f2a516;background:#fff8e6;border-color:#f6d58b}
+.stars button:active{transform:scale(1.08)}
+.slabel{text-align:center;font-weight:800;min-height:28px;color:var(--warn);margin-top:8px}
+#send{width:100%;min-height:58px;font-size:17px;border-radius:16px}
+.err{color:var(--bad);font-weight:700;margin-top:10px;min-height:1em;text-align:center}
+.done{text-align:center;padding:34px 18px}
+.done .ok{width:92px;height:92px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;background:var(--good-50);color:var(--good);box-shadow:0 0 0 10px color-mix(in srgb,var(--good) 8%,transparent)}
+.done h2{color:var(--text);margin:6px 0;font-size:22px}
+#doneStars{font-size:30px;color:#f2a516;letter-spacing:4px}
+.chk{display:flex;align-items:flex-start;gap:10px;margin:4px 0 0;font-weight:700;font-size:15.5px;line-height:1.4}
+.chk input{width:22px;height:22px;margin-top:2px;flex:none}
+.picklist{display:flex;flex-direction:column;gap:8px}
+.picklist button{display:block;width:100%;text-align:left;padding:12px 14px;border:1.5px solid #14532d;border-radius:12px;background:#fff;font:inherit;font-weight:700;font-size:16px;line-height:1.35;cursor:pointer}
+.picklist button .en{display:block;font-weight:600;font-size:13px;color:#333}
+.cnt{text-align:right;font-size:12.5px;color:var(--muted);font-weight:700}
+label.f{display:block;font-weight:800;margin:14px 0 6px;font-size:15.5px;line-height:1.35}
+input[type=text],input[type=tel],textarea{width:100%;box-sizing:border-box;max-width:100%;min-width:0}
+@media (max-width:360px){.stars button{font-size:28px;min-height:56px;padding:8px 0}.rhero h1{font-size:20px}}
+@media (prefers-color-scheme:dark){
+  .stars button.on{background:#2d2312;border-color:#6b5320}
+  .fbctx{background:#10291a;color:#eee;border-color:#4ade80}
+  .verif.on{background:#10291a;border-color:#4ade80;color:#bbf7d0}
+  .verif.off{background:#2d2312;border-color:#fbbf24;color:#fde68a}
+  .picklist button{background:#1a1a1a;color:#eee}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-landmark" viewBox="0 0 24 24"><path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l9 5H3z"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l-5-4.9 6.9-1z"/></symbol>
+</defs></svg>
+<header class="rhero"><div class="in"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="11" cy="13.6" r="7" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M4.4 15.3c2.1-.9 4.4-.9 6.6 0s4.5.9 6.6 0" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".9"/><path d="M12.6 11.6C12.7 6.6 15.7 3.4 21.2 3c-.2 5.4-3.4 8.5-8.6 8.6z" fill="#9be8c6"/><path d="M12.8 11.4 17.2 7" stroke="#0b5d4b" stroke-width="1.1" stroke-linecap="round"/></svg></span><div><h1>ഭദ്രം ഈ ഭൂമി</h1><div class="s">– ദൈനംദിന ശുചീകരണം</div><div class="e">Bhadram Ee Bhoomi – Daily Cleaning</div><span class="pill">ഉദ്യോഗസ്ഥ ഫീൽഡ് പരിശോധന · Officer field inspection</span></div></div></header>
+<main>
+  <div class="jd" id="jd"><div class="jdi"><svg class="ic"><use href="#i-landmark"/></svg><div><div class="jdh">അധികാര പരിധി (Jurisdiction)</div><div class="jdl" id="jdLines"></div></div></div></div>
+  <section id="v-load" class="view active"><div class="card"><div class="sk" style="height:18px;width:50%;margin-bottom:12px"></div><div class="sk" style="height:12px;width:80%;margin-bottom:8px"></div><div class="sk" style="height:12px;width:65%"></div></div><p class="hint" style="text-align:center">ലോഡ് ചെയ്യുന്നു… <span class="en">(Loading)</span></p></section>
+  <section id="v-form" class="view">
+    <div id="fbCtx" class="fbctx" hidden></div>
+    <div class="loginrow">
+      <span class="hint" style="margin:0">ലോഗിൻ ഐച്ഛികം മാത്രം. <span class="en">Login is optional.</span></span>
+      <button type="button" class="link" id="loginBtn">ലോഗിൻ ചെയ്യുക (ഐച്ഛികം)</button>
+    </div>
+    <div id="verif" class="verif off" hidden></div>
+    <div class="trust"><span class="sh"><svg class="ic"><use href="#i-shield"/></svg></span><div><b>ഫീൽഡിൽ നേരിട്ട് പരിശോധിച്ചതിന്റെ അഭിപ്രായം, നിർദേശം, റേറ്റിംഗ് എന്നിവ ഇവിടെ രേഖപ്പെടുത്തുക. ലോഗിൻ നിർബന്ധമല്ല. ലോഗിൻ ചെയ്താൽ «സ്ഥിരീകരിച്ചത്» എന്ന് അടയാളപ്പെടും.</b><br><span class="en">Record field-inspection remarks, suggestions and a rating. Login is not required. A signed-in officer’s remark is marked Verified.</span></div></div>
+    <div class="card">
+      <label class="f">ഉദ്യോഗസ്ഥന്റെ പേര് <span class="en">(Officer name)</span> *</label>
+      <input type="text" id="ofName" maxlength="80" autocomplete="name" required>
+      <label class="f">തസ്തിക / ഓഫീസ് <span class="en">(Designation / office)</span> *</label>
+      <input type="text" id="ofDesig" maxlength="120" list="desigList" required>
+      <datalist id="desigList">
+        <option value="ഹെൽത്ത് ഇൻസ്പെക്ടർ (Health Inspector)">
+        <option value="ജൂനിയർ ഹെൽത്ത് ഇൻസ്പെക്ടർ (JHI)">
+        <option value="സീനിയർ ഹെൽത്ത് ഇൻസ്പെക്ടർ (SHI)">
+        <option value="സൂപ്പർവൈസർ (Supervisor)">
+        <option value="ഓഫീസ് ഹെഡ് (Office Head)">
+      </datalist>
+      <label class="f">ഫോൺ (ഐച്ഛികം) <span class="en">(Phone, optional)</span></label>
+      <input type="tel" id="ofPhone" maxlength="20" inputmode="tel" autocomplete="tel">
+    </div>
+    <div class="card" id="placeCard" hidden>
+      <label class="f">സ്ഥലം <span class="en">(Place)</span></label>
+      <div id="pickList" class="picklist"></div>
+      <p class="hint" id="placeChosen" style="margin:8px 0 0"></p>
+    </div>
+    <div class="card">
+      <label class="f">റേറ്റിംഗ് <span class="en">(Rating)</span> *</label>
+      <div class="stars" id="stars"></div>
+      <div class="slabel" id="slabel"></div>
+      <label class="f">ഫീൽഡ് പരിശോധന അഭിപ്രായം <span class="en">(Field inspection remarks)</span> *</label>
+      <textarea id="ofRemarks" rows="5" maxlength="2000" required></textarea>
+      <div class="cnt"><span id="rc">0</span>/2000</div>
+      <label class="f">നിർദേശങ്ങൾ / നിർദ്ദേശം <span class="en">(Suggestions / instructions)</span></label>
+      <textarea id="ofSuggest" rows="4" maxlength="2000"></textarea>
+      <div class="cnt"><span id="sc">0</span>/2000</div>
+      <label class="chk"><input type="checkbox" id="ofVisited"><span>ഞാൻ സ്ഥലത്ത് നേരിട്ട് ചെന്ന് പരിശോധിച്ചു <span class="en">(I visited the site in person)</span></span></label>
+    </div>
+    <button class="btn" id="send"><svg class="ic"><use href="#i-send"/></svg>രേഖപ്പെടുത്തുക <span class="en">(Submit)</span></button>
+    <p class="err" id="err"></p>
+  </section>
+  <section id="v-done" class="view">
+    <div class="card done">
+      <div class="ok"><svg class="ic"><use href="#i-check"/></svg></div>
+      <h2>നന്ദി, രേഖപ്പെടുത്തി</h2>
+      <p class="hint">Thank you. Your field inspection remark has been saved.</p>
+      <div id="doneStars"></div>
+      <p id="doneBadge" style="font-weight:800;margin-top:10px"></p>
+      <p id="doneName" style="font-weight:700"></p>
+    </div>
+  </section>
+  <section id="v-bad" class="view"><div class="card done"><div class="ok" style="background:var(--warn-50);color:var(--warn)"><svg class="ic"><use href="#i-info"/></svg></div><div id="badMsg">കണക്ഷൻ പ്രശ്നം. ഇൻ്റർനെറ്റ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.<br><span class="en">Connection problem. Check internet and try again.</span></div></div></section>
+</main>
+<script src="firebase-config.js"></script>
+<script type="module" src="officer.js"></script>
+</body>
+</html>

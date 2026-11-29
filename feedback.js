@@ -5,13 +5,23 @@ const LABELS=['','😞 വളരെ മോശം (Very poor)','🙁 മോശം
 const WAIT_MIN=10;
 const params=new URLSearchParams(location.search);const EMU=params.has('emulator');
 const PLACE_RE=/^[A-Za-z0-9_-]{5,40}$/;
-const aboutDate=(params.get('date')||'').trim();
-const aboutMonth=(params.get('month')||'').trim();
-const aboutCircle=(params.get('circle')||'').trim();
-const aboutEntry=(params.get('entry')||'').trim();
-const aboutReport=(params.get('report')||'').trim();
-const placeList=(params.get('places')||'').split(',').map(s=>s.trim()).filter(id=>PLACE_RE.test(id));
-let placeId=(params.get('place')||'').trim();if(!PLACE_RE.test(placeId))placeId='';
+
+function parseReportId(r){r=String(r||'').trim();let m;
+  if((m=/^DR-(\d{4})(\d{2})(\d{2})$/.exec(r)))return {kind:'day',report:r,date:`${m[1]}-${m[2]}-${m[3]}`};
+  if((m=/^MR-(\d{4})(\d{2})$/.exec(r)))return {kind:'month',report:r,month:`${m[1]}-${m[2]}`};
+  if((m=/^WE-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})-([A-Za-z0-9]{4,8})$/.exec(r)))return {kind:'entry',report:r,date:`${m[1]}-${m[2]}-${m[3]}`,time:`${m[4]}:${m[5]}`,entryKey:m[6]};
+  return null}
+function ymdFromCompact(s){s=String(s||'').trim();if(/^\d{8}$/.test(s))return s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8);if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;return ''}
+function ymFromCompact(s){s=String(s||'').trim();if(/^\d{6}$/.test(s))return s.slice(0,4)+'-'+s.slice(4,6);if(/^\d{4}-\d{2}$/.test(s))return s;return ''}
+
+const _pr=parseReportId(params.get('r')||params.get('report')||'');
+let aboutDate=ymdFromCompact(params.get('d')||'')||(_pr&&_pr.date)||(params.get('date')||'').trim();
+let aboutMonth=ymFromCompact(params.get('m')||'')||(_pr&&_pr.month)||(params.get('month')||'').trim();
+const aboutCircle=(params.get('circle')||params.get('c')||'').trim();
+const aboutEntry=(params.get('entry')||params.get('e')||'').trim();
+const aboutReport=(_pr&&_pr.report)||(params.get('report')||params.get('r')||'').trim();
+const placeList=(params.get('p')||params.get('places')||'').split(',').map(s=>s.trim()).filter(id=>PLACE_RE.test(id));
+let placeId=(params.get('place')||'').trim();if(!PLACE_RE.test(placeId)&&placeList.length===1)placeId=placeList[0];if(!PLACE_RE.test(placeId))placeId='';
 let cfg=window.FIREBASE_CONFIG;if(!cfg&&EMU)cfg={apiKey:'demo-key',authDomain:'demo-cleaning.firebaseapp.com',projectId:'demo-cleaning',appId:'1:1:web:1'};
 const bad=msg=>{if(msg)$('#badMsg').innerHTML=msg;show('v-bad')};
 if(!cfg){bad();throw new Error('bad link')}
