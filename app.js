@@ -1,4 +1,4 @@
-const APP_VER='v50';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v51';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -98,6 +98,7 @@ const params=new URLSearchParams(location.search);const EMU=params.has('emulator
 let cfg=window.FIREBASE_CONFIG;if(!cfg&&EMU)cfg={apiKey:'demo-key',authDomain:'demo-cleaning.firebaseapp.com',projectId:'demo-cleaning',storageBucket:'demo-cleaning.appspot.com',appId:'1:1:web:1'};
 const OPT=window.APP_OPTIONS||{};
 if(!cfg){show('v-setup');throw new Error('not configured')}
+const BOOTSTRAP_ADMIN_EMAIL='ktrahul0757@gmail.com';
 
 const [{initializeApp},A,F,S]=await Promise.all([import(CDN+'firebase-app.js'),import(CDN+'firebase-auth.js'),import(CDN+'firebase-firestore.js'),OPT.storageEnabled?import(CDN+'firebase-storage.js'):Promise.resolve(null)]);
 const app=initializeApp(cfg);
@@ -206,11 +207,23 @@ A.onAuthStateChanged(auth,async u=>{cleanup();me=u;meDoc=null;
   try{await ensureUserDoc(u)}catch(e){console.error(e);toast('⚠️ '+e.message)}
   unsubs.push(onSnapshot(doc(db,'users',u.uid),s=>{const prev=role();meDoc=s.data()||null;$('#who div').textContent=(meDoc?.name||u.displayName||'')+' · '+(ROLES[role()]||'').split(' (')[0];
     if(prev!==role())startApp()},e=>console.error(e)))});
-async function ensureUserDoc(u){const ref=doc(db,'users',u.uid);const s=await getDoc(ref);if(s.exists())return;
+async function ensureUserDoc(u){
+  /* Use a server transaction, never a cache-only getDoc + setDoc overwrite.
+     A miss in the persistent local cache (offline, first load after a refresh) used to
+     write role:'pending' over the existing admin document. */
+  const ref=doc(db,'users',u.uid),adminRef=doc(db,'meta','admin');
+  const bootstrap=(u.email||'').toLowerCase()===BOOTSTRAP_ADMIN_EMAIL;
   const base={name:u.displayName||u.email,email:u.email||'',photoURL:u.photoURL||'',phone:'',createdAt:serverTimestamp()};
-  const adminRef=doc(db,'meta','admin');const a=await getDoc(adminRef);
-  if(!a.exists()){try{const b=writeBatch(db);b.set(adminRef,{uid:u.uid,createdAt:serverTimestamp()});b.set(ref,{...base,role:'admin'});await b.commit();toast('👑 നിങ്ങളാണ് ആദ്യ ഉപയോക്താവ് – അഡ്മിൻ (You are the admin)',4000);return}catch(e){console.warn('admin claim failed',e)}}
-  await setDoc(ref,{...base,role:'pending'})}
+  const r=await runTransaction(db,async tx=>{
+    const s=await tx.get(ref),a=await tx.get(adminRef);
+    const claimAdmin=bootstrap||(a.exists()&&a.data().uid===u.uid)||!a.exists();
+    if(s.exists()){
+      if(claimAdmin&&s.data().role!=='admin'){tx.update(ref,{role:'admin'});return 'restored'}
+      return 'exists'}
+    if(!a.exists()){tx.set(adminRef,{uid:u.uid,createdAt:serverTimestamp()});tx.set(ref,{...base,role:'admin'});return 'claimed'}
+    tx.set(ref,{...base,role:claimAdmin?'admin':'pending'});return claimAdmin?'claimed':'pending'});
+  if(r==='claimed')toast('👑 നിങ്ങളാണ് ആദ്യ ഉപയോക്താവ് – അഡ്മിൻ (You are the admin)',4000);
+}
 
 
 function applyDeepLinkDates(){const p=new URLSearchParams(location.search);const date=(p.get('date')||'').trim(),month=(p.get('month')||'').trim();
@@ -250,7 +263,7 @@ function startApp(){if(officerReturn())return;unsubs.splice(1).forEach(u=>u());e
     notifReady=true;notifs=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));renderNotifs()},e=>console.error(e)));
   if(!$('#dFrom').value){const d=new Date();$('#dFrom').value=ymd(new Date(d.getFullYear(),d.getMonth(),1));$('#dTo').value=dateHorizon();$('#rMonth').value=today().slice(0,7);$('#rDate').value=today()}
   applyDateLimits();
-  applyDeepLinkDates();subscribeEntries();resetForm();feedback=[];squadFb=[];squadLinks=[];if(can.staff()){subscribeFeedback();subscribeSquad()}setTimeout(consumeDeepLink,1200);setTimeout(()=>restoreDraft(),900);
+  applyDeepLinkDates();subscribeEntries();resetForm();feedback=[];squadFb=[];squadLinks=[];if(can.staff()){subscribeFeedback();subscribeSquad()}setTimeout(consumeDeepLink,1200);setTimeout(()=>{restoreDraft().catch(e=>console.warn('restoreDraft',e))},900);
   try{if('Notification'in window&&Notification.permission==='default')setTimeout(()=>Notification.requestPermission().catch(()=>{}),4000)}catch(e){}
   show(can.work()&&!entries.length&&false?'v-new':'v-dash')}
 
@@ -665,9 +678,9 @@ let draftTimer=0;
 function formSnapshot(){return{at:Date.now(),date:$('#fDate')&&$('#fDate').value,time:$('#fTime')&&$('#fTime').value,place:$('#fPlace')&&$('#fPlace').value,notes:$('#fNotes')&&$('#fNotes').value,circle:$('#fCircle')&&$('#fCircle').value,teamMode,
   photos:curPhotos.filter(p=>!p.removed).map(p=>({id:p.id,kind:p.kind,inline:p.inline||p.src,thumb:p.thumb||'',note:p.note||'',name:p.name||'',ts:p.ts,isNew:p.isNew!==false}))}}
 function persistDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{const live=curPhotos.filter(p=>!p.removed);if(!live.length)return;draftPut(formSnapshot())},400)}
-async function restoreDraft(){const d=await draftGet();if(!d||!Array.isArray(d.photos)||!d.photos.length)return false;if(Date.now()-(d.at||0)>3*864e5){await draftClear();return false}if(curPhotos.some(p=>!p.removed))return false;
+async function restoreDraft(){try{const d=await draftGet();if(!d||!Array.isArray(d.photos)||!d.photos.length)return false;if(Date.now()-(d.at||0)>3*864e5){await draftClear();return false}if(curPhotos.some(p=>!p.removed))return false;
   if(d.date)$('#fDate').value=d.date;if(d.time)$('#fTime').value=d.time;if(d.place&&$('#fPlace'))$('#fPlace').value=d.place;if(d.notes)$('#fNotes').value=d.notes;if(d.circle&&$('#fCircle'))$('#fCircle').value=d.circle;
-  curPhotos=d.photos.map(p=>{const inline=p.inline||p.src;return {...p,inline,thumb:p.thumb||'',src:p.thumb||inline,isNew:p.isNew!==false,removed:false,blob:undefined}});setTeamMode(d.teamMode||inferTeamMode(curPhotos));renderFormPhotos();toast('💾 സേവ് ആകാത്ത ഫോട്ടോകൾ തിരിച്ചുവെച്ചു (Restored unsaved photos)',5000);return true}
+  curPhotos=d.photos.map(p=>{const inline=p.inline||p.src;return {...p,inline,thumb:p.thumb||'',src:p.thumb||inline,isNew:p.isNew!==false,removed:false,blob:undefined}});setTeamMode(d.teamMode||inferTeamMode(curPhotos));renderFormPhotos();toast('💾 സേവ് ആകാത്ത ഫോട്ടോകൾ തിരിച്ചുവെച്ചു (Restored unsaved photos)',5000);return true}catch(e){console.warn('restoreDraft',e);return false}}
 function photoWriteData(p){const n=phNoteOf(p),nm=teamNameOf(p);if(!p.url&&!p.inline)throw Object.assign(new Error('photo has no data'),{code:'failed-precondition'});
   return {kind:p.kind,ts:p.ts||Date.now(),by:me.uid,...(p.url?{url:p.url,path:p.path}:{data:p.inline}),...(n?{note:n}:{}),...(nm?{name:nm}:{})}}
 function resetForm(){editing=null;curPhotos=[];gps=null;$('#fDate').value=today();$('#fTime').value=nowTime();if($('#fCircle'))$('#fCircle').value=JD_CIRCLE_DEFAULT;{const ap=activePlaces();$('#fPlace').value=ap.length===1?ap[0].id:''}
@@ -1614,7 +1627,7 @@ document.addEventListener('click',async e=>{const im=e.target.closest('img');if(
       if(ps.length)openViewer(ps.map(p=>({src:p.url||p.data,cap:phCap(p.kind)+(phNoteOf(p)?' – '+phNoteOf(p):'')})),0);else openDetail(card.dataset.id)}catch(err){openDetail(card.dataset.id)}}},true);
 
 /* ---------- tabs & SW ---------- */
-$$('nav.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='v-new'&&!editing&&!curPhotos.some(p=>!p.removed)){resetForm();restoreDraft()}show(b.dataset.v)});
+$$('nav.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='v-new'&&!editing&&!curPhotos.some(p=>!p.removed)){resetForm();restoreDraft().catch(e=>console.warn('restoreDraft',e))}show(b.dataset.v)});
 /* ---------- app updates: new versions apply on the next open (or via ക്രമീകരണം → പുതുക്കുക) ---------- */
 const formBusy=()=>$('#v-new').classList.contains('active')&&(!!editing||curPhotos.length>0||!!$('#fNotes').value.trim()||$$('#fWork input:checked,#fMassWork input:checked').length>0||!!$('#fMassOther').value.trim());
 function showUpdateBar(){if($('#updBar'))return;const d=document.createElement('div');d.id='updBar';d.className='updbar';d.innerHTML=`<span>🔄 പുതിയ പതിപ്പ് തയ്യാർ <span class="en">(New version ready)</span></span><button class="btn sm" id="updNow">പുതുക്കുക</button>`;document.body.appendChild(d);d.querySelector('#updNow').onclick=()=>location.reload()}
