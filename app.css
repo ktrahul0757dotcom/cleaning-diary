@@ -877,3 +877,37 @@ body.pf #printSheet .ba-pack .ba-ph img{height:48mm;max-height:48mm;object-fit:c
   #v-new #phBefore .ph,#v-new #phAfter .ph,#v-new #phPresent .ph{aspect-ratio:4/3;max-height:180px}
   #v-new #phBefore .ph img,#v-new #phAfter .ph img,#v-new #phPresent .ph img{width:100%;height:100%;max-height:180px;object-fit:contain;object-position:center}
 }
+
+
+/* v52: keep the formal-PDF work checklist on page 1 with its heading (3-col, tighter, unsplittable). */
+.fsheet .ewt-block,.pdfpage .ewt-block{break-inside:avoid;page-break-inside:avoid;margin:0 0 6px}
+.fsheet .ewt-block .ewt-h,.pdfpage .ewt-block .ewt-h{margin:4px 0 2px!important;font-size:13.5px!important;line-height:1.3}
+.fsheet .ewt-block .pcl.ewt,.pdfpage .ewt-block .pcl.ewt,
+.fsheet .ewt-block .pcl.ewt.cat3,.pdfpage .ewt-block .pcl.ewt.cat3{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px 6px!important;margin:0 0 4px!important}
+.fsheet .ewt-block .pcl.ewt.one,.pdfpage .ewt-block .pcl.ewt.one{grid-template-columns:1fr!important}
+.fsheet .ewt-block .pci,.pdfpage .ewt-block .pci{font-size:11.5px!important;line-height:1.25!important;padding:2px 5px!important;gap:5px!important;min-height:0}
+
+/* v52: duty start/end block hugs the photos — no 4:3 box, no beige/blue letterbox, pair row does not stretch. */
+.fsheet .teamblk .team-row,.pdfpage .teamblk .team-row,
+.fsheet .teamblk .team-row.pair,.pdfpage .teamblk .team-row.pair,
+.fsheet .teamblk .team-grid,.pdfpage .teamblk .team-grid{align-items:start;justify-items:center;gap:8px;margin:4px 0 6px}
+.fsheet .teamblk .ba-ph.team-ph,.pdfpage .teamblk .ba-ph.team-ph,
+.fsheet .teamblk .team-ph,.pdfpage .teamblk .team-ph{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  aspect-ratio:auto!important;background:transparent!important;padding-bottom:2px!important;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;width:100%;overflow:visible}
+.fsheet .teamblk .ba-ph.team-ph img,.pdfpage .teamblk .ba-ph.team-ph img,
+.fsheet .teamblk .team-ph img,.pdfpage .teamblk .team-ph img,
+.fsheet .teamblk .team-row .team-ph img,.pdfpage .teamblk .team-row .team-ph img,
+.fsheet .teamblk .team-row.pair .team-ph.group img,.pdfpage .teamblk .team-row.pair .team-ph.group img,
+.fsheet .teamblk .team-grid .team-ph img,.pdfpage .teamblk .team-grid .team-ph img{
+  width:auto!important;max-width:100%!important;height:auto!important;max-height:520px!important;
+  aspect-ratio:auto!important;object-fit:contain!important;object-position:center top!important;
+  background:transparent!important;display:block;margin:0 auto;border:0;border-radius:0!important}
+
+.fsheet .rm-block,.pdfpage .rm-block{break-inside:avoid;page-break-inside:avoid;margin:0 0 8px}
+
+.fsheet .teamblk .ba-ph.team-ph .ba-lbl,.pdfpage .teamblk .ba-ph.team-ph .ba-lbl,
+.fsheet .teamblk .ba-ph.team-ph figcaption,.pdfpage .teamblk .ba-ph.team-ph figcaption,
+.fsheet .teamblk .ba-ph.team-ph .phn,.pdfpage .teamblk .ba-ph.team-ph .phn{width:100%;align-self:stretch;box-sizing:border-box;text-align:center}

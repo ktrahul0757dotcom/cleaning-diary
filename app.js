@@ -1,4 +1,4 @@
-const APP_VER='v51';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v52';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -779,7 +779,7 @@ function fieldRemarksHTML(list){if(!list||!list.length)return '';
     const sug=r.suggestions?`<div class="rm-tx"><b>നിർദേശം</b> <i>Suggestion</i>: ${esc(r.suggestions)}</div>`:'';
     const pl=r.placeName?`<span class="hint"> · ${esc(r.placeName)}</span>`:'';
     return `<div class="remark neat ofield"><div class="rm-hd"><b>${esc(r.name||'')}</b>${r.desig?', '+esc(r.desig):''}${pl}<span class="rm-rate">${fieldStars(r.rating)} <b>${esc(String(r.rating||''))}/5</b></span></div>${badge}<div class="rm-tx">${esc(r.remarks||'')}</div>${sug}${vis}<div class="hint">${when}</div></div>`}).join('')}
-function remarksHTML(rs){if(!rs.length)return '';return `<div class="rp-sub">ഉദ്യോഗസ്ഥരുടെ അഭിപ്രായം <i>Officer remarks</i></div>`+rs.map(r=>{const t=RATE[r.rating];return `<div class="remark neat"><div class="rm-hd"><b>${esc(r.officerName)}</b>${r.desig?', '+esc(r.desig):''}${t?`<span class="rm-rate">${rateStars(r.rating)} <b>${esc(t[0].replace(/^[^\s]+\s/,''))}</b> <i>(${t[1]})</i></span>`:''}</div><div class="rm-tx">${esc(r.text)}</div>${r.signature?`<img src="${r.signature}" alt="signature">`:''}<div class="hint">${r.createdAt?new Date(r.createdAt.seconds*1000).toLocaleString('en-IN'):''}</div></div>`}).join('')}
+function remarksHTML(rs){if(!rs.length)return '';return `<div class="rm-block"><div class="rp-sub">ഉദ്യോഗസ്ഥരുടെ അഭിപ്രായം <i>Officer remarks</i></div>`+rs.map(r=>{const t=RATE[r.rating];return `<div class="remark neat"><div class="rm-hd"><b>${esc(r.officerName)}</b>${r.desig?', '+esc(r.desig):''}${t?`<span class="rm-rate">${rateStars(r.rating)} <b>${esc(t[0].replace(/^[^\s]+\s/,''))}</b> <i>(${t[1]})</i></span>`:''}</div><div class="rm-tx">${esc(r.text)}</div>${r.signature?`<img src="${r.signature}" alt="signature">`:''}<div class="hint">${r.createdAt?new Date(r.createdAt.seconds*1000).toLocaleString('en-IN'):''}</div></div>`}).join('')+'</div>'}
 function renderDetail(){const e=entries.find(x=>x.id===detailId);if(!e){$('#detOut').innerHTML=skelHTML(1);return}
   $('#jdLines').textContent=jdLine(e.circle);
   $('#detOut').innerHTML=entryHTML(e,detPhotos,null);{const b=$('#detPdf');if(!b.classList.contains('ready')||b.dataset.id!==e.id){b.classList.remove('ready');b.dataset.id=e.id;b.innerHTML=EPDF_LABEL;b.onclick=()=>entryPdfAction(e.id,'share',b)}$('#detSave').onclick=()=>entryPdfAction(e.id,'save',$('#detSave'));$('#detPrint').onclick=()=>entryPdfAction(e.id,'print',$('#detPrint'))}
@@ -980,13 +980,13 @@ function entryWorkTypesHTML(e){const works=e.works||[],ks=kindsOf(e),pl=massPlac
   const mass=massOn.map(t=>boxItem(true,`${esc(t.label)}${t.removed?' <span class="en">(ഒഴിവാക്കി · removed)</span>':''}`)).join('')
     +(massOther?boxItem(true,`➕ മറ്റുള്ളവ <span class="en">(Other)</span>${e.massOther?`: <b>${esc(e.massOther)}</b>`:''}`):'');
   let h=`<div class="rp-sub" style="font-size:16px">🧹 തൊഴിൽ തരം <span class="en">(Type of work)</span></div>`;
-  if(cat)h+=`<div class="ewt-h">ജോലി വിഭാഗം <span class="en">(Work category)</span></div><div class="pcl ewt cat3">${cat}</div>`;
-  if(daily)h+=`<div class="ewt-h">ദൈനം ദിന ശുചീകരണ പ്രവർത്തനങ്ങൾ – ജോലികൾ <span class="en">(Daily cleaning activities – works)</span></div><div class="pcl ewt">${daily}</div>`;
+  if(cat)h+=`<div class="ewt-block"><div class="ewt-h">ജോലി വിഭാഗം <span class="en">(Work category)</span></div><div class="pcl ewt cat3">${cat}</div></div>`;
+  if(daily)h+=`<div class="ewt-block"><div class="ewt-h">ദൈനം ദിന ശുചീകരണ പ്രവർത്തനങ്ങൾ – ജോലികൾ <span class="en">(Daily cleaning activities – works)</span></div><div class="pcl ewt">${daily}</div></div>`;
   const loc=[];
   if(pl)loc.push(boxItem(true,`📍 ചെയ്ത സ്ഥലം <span class="en">(Place where done)</span>: <b>${esc(pl)}</b>${e.mass&&!e.placeId?' <span class="en">(one-off)</span>':''}`));
   if(massWardOf(e)||massAreaOf(e))loc.push((massWardOf(e)?boxItem(true,`വാർഡ് <span class="en">(Ward)</span>: <b>${esc(massWardOf(e))}</b>`):'')+(massAreaOf(e)?boxItem(true,`ഏരിയ <span class="en">(Area)</span>: <b>${esc(massAreaOf(e))}</b>`):''));
-  if(loc.length)h+=`<div class="pcl ewt${pl&&loc.length===1?' one':''}">${loc.join('')}</div>`;
-  if(mass)h+=`<div class="ewt-h">ശുചീകരണ പ്രവർത്തനങ്ങൾ (മാസ് / സ്പെഷ്യൽ വർക്ക്) – ജോലികൾ <span class="en">(Mass / special work types)</span></div><div class="pcl ewt">${mass}</div>`;
+  if(loc.length)h+=`<div class="ewt-block loc"><div class="pcl ewt${pl&&loc.length===1?' one':''}">${loc.join('')}</div></div>`;
+  if(mass)h+=`<div class="ewt-block"><div class="ewt-h">ശുചീകരണ പ്രവർത്തനങ്ങൾ (മാസ് / സ്പെഷ്യൽ വർക്ക്) – ജോലികൾ <span class="en">(Mass / special work types)</span></div><div class="pcl ewt">${mass}</div></div>`;
   return h}
 function entryPdfHTML(e,photos,remarks,fieldRs){
   const proof=photoStatus(e);
@@ -1002,7 +1002,7 @@ function entryPdfHTML(e,photos,remarks,fieldRs){
   <table class="rp-tbl" style="margin:8px 0"><tbody>${rows.map(r=>`<tr><td style="width:36%">${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>
   ${entryWorkTypesHTML(e)}
   ${photoFramesHTML(e,ph)}
-  ${remarks&&remarks.length?remarksHTML(remarks):'<div class="rp-sub">👮 ഉദ്യോഗസ്ഥരുടെ അഭിപ്രായം (Officer remarks)</div><p class="hint">ഇതുവരെ ഇല്ല (None yet)</p>'}${fieldRemarksHTML(fieldRs||[])}`+CREDIT()}
+  ${remarks&&remarks.length?remarksHTML(remarks):'<div class="rm-block"><div class="rp-sub">👮 ഉദ്യോഗസ്ഥരുടെ അഭിപ്രായം (Officer remarks)</div><p class="hint">ഇതുവരെ ഇല്ല (None yet)</p></div>'}${fieldRemarksHTML(fieldRs||[])}`+CREDIT()}
 let entryPdfBusy=false;const EPDF_LABEL='<svg class="ic"><use href="#i-share"/></svg><span>PDF അയയ്ക്കുക / WhatsApp <small class="en">(Share)</small></span>';
 function detProg(on,msg,frac){const w=$('#detPdfProg');if(!w)return;w.hidden=!on;if(msg!=null)$('#detPdfMsg').textContent=msg;if(frac!=null)w.querySelector('.bar i').style.width=Math.round(frac*100)+'%'}
 async function entryData(id){let e=entries.find(x=>x.id===id);if(!e){const d=await getDoc(doc(db,'entries',id));if(!d.exists())throw new Error('entry not found');e={id,...d.data({serverTimestamps:'estimate'})}}
@@ -1218,11 +1218,11 @@ function pageImg(cv,hasPh,Q){const jpg=cv.toDataURL('image/jpeg',Q);if(hasPh)ret
 async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta);
   await Promise.all([loadScript('vendor/html2canvas.min.js'),loadScript('vendor/jspdf.umd.min.js')]);
   try{await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,4000))])}catch(e){}
-  const W=794,PAGE_H=Math.floor(277*W/190),MM=190/W;
+  const W=794,CONTENT_MM=271,PAGE_H=Math.floor(CONTENT_MM*W/190),MM=190/W;
   const sheet=document.createElement('div');sheet.className='pdfpage'+(meta?' fsheet':'');sheet.innerHTML=html;document.body.appendChild(sheet);
   await Promise.race([Promise.all([...sheet.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):0)),new Promise(r=>setTimeout(r,20000))]);
   // split blocks taller than a page: group their children into page-sized chunks, each wrapped in a shallow copy of the parent
-  const LIM=PAGE_H*0.92, FIT=0.85;
+  const LIM=PAGE_H*0.98, FIT=0.92;
   const hd=c=>c.classList.contains('rp-sub')||c.classList.contains('ewt-h')||c.classList.contains('rv-h')||c.classList.contains('rv-sub')||/^H[1-4]$/.test(c.tagName);const isHead=el=>hd(el)||(el.children.length>0&&el.children.length<=2&&[...el.children].every(hd));
   const outerH=el=>{const cs=getComputedStyle(el);return el.getBoundingClientRect().height+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0)};
   const spanH=(a,b)=>!a||!b?0:(b.offsetTop+b.offsetHeight)-a.offsetTop;
@@ -1238,7 +1238,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
       if(headRows.length){const hdEl=document.createElement('thead');headRows.forEach(r=>hdEl.appendChild(r.cloneNode(true)));w.appendChild(hdEl)}
       const tb=document.createElement('tbody');ch.forEach(r=>tb.appendChild(r));w.appendChild(tb);return w})};
   const split=el=>{if(el.tagName==='TABLE')return splitTable(el);
-    if(el.classList&&(el.classList.contains('endwrap')||el.classList.contains('sigblk')||el.classList.contains('qrwrap')||el.classList.contains('mwbox')||el.classList.contains('teamblk')||el.classList.contains('ba-pack')))return [el];
+    if(el.classList&&(el.classList.contains('endwrap')||el.classList.contains('sigblk')||el.classList.contains('qrwrap')||el.classList.contains('mwbox')||el.classList.contains('teamblk')||el.classList.contains('ba-pack')||el.classList.contains('ewt-block')||el.classList.contains('rm-block')||el.classList.contains('ba-row')))return [el];
     if(el.offsetHeight<=LIM||!el.children.length||/^(IMG|FIGURE|UL)$/.test(el.tagName))return [el];
     const kids=[...el.children].map(k=>({k,h:outerH(k)}));if(getComputedStyle(el).display==='grid'){const gap=parseFloat(getComputedStyle(el).rowGap)||0;let row=null;for(const x of kids){if(row&&Math.abs(x.k.offsetTop-row.k.offsetTop)<2){row.h=Math.max(row.h,x.h+gap);x.h=0}else{x.h+=gap;row=x}}}const shellPad=el.offsetHeight-kids.reduce((n,x)=>n+x.h,0);
     const chunks=[];let cur=[],acc=Math.max(0,shellPad);
@@ -1250,9 +1250,9 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
     const items=[...sh.children];const pages=[];let cur=[],start=0;
     for(const it of items){const top=it.offsetTop,bot=top+it.offsetHeight;if(!cur.length){cur=[it];start=top;continue}
       const h=bot-start;
-      if(h>PAGE_H){const ratio=h/PAGE_H;
-        /* keep a slightly-over block on this page (we'll scale the raster) rather than leave a near-empty next page */
-        if(ratio<=1/FIT){cur.push(it);continue}
+      if(h>PAGE_H){
+        /* allow a tiny overflow (later scaled to fit); never keep enough overflow to slice mid-content */
+        if(h<=PAGE_H*1.02){cur.push(it);continue}
         const carry=[];while(cur.length>1&&isHead(cur[cur.length-1]))carry.unshift(cur.pop());pages.push(cur);cur=[...carry,it];start=(carry[0]||it).offsetTop}else cur.push(it)}
     if(cur.length)pages.push(cur);return pages};
   /* officers' evaluation: own page when possible, immediately before the final QR+signature page.
@@ -1266,7 +1266,11 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
   const covEl=sheet.querySelector(':scope>.cov');if(covEl)covEl.remove()
   const pages=paginate(sheet);
   /* fold a trailing almost-empty leftover (e.g. a credit line) back into the previous content page */
-  while(pages.length>=2){const last=pages[pages.length-1];if(!last.length){pages.pop();continue}const h=spanH(last[0],last[last.length-1]);if(h>PAGE_H*0.18)break;pages[pages.length-2]=pages[pages.length-2].concat(last);pages.pop()}
+  while(pages.length>=2){const last=pages[pages.length-1];if(!last.length){pages.pop();continue}
+    const prev=pages[pages.length-2];if(!prev.length)break;
+    const lastH=spanH(last[0],last[last.length-1]),prevH=spanH(prev[0],prev[prev.length-1]);
+    if(lastH>PAGE_H*0.22||prevH+lastH+8>PAGE_H)break;
+    pages[pages.length-2]=prev.concat(last);pages.pop()}
   /* Keep the Team block on its own page immediately before the before/after section (including when both sit inside a .dr-e / .rp-e wrapper). */
   {const isBaEl=el=>el&&el.classList&&!el.classList.contains('teamblk')&&!el.classList.contains('team-row')&&(el.classList.contains('ba-pack')||el.classList.contains('ba-row')||el.classList.contains('rp-ph')||(el.classList.contains('rp-sub')&&/മുമ്പും ശേഷവും|Before|ഇപ്പോഴത്തെ അവസ്ഥ|Present status/.test(el.textContent||'')));
     const hasTeam=el=>el&&(el.classList.contains('teamblk')||!!el.querySelector?.('.teamblk'));
@@ -1277,15 +1281,69 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
       if(ti>=0&&hasBa(kids[ti])){const parts=splitTeamBa(kids[ti]);if(parts.length>1){const a=el.cloneNode(false);kids.slice(0,ti).forEach(n=>a.appendChild(n));a.appendChild(parts[0]);const b=el.cloneNode(false);b.appendChild(parts[1]);kids.slice(ti+1).forEach(n=>b.appendChild(n));return [a,b]}}
       return [el]};
     const out=[];
-    for(const kids of pages){const flat=kids.flatMap(splitTeamBa);let cur=[],saw=false;const flush=()=>{if(cur.length)out.push(cur);cur=[]};
-      for(const el of flat){if(saw&&hasBa(el)&&!hasTeam(el)){flush();saw=false}cur.push(el);if(hasTeam(el))saw=true}
-      flush()}
-    pages.splice(0,pages.length,...out)}
+    for(const kids of pages)out.push(kids.flatMap(splitTeamBa));
+    pages.splice(0,pages.length,...out);
+    /* Pack the next block into leftover space when it fits. Never cut a block.
+       A ba-pack may contribute whole photo rows into the leftover (8-per-page is a maximum). */
+    const host=document.createElement('div');host.className=sheet.className;
+    host.style.cssText=`position:absolute;left:-14000px;top:0;width:${W}px;`;document.body.appendChild(host);
+    const hOf=kids=>{if(!kids||!kids.length)return 0;host.replaceChildren(...kids);return spanH(kids[0],kids[kids.length-1])};
+    const packed=[];
+    const flat=pages.flat();
+    for(let i=0;i<flat.length;i++){
+      const el=flat[i];
+      if(!packed.length){packed.push([el]);continue}
+      const last=packed[packed.length-1];
+      /* keep a heading with the block that follows it; don't leave a heading alone in leftover space */
+      if(isHead(el)&&i+1<flat.length){
+        if(hOf([...last,el,flat[i+1]])<=PAGE_H){last.push(el);continue}
+        packed.push([el]);continue}
+      if(hOf([...last,el])<=PAGE_H){last.push(el);continue}
+      if(el.classList&&el.classList.contains('ba-pack')){
+        const kids=[...el.children];const moved=[];
+        const hasHead=last.some(n=>n.classList&&(n.classList.contains('rp-sub')||n.querySelector&&n.querySelector('.rp-sub')));
+        for(const k of kids){if(k.classList&&k.classList.contains('rp-sub')&&hasHead)continue;if(hOf([...last,...moved,k])<=PAGE_H)moved.push(k);else break}
+        if(moved.some(n=>n.classList&&n.classList.contains('ba-row'))){
+          const remain=kids.filter(k=>!moved.includes(k));
+          const a=el.cloneNode(false);moved.forEach(n=>a.appendChild(n));last.push(a);
+          if(remain.length){
+            const b=el.cloneNode(false);
+            if(remain[0]&&remain[0].classList&&!remain[0].classList.contains('rp-sub')){
+              const hd=moved.find(x=>x.classList&&x.classList.contains('rp-sub'));
+              if(hd)b.appendChild(hd.cloneNode(true))}
+            remain.forEach(n=>b.appendChild(n));packed.push([b])}
+        }else{kids.forEach(n=>el.appendChild(n));packed.push([el])}
+        continue}
+      packed.push([el])}
+    pages.splice(0,pages.length,...packed);
+    /* second pass: peel whole ba-rows from the next page into leftover space */
+    for(let i=0;i<pages.length-1;i++){
+      const next=pages[i+1];if(!next.length)continue;
+      const pack=next[0];
+      if(!(pack.classList&&pack.classList.contains('ba-pack')))continue;
+      const kids=[...pack.children];const moved=[];
+      const hasHead=pages[i].some(n=>n.classList&&(n.classList.contains('rp-sub')||n.querySelector&&n.querySelector('.rp-sub')));
+      for(const k of kids){if(k.classList&&k.classList.contains('rp-sub')&&hasHead)continue;if(hOf([...pages[i],...moved,k])<=PAGE_H)moved.push(k);else break}
+      if(!moved.some(n=>n.classList&&n.classList.contains('ba-row'))){
+        kids.forEach(n=>pack.appendChild(n));continue}
+      const remain=kids.filter(k=>!moved.includes(k));
+      const a=pack.cloneNode(false);moved.forEach(n=>a.appendChild(n));pages[i].push(a);
+      if(remain.length){
+        const b=pack.cloneNode(false);
+        if(remain[0]&&remain[0].classList&&!remain[0].classList.contains('rp-sub')){
+          const hd2=moved.find(x=>x.classList&&x.classList.contains('rp-sub'));
+          if(hd2)b.appendChild(hd2.cloneNode(true))}
+        remain.forEach(n=>b.appendChild(n));
+        next[0]=b;
+      }else next.shift();
+      if(!next.length)pages.splice(i+1,1),i--;
+    }
+    host.replaceChildren();host.remove()}
   if(covEl)pages.unshift([covEl]);
   const finalKids=endSheet?[...endSheet.children]:[];
   const endH=endSheet?endSheet.offsetHeight:0;
   if(rvSheet){const kids=[...rvSheet.children];const h=spanH(kids[0],kids[kids.length-1]);
-    let rp;if(!kids.length)rp=[];else if(h<=PAGE_H||(h/PAGE_H)<=1/FIT)rp=[kids];else rp=paginate(rvSheet);
+    let rp;if(!kids.length)rp=[];else if(h<=PAGE_H)rp=[kids];else rp=paginate(rvSheet);
     const canShare=rp.length===1&&finalKids.length&&(h+endH+16)<=PAGE_H*FIT;
     if(canShare)pages.push([...rp[0],...finalKids]);
     else{pages.push(...rp);if(finalKids.length)pages.push(finalKids)}}
@@ -1336,11 +1394,9 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
     };
     const add=(im,wmm,hmm2)=>{pdf.addImage(im.data,im.fmt,10+(190-wmm)/2,10,wmm,hmm2,undefined,'FAST');putLinks(wmm,hmm2)};
     if(hmm<=0.8){/* skip nearly empty raster leftover */}
-    else if(hmm<=277.5){if(i)pdf.addPage();const im=pageImg(cv,hasPh,Q);add(im,190,hmm)}
-    else if(277.5/hmm>=FIT){if(i)pdf.addPage();const sc=277.5/hmm,im=pageImg(cv,hasPh,Q);add(im,190*sc,277.5)}
-    else{const sliceH=Math.floor(277/MM*S);let y=0,first=true;
-      while(y<cv.height){const h=Math.min(sliceH,cv.height-y);if(h<8)break;const c=document.createElement('canvas');c.width=cv.width;c.height=h;c.getContext('2d').drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
-        if(!first||i)pdf.addPage();const im=pageImg(c,hasPh,Q);pdf.addImage(im.data,im.fmt,10,10,190,h/S*MM,undefined,'FAST');putLinks(190,h/S*MM,y/S,h/S);y+=h;first=false}}
+    else if(hmm<=CONTENT_MM+0.4){if(i)pdf.addPage();const im=pageImg(cv,hasPh,Q);add(im,190,hmm)}
+    else{/* scale the whole page to fit — never slice mid-text or mid-photo */
+      if(i)pdf.addPage();const sc=(CONTENT_MM+0.4)/hmm,im=pageImg(cv,hasPh,Q);add(im,190*sc,CONTENT_MM+0.4)}
     releaseCv(cv);pg.querySelectorAll('img').forEach(parkImgs);pg.remove();await new Promise(r=>setTimeout(r,0))}
 
   sheet.remove();rvSheet?.remove();endSheet?.remove();
