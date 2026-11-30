@@ -1,4 +1,4 @@
-const APP_VER='v49';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v50';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -87,7 +87,7 @@ const skelHTML=(n=2)=>Array.from({length:n},()=>`<div class="skc"><div class="sk
 const typeOptions=(first)=>(first?`<option value="">${first}</option>`:'')+allTypes().map(t=>`<option value="${t.id}">${t.icon} ${esc(t.ml)}${t.en?' ('+esc(t.en)+')':''}</option>`).join('');
 const ROLES={admin:'👑 അഡ്മിൻ (Admin)',supervisor:'🧑‍💼 സൂപ്പർവൈസർ (Supervisor)',officer:'👮 ഉദ്യോഗസ്ഥൻ (Officer)',worker:'👷 തൊഴിലാളി (Worker)',pending:'⏳ കാത്തിരിക്കുന്നു (Pending)',disabled:'🚫 തടഞ്ഞു (Disabled)'};
 function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),ms)}
-function ask(msg,o={}){return new Promise(res=>{$('#mMsg').textContent=msg;const y=$('#mYes');y.textContent=o.yes||'ശരി';y.classList.toggle('delred',!!o.danger);$('#modal').classList.add('show');const d=v=>{$('#modal').classList.remove('show');y.textContent='ശരി';y.classList.remove('delred');res(v)};y.onclick=()=>d(true);$('#mNo').onclick=()=>d(false)})}
+function ask(msg,o={}){if(window.__testAsk!=null)return Promise.resolve(!!window.__testAsk);return new Promise(res=>{$('#mMsg').textContent=msg;const y=$('#mYes');y.textContent=o.yes||'ശരി';y.classList.toggle('delred',!!o.danger);$('#modal').classList.add('show');const d=v=>{$('#modal').classList.remove('show');y.textContent='ശരി';y.classList.remove('delred');res(v)};y.onclick=()=>d(true);$('#mNo').onclick=()=>d(false)})}
 const scoreColor=s=>s==null?'#94a3b8':s>=85?'#15803d':s>=65?'#b45309':'#b91c1c';
 const worksText=(e,en)=>{const r=(e.works||[]).map(w=>dailyLabelOf(w,e,!!en,!en));return e.mass?`${kindText(e,en)}: `+massLabels(e,en,false).concat(r).join(', '):r.join(', ')};
 
@@ -114,7 +114,7 @@ const role=()=>meDoc?.role||'none';
 /* photo kinds: before, after, present status, and optional today's team (group or individual). Old entries have only before/after. */
 const PH_KIND={before:['📷','മുമ്പ്','Before'],after:['✨','ശേഷം','After'],present:['📍','ഇപ്പോഴത്തെ അവസ്ഥ','Present Status'],team_group:['👥','ഡ്യൂട്ടിക്ക് കയറുമ്പോൾ','At duty start'],team_group_end:['👥','ഡ്യൂട്ടി കഴിഞ്ഞ് ഇറങ്ങുമ്പോൾ','At duty end'],team_single:['👤','ജീവനക്കാരൻ','Staff']};
 const PH_ORDER=['before','after','present'];
-const TEAM_SINGLE_MAX=8;const WORK_PHOTO_MAX=16;const PHOTO_CHUNK=3;
+const TEAM_SINGLE_MAX=8;const WORK_PHOTO_MAX=60;const PHOTO_CHUNK=3;const DEL_CHUNK=400;
 const isTeamGroupKind=k=>k==='team_group'||k==='team_group_end'||k==='team_group_start';
 const isTeamKind=k=>k==='team_single'||isTeamGroupKind(k);
 const isGroupEnd=k=>k==='team_group_end';
@@ -588,11 +588,16 @@ async function toCanvasBlob(img,max,q){const c=scaleCanvas(img,max);return{c,blo
 const INLINE_LIMIT=120000; // dataURL chars (~90 KB JPEG) – keeps many photos inside Firestore write budgets
 const STEPS=[[1280,0.7],[1280,0.6],[1024,0.62],[1024,0.52],[900,0.5],[800,0.48],[720,0.45],[640,0.42],[560,0.4],[480,0.4],[400,0.38],[360,0.35]];
 async function compressPhoto(file){const img=await decodeImage(file);
-  const full=await toCanvasBlob(img,1600,0.82);let inline=null,cache={};
+  /* Do not keep a full-resolution blob in memory on the free plan (Storage is off). */
+  let blob=null;if(OPT.storageEnabled){const full=await toCanvasBlob(img,1600,0.82);blob=full.blob;try{full.c.width=full.c.height=0}catch(e){}}
+  let inline=null,cache={};
   for(const [m,q] of STEPS){const c=cache[m]||(cache[m]=scaleCanvas(img,m));const d=c.toDataURL('image/jpeg',q);if(d.length<INLINE_LIMIT){inline=d;break}}
-  const thumb=scaleCanvas(img,240).toDataURL('image/jpeg',0.65);if(img.close)img.close();
+  const thumbC=scaleCanvas(img,240),thumb=thumbC.toDataURL('image/jpeg',0.65);
+  try{thumbC.width=thumbC.height=0}catch(e){}
+  for(const c of Object.values(cache)){try{c.width=c.height=0}catch(e){}}
+  if(img.close)img.close();
   if(!inline)throw Object.assign(new Error('photo too large after compression'),{code:'invalid-argument'});
-  return{blob:full.blob,inline,thumb}}
+  return blob?{blob,inline,thumb}:{inline,thumb}}
 window.__compressPhoto=compressPhoto;
 function workPhotoCount(){return curPhotos.filter(p=>!p.removed&&!isTeamKind(p.kind)).length}
 $$('input[type=file][data-kind]').forEach(inp=>inp.onchange=async()=>{const fs=[...inp.files];inp.value='';if(!fs.length)return;
@@ -603,7 +608,9 @@ $$('input[type=file][data-kind]').forEach(inp=>inp.onchange=async()=>{const fs=[
   const use=fs.slice(0,room);if(fs.length>use.length)toast(`⚠️ ${use.length} ഫോട്ടോ മാത്രം ചേർത്തു (Only ${use.length} photo(s) added – limit reached)`);
   toast('⏳ ഫോട്ടോ ചേർക്കുന്നു...');
   let okN=0,fail=0;
-  for(const f of use){try{const p=await compressPhoto(f);const ts=await fileTakenAt(f);curPhotos.push({id:doc(collection(db,'x')).id,kind,isNew:true,ts,...p,src:p.inline,name:'',note:''});okN++}catch(e){fail++;toast('⚠️ ഫോട്ടോ ചേർക്കാനായില്ല'+(e&&e.code?' ('+e.code+')':''),4000)}}
+  for(let i=0;i<use.length;i++){const f=use[i];if(use.length>1)toast(`⏳ ഫോട്ടോ ${i+1} / ${use.length} ചേർക്കുന്നു (Adding photos)`,3000);
+    try{const p=await compressPhoto(f);const ts=await fileTakenAt(f);curPhotos.push({id:doc(collection(db,'x')).id,kind,isNew:true,ts,...p,src:p.thumb||p.inline,inline:p.inline,thumb:p.thumb,name:'',note:''});okN++}catch(e){fail++;toast('⚠️ ഫോട്ടോ ചേർക്കാനായില്ല'+(e&&e.code?' ('+e.code+')':''),4000)}
+    use[i]=null}
   renderFormPhotos();persistDraft();if(okN)toast('✅ ഫോട്ടോ ചേർത്തു'+(fail?` · ${fail} പറ്റിയില്ല (failed)`:''))} );
 function setTeamMode(mode){teamMode=mode==='single'?'single':'group';
   $$('#fTeamMode [data-tm]').forEach(b=>b.classList.toggle('on',b.dataset.tm===teamMode));
@@ -615,12 +622,12 @@ function bindFormPhotoUi(){
   $$('#v-new textarea.phnote').forEach(t=>t.addEventListener('input',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(p)p.note=t.value.slice(0,PH_NOTE_MAX);persistDraft()}));
   $$('#v-new input.phname').forEach(t=>t.addEventListener('input',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(p)p.name=t.value.slice(0,TEAM_NAME_MAX);persistDraft()}));
   $$('#v-new input.phts').forEach(t=>t.addEventListener('change',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(!p)return;const v=localInputToTs(t.value);if(v)p.ts=v;persistDraft()}))}
-function teamGroupItemHTML(p){return `<div class="phitem"><div class="ph"><img src="${p.src}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><label class="phts-w"><span>സമയം <span class="en">(Time – photo or capture, editable)</span></span><input type="datetime-local" class="phts" data-id="${p.id}" value="${esc(tsToLocalInput(p.ts))}"></label><textarea class="phnote" lang="ml" rows="2" maxlength="${PH_NOTE_MAX}" placeholder="പേരുകൾ / കുറിപ്പ് (Names / caption – optional)" data-id="${p.id}">${esc(p.note||'')}</textarea></div>`}
+function teamGroupItemHTML(p){return `<div class="phitem"><div class="ph"><img src="${p.thumb||p.src||p.inline}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><label class="phts-w"><span>സമയം <span class="en">(Time – photo or capture, editable)</span></span><input type="datetime-local" class="phts" data-id="${p.id}" value="${esc(tsToLocalInput(p.ts))}"></label><textarea class="phnote" lang="ml" rows="2" maxlength="${PH_NOTE_MAX}" placeholder="പേരുകൾ / കുറിപ്പ് (Names / caption – optional)" data-id="${p.id}">${esc(p.note||'')}</textarea></div>`}
 function renderFormPhotos(){for(const k of PH_ORDER){const box=$(k==='before'?'#phBefore':k==='after'?'#phAfter':'#phPresent');if(!box)continue;
-    box.innerHTML=curPhotos.filter(p=>p.kind===k&&!p.removed).map(p=>`<div class="phitem"><div class="ph"><img src="${p.src}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><textarea class="phnote" lang="ml" rows="2" maxlength="${PH_NOTE_MAX}" placeholder="ഫോട്ടോയെക്കുറിച്ച് എഴുതുക (വേണമെങ്കിൽ)" data-id="${p.id}">${esc(p.note||'')}</textarea></div>`).join('')}
+    box.innerHTML=curPhotos.filter(p=>p.kind===k&&!p.removed).map(p=>`<div class="phitem"><div class="ph"><img src="${p.thumb||p.src||p.inline}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><textarea class="phnote" lang="ml" rows="2" maxlength="${PH_NOTE_MAX}" placeholder="ഫോട്ടോയെക്കുറിച്ച് എഴുതുക (വേണമെങ്കിൽ)" data-id="${p.id}">${esc(p.note||'')}</textarea></div>`).join('')}
   const gStart=$('#phTeamGroupStart')||$('#phTeamGroup');if(gStart)gStart.innerHTML=curPhotos.filter(p=>isTeamGroupKind(p.kind)&&!isGroupEnd(p.kind)&&!p.removed).map(teamGroupItemHTML).join('');
   const gEnd=$('#phTeamGroupEnd');if(gEnd)gEnd.innerHTML=curPhotos.filter(p=>isGroupEnd(p.kind)&&!p.removed).map(teamGroupItemHTML).join('');
-  const sBox=$('#phTeamSingle');if(sBox)sBox.innerHTML=curPhotos.filter(p=>p.kind==='team_single'&&!p.removed).map(p=>`<div class="phitem"><div class="ph"><img src="${p.src}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><input type="text" class="phname" lang="ml" maxlength="${TEAM_NAME_MAX}" placeholder="പേര് (Name)" data-id="${p.id}" value="${esc(p.name||'')}">`).join('');
+  const sBox=$('#phTeamSingle');if(sBox)sBox.innerHTML=curPhotos.filter(p=>p.kind==='team_single'&&!p.removed).map(p=>`<div class="phitem"><div class="ph"><img src="${p.thumb||p.src||p.inline}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><input type="text" class="phname" lang="ml" maxlength="${TEAM_NAME_MAX}" placeholder="പേര് (Name)" data-id="${p.id}" value="${esc(p.name||'')}">`).join('');
   bindFormPhotoUi()}
 if($('#fTeamMode'))$('#fTeamMode').addEventListener('click',e=>{const b=e.target.closest('[data-tm]');if(!b)return;e.preventDefault();setTeamMode(b.dataset.tm)});
 
@@ -656,11 +663,11 @@ function draftGet(){return idbReq((s,res,rej)=>{const q=s.get(DRAFT_KEY);q.onsuc
 function draftClear(){return idbReq((s,res,rej)=>{const q=s.delete(DRAFT_KEY);q.onsuccess=()=>res();q.onerror=()=>rej(q.error)}).catch(()=>{})}
 let draftTimer=0;
 function formSnapshot(){return{at:Date.now(),date:$('#fDate')&&$('#fDate').value,time:$('#fTime')&&$('#fTime').value,place:$('#fPlace')&&$('#fPlace').value,notes:$('#fNotes')&&$('#fNotes').value,circle:$('#fCircle')&&$('#fCircle').value,teamMode,
-  photos:curPhotos.filter(p=>!p.removed).map(p=>({id:p.id,kind:p.kind,src:p.src||p.inline,inline:p.inline,thumb:p.thumb,note:p.note||'',name:p.name||'',ts:p.ts,isNew:p.isNew!==false}))}}
+  photos:curPhotos.filter(p=>!p.removed).map(p=>({id:p.id,kind:p.kind,inline:p.inline||p.src,thumb:p.thumb||'',note:p.note||'',name:p.name||'',ts:p.ts,isNew:p.isNew!==false}))}}
 function persistDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{const live=curPhotos.filter(p=>!p.removed);if(!live.length)return;draftPut(formSnapshot())},400)}
 async function restoreDraft(){const d=await draftGet();if(!d||!Array.isArray(d.photos)||!d.photos.length)return false;if(Date.now()-(d.at||0)>3*864e5){await draftClear();return false}if(curPhotos.some(p=>!p.removed))return false;
   if(d.date)$('#fDate').value=d.date;if(d.time)$('#fTime').value=d.time;if(d.place&&$('#fPlace'))$('#fPlace').value=d.place;if(d.notes)$('#fNotes').value=d.notes;if(d.circle&&$('#fCircle'))$('#fCircle').value=d.circle;
-  curPhotos=d.photos.map(p=>({...p,src:p.src||p.inline,isNew:p.isNew!==false,removed:false}));setTeamMode(d.teamMode||inferTeamMode(curPhotos));renderFormPhotos();toast('💾 സേവ് ആകാത്ത ഫോട്ടോകൾ തിരിച്ചുവെച്ചു (Restored unsaved photos)',5000);return true}
+  curPhotos=d.photos.map(p=>{const inline=p.inline||p.src;return {...p,inline,thumb:p.thumb||'',src:p.thumb||inline,isNew:p.isNew!==false,removed:false,blob:undefined}});setTeamMode(d.teamMode||inferTeamMode(curPhotos));renderFormPhotos();toast('💾 സേവ് ആകാത്ത ഫോട്ടോകൾ തിരിച്ചുവെച്ചു (Restored unsaved photos)',5000);return true}
 function photoWriteData(p){const n=phNoteOf(p),nm=teamNameOf(p);if(!p.url&&!p.inline)throw Object.assign(new Error('photo has no data'),{code:'failed-precondition'});
   return {kind:p.kind,ts:p.ts||Date.now(),by:me.uid,...(p.url?{url:p.url,path:p.path}:{data:p.inline}),...(n?{note:n}:{}),...(nm?{name:nm}:{})}}
 function resetForm(){editing=null;curPhotos=[];gps=null;$('#fDate').value=today();$('#fTime').value=nowTime();if($('#fCircle'))$('#fCircle').value=JD_CIRCLE_DEFAULT;{const ap=activePlaces();$('#fPlace').value=ap.length===1?ap[0].id:''}
@@ -671,7 +678,8 @@ $('#cancelEdit').onclick=()=>{resetForm();show('v-dash')};
 async function editEntry(e){resetForm();editing=e;if(e.placeId&&!isActivePlace(places.find(p=>p.id===e.placeId)))renderPlaces();$('#fDate').value=e.date;resetFormReview();$('#fTime').value=e.time||'';if($('#fCircle'))$('#fCircle').value=circleName(e.circle);$('#fPlace').value=e.placeId||'';
   renderDailyChips();$$('#fWork input').forEach(i=>{i.checked=(e.works||[]).includes(i.value);i.closest('.chip').classList.toggle('on',i.checked)});$('#fWorkOther').value=e.workOther||'';$('#fWorkOther').style.display=(e.works||[]).includes('other')?'block':'none';
   $('#fWorkers').value=e.workers??'';$('#fWaste').value=e.waste??'';if(e.wasteUnit)$('#fWasteUnit').value=e.wasteUnit;$('#fNotes').value=e.notes||'';gps=e.gps||null;renderGPS();
-  const ps=await getDocs(collection(db,'entries',e.id,'photos'));curPhotos=ps.docs.map(d=>{const x=d.data();return {id:d.id,...x,isNew:false,src:x.url||x.data,note:x.note||'',note0:phNoteOf(x),name:x.name||'',name0:teamNameOf(x),ts:+x.ts||x.ts,ts0:+x.ts||0}});setTeamMode(inferTeamMode(curPhotos,e));renderFormPhotos();
+  const ps=await getDocs(collection(db,'entries',e.id,'photos'));curPhotos=ps.docs.map(d=>{const x=d.data();return {id:d.id,...x,isNew:false,inline:x.data,src:x.url||x.data,note:x.note||'',note0:phNoteOf(x),name:x.name||'',name0:teamNameOf(x),ts:+x.ts||x.ts,ts0:+x.ts||0}});setTeamMode(inferTeamMode(curPhotos,e));renderFormPhotos();
+  void (async()=>{for(const p of curPhotos){if(p.thumb||!(p.src||p.inline))continue;try{const im=await loadImage(p.src||p.inline);const c=scaleCanvas(im,240);p.thumb=c.toDataURL('image/jpeg',0.6);c.width=c.height=0;p.src=p.thumb}catch(e){}}renderFormPhotos()})();
   renderCrewChips();$$('#fCrew input').forEach(i=>{i.checked=(e.crew||[]).includes(i.value);i.closest('.mwc').classList.toggle('on',i.checked)});$('#fCrewOther').value=e.crewOther||'';{const n=crewCount();$('#fWorkers').dataset.manual=(e.workers??null)!==(n||null)&&e.workers!=null?'1':'';$('#fWorkers').value=e.workers??'';$('#fCrewN').textContent=n?`✓ ${n} പേര് (names)`:''}
   {const ks=kindsOf(e);$('#fDaily').checked=ks.includes('daily');$('#fMass').checked=ks.includes('mass');$('#fSpecial').checked=ks.includes('special')}$('#fMassPlace').value=massPlaceOf(e);$('#fMassWard').value=massWardOf(e);$('#fMassArea').value=massAreaOf(e);renderMassChips();$$('#fMassWork input').forEach(i=>{i.checked=(e.massWorks||[]).includes(i.value);i.closest('.mwc').classList.toggle('on',i.checked)});$('#fMassOther').value=e.massOther||'';syncMassForm();
   if(e.mass&&!e.placeId){$('#fPlace').value='__oneoff';syncMassForm()}
@@ -714,9 +722,10 @@ let saveBusy=false;$('#saveBtn').onclick=async()=>{if(saveBusy)return;const mass
     const metaOps=toDel.length+toPatch.length;
     if(metaOps){const b=writeBatch(db);toDel.forEach(p=>b.delete(doc(db,'entries',ref.id,'photos',p.id)));toPatch.forEach(x=>b.update(doc(db,'entries',ref.id,'photos',x.p.id),x.patch));await b.commit()}
     for(let i=0;i<toAdd.length;i+=PHOTO_CHUNK){const chunk=toAdd.slice(i,i+PHOTO_CHUNK);
-      toast(`⏳ ഫോട്ടോ സേവ് ചെയ്യുന്നു… ${Math.min(i+PHOTO_CHUNK,toAdd.length)}/${toAdd.length} (Saving photos)`,4000);
+      if(window.__testFailPhotoAfter!=null&&i>=window.__testFailPhotoAfter){window.__testFailPhotoAfter=null;throw Object.assign(new Error('test mid-save stop'),{code:'unavailable'})}
+      toast(`⏳ ഫോട്ടോ ${Math.min(i+PHOTO_CHUNK,toAdd.length)} / ${toAdd.length} അപ്‌ലോഡ് ചെയ്യുന്നു (Uploading photos)`,4000);
       const b=writeBatch(db);for(const p of chunk)b.set(doc(db,'entries',ref.id,'photos',p.id),photoWriteData(p));await b.commit();
-      for(const p of chunk)p.isNew=false}
+      for(const p of chunk)p.isNew=false;persistDraft()}
     const rvV=(fRv.touched&&fRv.loaded&&can.sup()&&$('#fRvBody .rvRows'))?collectRv($('#fRvBody')):null,rvD=data.date;
     if(rvV&&!rvV.empty){if(rvD!==fRv.d)toast('⚠️ തീയതി മാറി – വിലയിരുത്തൽ സേവ് ചെയ്തില്ല (date changed – evaluation not saved)');else saveRv(rvD,rvV).then(()=>{toast('✅ വിലയിരുത്തലും സേവ് ചെയ്തു (Evaluation saved too)');resetPdfBtn()}).catch(e=>toast('⚠️ വിലയിരുത്തൽ: '+(e.code||e.message),5000))}
     includeDateInRange(entryDate);
@@ -768,10 +777,17 @@ const canDelEntry=e=>!!e&&((e.workerUid===me.uid&&can.work())||can.sup());
 /* permanent delete of one entry with its photos and remarks (confirmation first) */
 async function deleteEntry(id){const e=entries.find(x=>x.id===id);if(!e||!canDelEntry(e))return false;
   let ps,rs;try{[ps,rs]=await Promise.all([getDocs(collection(db,'entries',id,'photos')),getDocs(collection(db,'entries',id,'remarks'))])}catch(err){toast('⚠️ '+(err.code||err.message));return false}
-  if(!await ask(`🗑️ ഈ ജോലി സ്ഥിരമായി നീക്കം ചെയ്യണോ? (Permanently delete this entry?)\n📍 ${e.placeName||''} – ${fmtDate(e.date)}${e.time?' · '+e.time:''}\n👷 ${e.workerName||''}\n📷 ഫോട്ടോ (Photos): ${ps.size} · 👮 അഭിപ്രായം (Remarks): ${rs.size}\nഇത് തിരിച്ചെടുക്കാൻ കഴിയില്ല. (This cannot be undone.)`,{danger:true,yes:'നീക്കുക (Delete)'}))return false;
-  try{const b=writeBatch(db);ps.docs.forEach(d=>b.delete(d.ref));rs.docs.forEach(d=>b.delete(d.ref));b.delete(doc(db,'entries',id));
+  if(!await ask(`🗑️ ഈ ജോലി സ്ഥിരമായി നീക്കം ചെയ്യണോ? (Permanently delete this entry?)\n📍 ${e.placeName||''} – ${fmtDate(e.date)}${e.time?' · '+e.time:''}\n👷 ${e.workerName||''}\n📷 ഫോട്ടോ (Photos): ${ps.size} · 👮 അഭിപ്രായം (Remarks): ${rs.size}\nഫോട്ടോകളും ഒരുമിച്ച് നീക്കും. ഇത് തിരിച്ചെടുക്കാൻ കഴിയില്ല. (Photos are deleted too. This cannot be undone.)`,{danger:true,yes:'നീക്കുക (Delete)'}))return false;
+  try{
     if(storage)ps.docs.map(d=>d.data()).filter(p=>p.path).forEach(p=>S.deleteObject(S.ref(storage,p.path)).catch(()=>{}));
-    b.commit().catch(err=>toast('⚠️ '+err.code,5000));if(detailId===id){detailUnsubs.forEach(u=>u());detailUnsubs=[]}toast('🗑️ നീക്കം ചെയ്തു (Deleted)');return true}catch(err){toast('⚠️ '+err.message);return false}}
+    /* Firestore does not cascade subcollections. Delete photo + remark docs first (rules use get(entry)), in batches of DEL_CHUNK, then the entry. */
+    const refs=[...ps.docs.map(d=>d.ref),...rs.docs.map(d=>d.ref)];
+    for(let i=0;i<refs.length;i+=DEL_CHUNK){toast(`⏳ ഫോട്ടോകൾ നീക്കുന്നു… ${Math.min(i+DEL_CHUNK,refs.length)}/${refs.length} (Deleting photos)`,4000);
+      const b=writeBatch(db);refs.slice(i,i+DEL_CHUNK).forEach(r=>b.delete(r));await b.commit()}
+    await deleteDoc(doc(db,'entries',id));
+    if(detailId===id){detailUnsubs.forEach(u=>u());detailUnsubs=[]}
+    toast('🗑️ നീക്കം ചെയ്തു – ഫോട്ടോകളും മാറ്റി (Deleted, including photos)',5000);return true
+  }catch(err){toast('⚠️ '+(err.code||err.message),8000);return false}}
 $('#detDel').onclick=async()=>{const b=$('#detDel');b.disabled=true;try{if(await deleteEntry(detailId))show('v-dash')}finally{b.disabled=false}};
 
 /* ---------- signature pad ---------- */
@@ -1261,15 +1277,26 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
     if(canShare)pages.push([...rp[0],...finalKids]);
     else{pages.push(...rp);if(finalKids.length)pages.push(finalKids)}}
   else if(finalKids.length)pages.push(finalKids);
+  const parkImgs=el=>{if(!el||!el.querySelectorAll)return;for(const img of el.querySelectorAll('img')){if(!img.dataset.pdfsrc){const s=img.getAttribute('src')||'';if(s&&s!=='about:blank')img.dataset.pdfsrc=s}img.removeAttribute('src');try{img.removeAttribute('src')}catch(e){}}};
+  const wakeImgs=async el=>{const imgs=[...el.querySelectorAll('img')];for(const img of imgs){const s=img.dataset.pdfsrc;if(s)img.src=s}
+    await Promise.race([Promise.all(imgs.map(i=>i.decode?i.decode().catch(()=>{}):0)),new Promise(r=>setTimeout(r,8000))])};
+  for(const kids of pages)kids.forEach(parkImgs);
+  sheet.remove();
   const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4',compress:true});
+  const releaseCv=cv=>{try{if(cv){cv.width=0;cv.height=0}}catch(e){}};
   for(let i=0;i<pages.length;i++){prog(true,`PDF തയ്യാറാക്കുന്നു… ${i+1}/${pages.length} പേജ് (Creating PDF)`,(i+.3)/pages.length);
     const pg=document.createElement('div');pg.className='pdfpage'+(meta?' fsheet':'');pages[i].forEach(n=>pg.appendChild(n));document.body.appendChild(pg);
+    await wakeImgs(pg);
     if(pg.firstElementChild){const firstM=parseFloat(getComputedStyle(pg.firstElementChild).marginTop)||0;pg.firstElementChild.style.marginTop='0'}
     const onlyEnd=!!pg.querySelector('.endwrap')&&!pg.querySelector('.rvwrap,.cov,.lh,.rp-e,.dr-e');
     if(onlyEnd){pg.style.minHeight=PAGE_H+'px';pg.style.display='flex';pg.style.flexDirection='column';const ew=pg.querySelector('.endwrap');if(ew){ew.style.flex='1';ew.style.display='flex';ew.style.flexDirection='column';ew.style.justifyContent='space-between';ew.style.minHeight='0'}}
-    // every page is rendered at 3x so Malayalam stays sharp; photos use a slightly higher JPEG quality
-    const hasPh=!!pg.querySelector('.dr-ph img,.rp-ph img,.dr-fb img,img.fbph,.ba-ph img,.ba-pack img'),S=3,Q=hasPh?0.92:0.88;
-    const cv=await window.html2canvas(pg,{scale:S,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:1024,onclone:fixCloneColors});
+    /* Raster one page at a time. Text pages stay at 3x for Malayalam; photo-heavy PDFs start at 2x (~200 DPI) and fall back to 1.5 if memory is tight. */
+    const hasPh=!!pg.querySelector('.dr-ph img,.rp-ph img,.dr-fb img,img.fbph,.ba-ph img,.ba-pack img,.teamblk img'),Q=hasPh?0.92:0.88;
+    const prefer=hasPh&&pages.length>4?2:3;
+    const tryScales=[...new Set([prefer,2,1.5])].filter(s=>s<=prefer);
+    let cv=null,S=prefer,lastErr=null;
+    for(const sc of tryScales){try{cv=await window.html2canvas(pg,{scale:sc,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:1024,onclone:fixCloneColors});S=sc;lastErr=null;break}catch(err){lastErr=err;console.warn('html2canvas scale',sc,err)}}
+    if(!cv)throw lastErr||new Error('PDF page render failed');
     const linkHits=(()=>{const hits=[];if(!meta)return hits;const pr=pg.getBoundingClientRect();
       const box=(el,url,kind)=>{if(!el||!url||!isAscii(url))return;const r=el.getBoundingClientRect();const x=r.left-pr.left,y=r.top-pr.top,w=r.width,h=r.height;if(w>=4&&h>=4)hits.push({url,x,y,w,h,kind:kind||'qr'})};
       pg.querySelectorAll('.qr-card.qr-off img.doc-qr').forEach(el=>box(el,meta.officerUrl,'qr'));
@@ -1301,7 +1328,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
     else{const sliceH=Math.floor(277/MM*S);let y=0,first=true;
       while(y<cv.height){const h=Math.min(sliceH,cv.height-y);if(h<8)break;const c=document.createElement('canvas');c.width=cv.width;c.height=h;c.getContext('2d').drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
         if(!first||i)pdf.addPage();const im=pageImg(c,hasPh,Q);pdf.addImage(im.data,im.fmt,10,10,190,h/S*MM,undefined,'FAST');putLinks(190,h/S*MM,y/S,h/S);y+=h;first=false}}
-    await new Promise(r=>setTimeout(r,0))}
+    releaseCv(cv);pg.querySelectorAll('img').forEach(parkImgs);pg.remove();await new Promise(r=>setTimeout(r,0))}
 
   sheet.remove();rvSheet?.remove();endSheet?.remove();
   const n=pdf.getNumberOfPages();
@@ -1608,4 +1635,4 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
     // safety net: if the server already has a newer version than this page, reload once (or offer the button while a form is open)
     latestVer().then(L=>{if(L&&L!==APP_VER){check();if(formBusy())showUpdateBar();else if(sessionStorage.getItem('updTried')!==L){sessionStorage.setItem('updTried',L);setTimeout(()=>forceUpdate(),1500)}}})
   }).catch(()=>{})}
-window.__app={APP_VER,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,INLINE_LIMIT,PHOTO_CHUNK,persistDraft,restoreDraft,draftClear,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
+window.__app={APP_VER,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
