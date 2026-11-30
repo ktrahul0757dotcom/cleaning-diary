@@ -911,3 +911,32 @@ body.pf #printSheet .ba-pack .ba-ph img{height:48mm;max-height:48mm;object-fit:c
 .fsheet .teamblk .ba-ph.team-ph .ba-lbl,.pdfpage .teamblk .ba-ph.team-ph .ba-lbl,
 .fsheet .teamblk .ba-ph.team-ph figcaption,.pdfpage .teamblk .ba-ph.team-ph figcaption,
 .fsheet .teamblk .ba-ph.team-ph .phn,.pdfpage .teamblk .ba-ph.team-ph .phn{width:100%;align-self:stretch;box-sizing:border-box;text-align:center}
+
+
+/* v53: bigger auto-growing photo caption field on the entry form + full wrapping captions in PDFs. */
+#v-new .phnote-w{display:flex;flex-direction:column;gap:4px;min-width:0;width:100%}
+#v-new textarea.phnote{
+  min-height:6.4em;max-height:240px;padding:10px 12px;
+  font-size:16px;line-height:1.4;resize:none;overflow-y:auto;
+  word-break:keep-all;overflow-wrap:anywhere}
+#v-new .phnote-cnt{font-size:11.5px;font-weight:700;color:var(--text-2,#4b5563);text-align:right;line-height:1.2}
+@media (max-width:400px){
+  #v-new textarea.phnote{min-height:6.8em;font-size:16px;padding:10px 12px}
+}
+
+/* full caption under each photo — no 2-line clamp, no ellipsis */
+.pdfpage .ba-pack .ba-ph figcaption,.fsheet .ba-pack .ba-ph figcaption,
+.pdfpage .ba-pack .ba-ph .phn,.fsheet .ba-pack .ba-ph .phn,
+.pdfpage .ba-ph figcaption,.fsheet .ba-ph figcaption,
+.pdfpage .teamblk .ba-ph.team-ph figcaption,.fsheet .teamblk .ba-ph.team-ph figcaption,
+.pdfpage .phn,.fsheet .phn,
+#reportOut .ba-ph figcaption,#reportOut .ba-ph .phn,#reportOut .phn,
+#detOut .rp-ph .phn,#detOut figcaption,
+.pdfpage .rp-ph .phn,.pdfpage .dr-ph figcaption,.fsheet .rp-ph .phn,.fsheet .dr-ph figcaption,
+body.pf #printSheet .ba-ph figcaption,body.pf #printSheet .phn,body.pf #printSheet figcaption{
+  max-height:none!important;overflow:visible!important;text-overflow:unset!important;
+  -webkit-line-clamp:unset!important;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all;
+  line-height:1.35!important}
+.pdfpage .ba-pack .ba-ph figcaption,.fsheet .ba-pack .ba-ph figcaption{
+  font-size:11px!important;font-weight:600;padding:3px 4px 2px!important;text-align:center;color:#111!important}
+.pdfpage .ba-ph,.fsheet .ba-ph,.pdfpage figure,.fsheet figure{break-inside:avoid;page-break-inside:avoid}

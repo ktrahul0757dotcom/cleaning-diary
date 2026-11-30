@@ -1,4 +1,4 @@
-const APP_VER='v52';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v53';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -123,9 +123,11 @@ const workPhotosOf=list=>(list||[]).filter(p=>p&&!p.removed&&!isTeamKind(p.kind)
 const teamSlot=p=>isTeamGroupKind(p.kind)?(isGroupEnd(p.kind)?1:0):2;
 const teamPhotosOf=list=>(list||[]).filter(p=>p&&!p.removed&&isTeamKind(p.kind)).sort((a,b)=>teamSlot(a)-teamSlot(b)||(a.ts||0)-(b.ts||0));
 const phCap=k=>{const t=PH_KIND[k]||['','',k];return `${t[0]} ${t[1]} (${t[2]})`};
-const PH_NOTE_MAX=200;
+const PH_NOTE_MAX=300;
 const TEAM_NAME_MAX=80;
-const phNoteOf=p=>String(p&&p.note||'').replace(/\s+/g,' ').trim().slice(0,PH_NOTE_MAX);
+const phNoteOf=p=>{let n=String(p&&p.note||'').replace(/\r\n/g,'\n').replace(/\u00a0/g,' ');
+  n=n.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').replace(/[ \t]{2,}/g,' ');
+  return n.trim().slice(0,PH_NOTE_MAX)};
 const teamNameOf=p=>String(p&&p.name||'').replace(/\s+/g,' ').trim().slice(0,TEAM_NAME_MAX);
 function tsToLocalInput(ts){const d=new Date(+ts||0);if(!+ts||isNaN(d))return '';const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`}
 function localInputToTs(v){if(!v)return 0;const t=new Date(v).getTime();return isNaN(t)?0:t}
@@ -134,7 +136,7 @@ function parseExifDateStr(s){const m=/^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}
 function exifTakenAt(u8){try{if(u8[0]!==0xFF||u8[1]!==0xD8)return 0;let i=2;while(i+8<u8.length){if(u8[i]!==0xFF)break;const m=u8[i+1],len=(u8[i+2]<<8)|u8[i+3];if(m===0xE1){const off=i+4;if(u8[off]===0x45&&u8[off+1]===0x78&&u8[off+2]===0x69&&u8[off+3]===0x66){const tiff=off+6,view=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);const le=u8[tiff]===0x49;const u16=o=>{const p=tiff+o;return p+2>u8.length?0:(le?view.getUint16(p,true):view.getUint16(p,false))};const u32=o=>{const p=tiff+o;return p+4>u8.length?0:(le?view.getUint32(p,true):view.getUint32(p,false))};const readIFD=off=>{if(off<0||tiff+off+2>u8.length)return {};const n=u16(off),found={};for(let j=0;j<n;j++){const e=off+2+j*12,tag=u16(e),type=u16(e+2),cnt=u32(e+4),val=u32(e+8);if(tag===0x8769)Object.assign(found,readIFD(val));if((tag===0x9003||tag===0x9004||tag===0x0132)&&type===2&&cnt>=19){const so=cnt<=4?e+8-tiff:val;const s=String.fromCharCode.apply(null,u8.subarray(tiff+so,tiff+so+Math.min(cnt-1,19)));found[tag]=s}}return found};const f=readIFD(u32(4));return parseExifDateStr(f[0x9003]||f[0x9004]||f[0x0132])}}if(m===0xDA||m===0xD9)break;i+=2+len} }catch(e){}return 0}
 async function fileTakenAt(file){try{const buf=await file.slice(0,256*1024).arrayBuffer();const t=exifTakenAt(new Uint8Array(buf));if(t)return t}catch(e){}const lm=file&&file.lastModified;if(lm&&lm>8e11&&lm<Date.now()+864e5)return lm;return Date.now()}
 let teamMode='group';
-const phNoteHTML=p=>{const n=phNoteOf(p);return n?`<div class="phn">${esc(n)}</div>`:''};
+const phNoteHTML=p=>{const n=phNoteOf(p);return n?`<div class="phn">${esc(n).replace(/\n/g,'<br>')}</div>`:''};
 const phRank=k=>{const i=PH_ORDER.indexOf(k);return i<0?99:i};
 const phSort=(x,z)=>phRank(x.kind)-phRank(z.kind)||(x.ts||0)-(z.ts||0);
 const hasPres=e=>!!(e&&e.hasPresent);
@@ -630,14 +632,17 @@ function setTeamMode(mode){teamMode=mode==='single'?'single':'group';
   const g=$('#fTeamGroup'),s=$('#fTeamSingle');if(g)g.hidden=teamMode!=='group';if(s)s.hidden=teamMode!=='single'}
 function inferTeamMode(photos,e){if(e&&(e.teamMode==='single'||e.teamMode==='group'))return e.teamMode;
   return (photos||[]).some(p=>!p.removed&&p.kind==='team_single')?'single':'group'}
+function phNoteFieldHTML(p,ph){const n=String(p&&p.note||''),len=Math.min(n.length,PH_NOTE_MAX);
+  return `<div class="phnote-w"><textarea class="phnote" lang="ml" rows="4" maxlength="${PH_NOTE_MAX}" placeholder="${ph}" data-id="${p.id}" aria-describedby="phn-${p.id}">${esc(n)}</textarea><div class="phnote-cnt" id="phn-${p.id}" aria-live="polite"><span class="phnote-n">${len}</span> / ${PH_NOTE_MAX}</div></div>`}
+function fitPhNote(t){if(!t)return;t.style.height='auto';const min=Math.max(96,t.scrollHeight);const max=Math.max(min,Math.round(Math.min(240,window.innerHeight*0.42)));t.style.height=Math.min(max,min)+'px'}
 function bindFormPhotoUi(){
   $$('#v-new .ph button').forEach(b=>b.onclick=()=>{const p=curPhotos.find(x=>x.id===b.dataset.id);if(p)p.removed=true;renderFormPhotos();persistDraft()});
-  $$('#v-new textarea.phnote').forEach(t=>t.addEventListener('input',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(p)p.note=t.value.slice(0,PH_NOTE_MAX);persistDraft()}));
+  $$('#v-new textarea.phnote').forEach(t=>{const upd=()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);let v=t.value;if(v.length>PH_NOTE_MAX){v=v.slice(0,PH_NOTE_MAX);t.value=v}if(p)p.note=v;const c=t.parentElement&&t.parentElement.querySelector('.phnote-n');if(c)c.textContent=String(v.length);fitPhNote(t);persistDraft()};t.addEventListener('input',upd);fitPhNote(t)});
   $$('#v-new input.phname').forEach(t=>t.addEventListener('input',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(p)p.name=t.value.slice(0,TEAM_NAME_MAX);persistDraft()}));
   $$('#v-new input.phts').forEach(t=>t.addEventListener('change',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(!p)return;const v=localInputToTs(t.value);if(v)p.ts=v;persistDraft()}))}
-function teamGroupItemHTML(p){return `<div class="phitem"><div class="ph"><img src="${p.thumb||p.src||p.inline}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><label class="phts-w"><span>സമയം <span class="en">(Time – photo or capture, editable)</span></span><input type="datetime-local" class="phts" data-id="${p.id}" value="${esc(tsToLocalInput(p.ts))}"></label><textarea class="phnote" lang="ml" rows="2" maxlength="${PH_NOTE_MAX}" placeholder="പേരുകൾ / കുറിപ്പ് (Names / caption – optional)" data-id="${p.id}">${esc(p.note||'')}</textarea></div>`}
+function teamGroupItemHTML(p){return `<div class="phitem"><div class="ph"><img src="${p.thumb||p.src||p.inline}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><label class="phts-w"><span>സമയം <span class="en">(Time – photo or capture, editable)</span></span><input type="datetime-local" class="phts" data-id="${p.id}" value="${esc(tsToLocalInput(p.ts))}"></label>${phNoteFieldHTML(p,'പേരുകൾ / കുറിപ്പ് (Names / caption – optional)')}</div>`}
 function renderFormPhotos(){for(const k of PH_ORDER){const box=$(k==='before'?'#phBefore':k==='after'?'#phAfter':'#phPresent');if(!box)continue;
-    box.innerHTML=curPhotos.filter(p=>p.kind===k&&!p.removed).map(p=>`<div class="phitem"><div class="ph"><img src="${p.thumb||p.src||p.inline}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><textarea class="phnote" lang="ml" rows="2" maxlength="${PH_NOTE_MAX}" placeholder="ഫോട്ടോയെക്കുറിച്ച് എഴുതുക (വേണമെങ്കിൽ)" data-id="${p.id}">${esc(p.note||'')}</textarea></div>`).join('')}
+    box.innerHTML=curPhotos.filter(p=>p.kind===k&&!p.removed).map(p=>`<div class="phitem"><div class="ph"><img src="${p.thumb||p.src||p.inline}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div>${phNoteFieldHTML(p,'ഫോട്ടോയെക്കുറിച്ച് എഴുതുക (വേണമെങ്കിൽ)')}</div>`).join('')}
   const gStart=$('#phTeamGroupStart')||$('#phTeamGroup');if(gStart)gStart.innerHTML=curPhotos.filter(p=>isTeamGroupKind(p.kind)&&!isGroupEnd(p.kind)&&!p.removed).map(teamGroupItemHTML).join('');
   const gEnd=$('#phTeamGroupEnd');if(gEnd)gEnd.innerHTML=curPhotos.filter(p=>isGroupEnd(p.kind)&&!p.removed).map(teamGroupItemHTML).join('');
   const sBox=$('#phTeamSingle');if(sBox)sBox.innerHTML=curPhotos.filter(p=>p.kind==='team_single'&&!p.removed).map(p=>`<div class="phitem"><div class="ph"><img src="${p.thumb||p.src||p.inline}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><input type="text" class="phname" lang="ml" maxlength="${TEAM_NAME_MAX}" placeholder="പേര് (Name)" data-id="${p.id}" value="${esc(p.name||'')}">`).join('');
@@ -1123,10 +1128,10 @@ function baFrame(p,e,ml,en){if(!p)return `<figure class="ba-ph empty"><div class
   return `<figure class="ba-ph"><div class="ba-lbl">${esc(ml)} <i>${esc(en)}</i></div><img src="${p.url||p.data||p.src||''}" alt="${esc(ml)}"><figcaption>${esc(when)}${phNoteHTML(p)}</figcaption></figure>`}
 function teamBlockHTML(e,photos){const tp=teamPhotosOf(photos);if(!tp.length)return '';
   const group=tp.filter(p=>isTeamGroupKind(p.kind)),singles=tp.filter(p=>p.kind==='team_single');
-  const frame=(p,group)=>{const src=p.url||p.data||p.src||'';const when=photoTakenLine(p);const cap=group?(phNoteOf(p)||''):(teamNameOf(p)||phNoteOf(p)||'');
-    const bits=[when,cap].filter(Boolean).join(' · ');
+  const frame=(p,group)=>{const src=p.url||p.data||p.src||'';const when=photoTakenLine(p);const name=!group?teamNameOf(p):'';const note=phNoteOf(p);
     const lbl=group?(isGroupEnd(p.kind)?`ഡ്യൂട്ടി കഴിഞ്ഞ് ഇറങ്ങുമ്പോൾ <i>At duty end</i>`:`ഡ്യൂട്ടിക്ക് കയറുമ്പോൾ <i>At duty start</i>`):`ജീവനക്കാരൻ <i>Staff</i>`;
-    return `<figure class="ba-ph team-ph${group?' group':''}"><div class="ba-lbl">${lbl}</div><img src="${src}" alt="${esc(group?'Group photo':'Staff')}" data-cap="ടീം / Team">${bits?`<figcaption>${esc(bits)}</figcaption>`:''}</figure>`};
+    const fig=[when?`<div class="phts">${esc(when)}</div>`:'',name?`<div class="phn phnm">${esc(name)}</div>`:'',note?phNoteHTML(p):''].filter(Boolean).join('');
+    return `<figure class="ba-ph team-ph${group?' group':''}"><div class="ba-lbl">${lbl}</div><img src="${src}" alt="${esc(group?'Group photo':'Staff')}" data-cap="ടീം / Team">${fig?`<figcaption>${fig}</figcaption>`:''}</figure>`};
   let h=`<div class="teamblk"><div class="rp-sub">ടീം / Team</div>`;
   if(group.length)h+=`<div class="team-row ba-row${group.length>1?' pair':''}">`+group.map(p=>frame(p,true)).join('')+`</div>`;
   if(singles.length)h+=`<div class="team-grid">`+singles.map(p=>frame(p,false)).join('')+`</div>`;
@@ -1238,7 +1243,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
       if(headRows.length){const hdEl=document.createElement('thead');headRows.forEach(r=>hdEl.appendChild(r.cloneNode(true)));w.appendChild(hdEl)}
       const tb=document.createElement('tbody');ch.forEach(r=>tb.appendChild(r));w.appendChild(tb);return w})};
   const split=el=>{if(el.tagName==='TABLE')return splitTable(el);
-    if(el.classList&&(el.classList.contains('endwrap')||el.classList.contains('sigblk')||el.classList.contains('qrwrap')||el.classList.contains('mwbox')||el.classList.contains('teamblk')||el.classList.contains('ba-pack')||el.classList.contains('ewt-block')||el.classList.contains('rm-block')||el.classList.contains('ba-row')))return [el];
+    if(el.classList&&(el.classList.contains('endwrap')||el.classList.contains('sigblk')||el.classList.contains('qrwrap')||el.classList.contains('mwbox')||el.classList.contains('teamblk')||el.classList.contains('ewt-block')||el.classList.contains('rm-block')||el.classList.contains('ba-row')||el.classList.contains('ba-ph')))return [el];
     if(el.offsetHeight<=LIM||!el.children.length||/^(IMG|FIGURE|UL)$/.test(el.tagName))return [el];
     const kids=[...el.children].map(k=>({k,h:outerH(k)}));if(getComputedStyle(el).display==='grid'){const gap=parseFloat(getComputedStyle(el).rowGap)||0;let row=null;for(const x of kids){if(row&&Math.abs(x.k.offsetTop-row.k.offsetTop)<2){row.h=Math.max(row.h,x.h+gap);x.h=0}else{x.h+=gap;row=x}}}const shellPad=el.offsetHeight-kids.reduce((n,x)=>n+x.h,0);
     const chunks=[];let cur=[],acc=Math.max(0,shellPad);
@@ -1704,4 +1709,4 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
     // safety net: if the server already has a newer version than this page, reload once (or offer the button while a form is open)
     latestVer().then(L=>{if(L&&L!==APP_VER){check();if(formBusy())showUpdateBar();else if(sessionStorage.getItem('updTried')!==L){sessionStorage.setItem('updTried',L);setTimeout(()=>forceUpdate(),1500)}}})
   }).catch(()=>{})}
-window.__app={APP_VER,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
+window.__app={APP_VER,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
