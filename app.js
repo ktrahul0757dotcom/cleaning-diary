@@ -1,4 +1,4 @@
-const APP_VER='v48';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v49';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -9,7 +9,13 @@ const addDays=(s,n)=>{const d=new Date((s||today())+'T12:00:00');d.setDate(d.get
 const dateHorizon=()=>addDays(today(),DATE_AHEAD_MAX);
 function applyDateLimits(){const max=dateHorizon();['#fDate','#dTo','#rDate'].forEach(s=>{const el=$(s);if(el)el.max=max})}
 function includeDateInRange(d){if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(d))return;let ch=false;if(!$('#dFrom').value||d<$('#dFrom').value){$('#dFrom').value=d;ch=true}if(!$('#dTo').value||d>$('#dTo').value){$('#dTo').value=d;ch=true}if(ch)subscribeEntries()}
-function saveErrorMsg(e){const c=(e&&e.code)||'';if(c==='permission-denied')return '⚠️ സേവ് ചെയ്യാൻ അനുമതിയില്ല. വീണ്ടും ലോഗിൻ ചെയ്ത് ശ്രമിക്കുക. (Permission denied – try signing in again)';if(c==='unavailable'||c==='deadline-exceeded'||c==='timeout')return '⚠️ സേവ് ഉറപ്പായില്ല. നെറ്റ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക. (Save not confirmed – check the network and try again)';return '⚠️ സേവ് ആയില്ല'+(c||e&&e.message?': '+(c||e.message):'')+' (Save failed)'}
+function saveErrorMsg(e){const c=String((e&&(e.code||e.name))||'').replace(/^[^/]*\//,'');const raw=String((e&&e.message)||'');const tag=c||raw.slice(0,80)||'unknown';
+  if(c==='permission-denied')return '⚠️ സേവ് ചെയ്യാൻ അനുമതിയില്ല. വീണ്ടും ലോഗിൻ ചെയ്ത് ശ്രമിക്കുക. (Permission denied – '+tag+')';
+  if(c==='unavailable')return '⚠️ സെർവറിലേക്ക് ബന്ധിപ്പിക്കാൻ കഴിഞ്ഞില്ല. നെറ്റ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക. ഫോട്ടോകൾ ഫോമിൽ തന്നെ ഉണ്ട്. (Cannot reach the server – '+tag+')';
+  if(c==='deadline-exceeded'||c==='timeout')return '⚠️ സേവ് സമയം കഴിഞ്ഞു. ഫോട്ടോകൾ ഫോമിൽ തന്നെ ഉണ്ട്; വീണ്ടും ശ്രമിക്കുക. (Save timed out – photos kept – '+tag+')';
+  if(c==='resource-exhausted'||c==='out-of-range'||/payload.?too|too (large|big)|maximum size|1\s*MiB|1048576/i.test(c+' '+raw))return '⚠️ ഫോട്ടോകൾ വലുതായി – സേവ് ആയില്ല. എണ്ണം കുറച്ച് വീണ്ടും ശ്രമിക്കുക. ഫോട്ടോകൾ ഫോമിൽ തന്നെ ഉണ്ട്. (Photos too large to save – '+tag+')';
+  if(c==='invalid-argument')return '⚠️ സേവ് ആയില്ല – ഡാറ്റ അസാധുവാണ് അല്ലെങ്കിൽ വലുതാണ്. ഫോട്ടോകൾ ഫോമിൽ തന്നെ ഉണ്ട്. (Invalid or too large – '+tag+')';
+  return '⚠️ സേവ് ആയില്ല ('+tag+'). ഫോട്ടോകൾ ഫോമിൽ തന്നെ ഉണ്ട്; വീണ്ടും ശ്രമിക്കുക. (Save failed – photos kept)'}
 const MONTHS=['ജനുവരി','ഫെബ്രുവരി','മാർച്ച്','ഏപ്രിൽ','മേയ്','ജൂൺ','ജൂലൈ','ഓഗസ്റ്റ്','സെപ്റ്റംബർ','ഒക്ടോബർ','നവംബർ','ഡിസംബർ'];
 const fmtDate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return `${+d} ${MONTHS[+m-1]} ${y}`};
 const fmtMonth=s=>{if(!s)return'';const[y,m]=s.split('-');return `${MONTHS[+m-1]} ${y}`};
@@ -108,7 +114,7 @@ const role=()=>meDoc?.role||'none';
 /* photo kinds: before, after, present status, and optional today's team (group or individual). Old entries have only before/after. */
 const PH_KIND={before:['📷','മുമ്പ്','Before'],after:['✨','ശേഷം','After'],present:['📍','ഇപ്പോഴത്തെ അവസ്ഥ','Present Status'],team_group:['👥','ഡ്യൂട്ടിക്ക് കയറുമ്പോൾ','At duty start'],team_group_end:['👥','ഡ്യൂട്ടി കഴിഞ്ഞ് ഇറങ്ങുമ്പോൾ','At duty end'],team_single:['👤','ജീവനക്കാരൻ','Staff']};
 const PH_ORDER=['before','after','present'];
-const TEAM_SINGLE_MAX=8;
+const TEAM_SINGLE_MAX=8;const WORK_PHOTO_MAX=16;const PHOTO_CHUNK=3;
 const isTeamGroupKind=k=>k==='team_group'||k==='team_group_end'||k==='team_group_start';
 const isTeamKind=k=>k==='team_single'||isTeamGroupKind(k);
 const isGroupEnd=k=>k==='team_group_end';
@@ -228,7 +234,7 @@ function startApp(){if(officerReturn())return;unsubs.splice(1).forEach(u=>u());e
   $('#tabs').style.display='flex';$('#tabNew').style.display=can.work()?'flex':'none';
   $('#placesCard').style.display=can.sup()?'block':'none';$('#dwCard').style.display=can.sup()?'block':'none';$('#mwCard').style.display=can.sup()?'block':'none';$('#crCard').style.display=can.sup()?'block':'none';$('#ofCard').style.display=can.sup()?'block':'none';$('#tabFb').style.display=can.staff()?'flex':'none';$('#qrCard').style.display=can.staff()?'block':'none';$('#usersCard').style.display=can.admin()?'block':'none';$('#jdCard').style.display=can.sup()?'block':'none';
   $('#sName').value=meDoc.name||'';$('#sPhone').value=meDoc.phone||'';if(document.activeElement!==$('#sDesig'))$('#sDesig').value=meDoc.desig||'';$('#meInfo').textContent=`${me.email} · ${ROLES[r]}`;
-  $('#phMode').textContent=OPT.storageEnabled?'☁️ ഫോട്ടോകൾ Firebase Storage-ൽ സൂക്ഷിക്കുന്നു (Photos stored in Cloud Storage)':'💾 ഫോട്ടോകൾ ചുരുക്കി (~200KB) ഡാറ്റാബേസിൽ സൂക്ഷിക്കുന്നു (Free-plan mode: compressed photos in Firestore)';
+  $('#phMode').textContent=OPT.storageEnabled?'☁️ ഫോട്ടോകൾ Firebase Storage-ൽ സൂക്ഷിക്കുന്നു (Photos stored in Cloud Storage)':`💾 ഫോട്ടോകൾ ചുരുക്കി ഡാറ്റാബേസിൽ സൂക്ഷിക്കുന്നു. മുമ്പ്/ശേഷം/ഇപ്പോൾ ആകെ ${WORK_PHOTO_MAX} വരെ + ഡ്യൂട്ടി ഫോട്ടോകൾ. (Free-plan: compressed photos in Firestore, up to ${WORK_PHOTO_MAX} work photos plus duty photos.)`;
   $('#aboutTxt').innerHTML=`ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം (Bhadram Ee Bhoomi – Daily Cleaning) · പതിപ്പ് (version) team-3 · Firebase: ${esc(cfg.projectId)}${EMU?' (emulator)':''} · Photos: ${OPT.storageEnabled?'Storage':'Firestore (free plan)'}`;
   unsubs.push(onSnapshot(doc(db,'meta','officers'),s=>{const n=s.data()?.list;offNames=Array.isArray(n)?n.filter(x=>x&&x.id&&x.name):[];renderOffManager()},e=>console.warn('officers',e.code)));
   unsubs.push(onSnapshot(doc(db,'meta','crew'),s=>{const n=s.data()?.names;crewNames=Array.isArray(n)?n.filter(x=>x&&x.id&&x.name):[];renderCrewChips();renderCrewManager()},e=>console.warn('crew',e.code)));
@@ -244,7 +250,7 @@ function startApp(){if(officerReturn())return;unsubs.splice(1).forEach(u=>u());e
     notifReady=true;notifs=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));renderNotifs()},e=>console.error(e)));
   if(!$('#dFrom').value){const d=new Date();$('#dFrom').value=ymd(new Date(d.getFullYear(),d.getMonth(),1));$('#dTo').value=dateHorizon();$('#rMonth').value=today().slice(0,7);$('#rDate').value=today()}
   applyDateLimits();
-  applyDeepLinkDates();subscribeEntries();resetForm();feedback=[];squadFb=[];squadLinks=[];if(can.staff()){subscribeFeedback();subscribeSquad()}setTimeout(consumeDeepLink,1200);
+  applyDeepLinkDates();subscribeEntries();resetForm();feedback=[];squadFb=[];squadLinks=[];if(can.staff()){subscribeFeedback();subscribeSquad()}setTimeout(consumeDeepLink,1200);setTimeout(()=>restoreDraft(),900);
   try{if('Notification'in window&&Notification.permission==='default')setTimeout(()=>Notification.requestPermission().catch(()=>{}),4000)}catch(e){}
   show(can.work()&&!entries.length&&false?'v-new':'v-dash')}
 
@@ -579,32 +585,36 @@ const dims=img=>[img.naturalWidth||img.width,img.naturalHeight||img.height];
 function scaleCanvas(img,max){const [w,h]=dims(img);const s=Math.min(1,max/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
   const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);return c}
 async function toCanvasBlob(img,max,q){const c=scaleCanvas(img,max);return{c,blob:await new Promise(r=>c.toBlob(r,'image/jpeg',q))}}
-const INLINE_LIMIT=190000; // dataURL chars (~140 KB JPEG)
-const STEPS=[[1600,0.78],[1600,0.68],[1440,0.68],[1280,0.72],[1280,0.62],[1280,0.52],[1024,0.6],[1024,0.5],[900,0.5],[800,0.5],[640,0.45],[480,0.45]];
+const INLINE_LIMIT=120000; // dataURL chars (~90 KB JPEG) – keeps many photos inside Firestore write budgets
+const STEPS=[[1280,0.7],[1280,0.6],[1024,0.62],[1024,0.52],[900,0.5],[800,0.48],[720,0.45],[640,0.42],[560,0.4],[480,0.4],[400,0.38],[360,0.35]];
 async function compressPhoto(file){const img=await decodeImage(file);
   const full=await toCanvasBlob(img,1600,0.82);let inline=null,cache={};
   for(const [m,q] of STEPS){const c=cache[m]||(cache[m]=scaleCanvas(img,m));const d=c.toDataURL('image/jpeg',q);if(d.length<INLINE_LIMIT){inline=d;break}}
   const thumb=scaleCanvas(img,240).toDataURL('image/jpeg',0.65);if(img.close)img.close();
+  if(!inline)throw Object.assign(new Error('photo too large after compression'),{code:'invalid-argument'});
   return{blob:full.blob,inline,thumb}}
 window.__compressPhoto=compressPhoto;
+function workPhotoCount(){return curPhotos.filter(p=>!p.removed&&!isTeamKind(p.kind)).length}
 $$('input[type=file][data-kind]').forEach(inp=>inp.onchange=async()=>{const fs=[...inp.files];inp.value='';if(!fs.length)return;
-  const kind=inp.dataset.kind,taken=curPhotos.filter(p=>(kind==='team_group'?(!isGroupEnd(p.kind)&&isTeamGroupKind(p.kind)):p.kind===kind)&&!p.removed).length;
-  const max=isTeamGroupKind(kind)?1:kind==='team_single'?TEAM_SINGLE_MAX:99,room=Math.max(0,max-taken);
-  if(!room)return toast(isTeamGroupKind(kind)?'⚠️ ഈ സ്ലോട്ടിൽ ഒരു ഫോട്ടോ മാത്രം (Only one photo in this slot)':`⚠️ പരമാവധി ${TEAM_SINGLE_MAX} ഫോട്ടോ (Maximum ${TEAM_SINGLE_MAX} photos)`);
-  const use=fs.slice(0,room);if(fs.length>use.length)toast(`⚠️ പരമാവധി ${TEAM_SINGLE_MAX} ഫോട്ടോ (Maximum ${TEAM_SINGLE_MAX} photos)`);
+  const kind=inp.dataset.kind,live=curPhotos.filter(p=>!p.removed);
+  const takenSame=live.filter(p=>kind==='team_group'?(!isGroupEnd(p.kind)&&isTeamGroupKind(p.kind)):p.kind===kind).length;
+  const room=isTeamGroupKind(kind)?Math.max(0,1-takenSame):kind==='team_single'?Math.max(0,TEAM_SINGLE_MAX-takenSame):Math.max(0,WORK_PHOTO_MAX-workPhotoCount());
+  if(!room)return toast(isTeamGroupKind(kind)?'⚠️ ഈ സ്ലോട്ടിൽ ഒരു ഫോട്ടോ മാത്രം (Only one photo in this slot)':kind==='team_single'?`⚠️ പരമാവധി ${TEAM_SINGLE_MAX} ജീവനക്കാരുടെ ഫോട്ടോ (Maximum ${TEAM_SINGLE_MAX} staff photos)`:`⚠️ മുമ്പ്/ശേഷം/ഇപ്പോൾ ആകെ ${WORK_PHOTO_MAX} ഫോട്ടോ മാത്രം (Maximum ${WORK_PHOTO_MAX} work photos)`);
+  const use=fs.slice(0,room);if(fs.length>use.length)toast(`⚠️ ${use.length} ഫോട്ടോ മാത്രം ചേർത്തു (Only ${use.length} photo(s) added – limit reached)`);
   toast('⏳ ഫോട്ടോ ചേർക്കുന്നു...');
-  for(const f of use){try{const p=await compressPhoto(f);const ts=await fileTakenAt(f);curPhotos.push({id:doc(collection(db,'x')).id,kind,isNew:true,ts,...p,src:p.inline,name:'',note:''})}catch(e){toast('⚠️ ഫോട്ടോ ചേർക്കാനായില്ല')}}
-  renderFormPhotos();toast('✅ ഫോട്ടോ ചേർത്തു')});
+  let okN=0,fail=0;
+  for(const f of use){try{const p=await compressPhoto(f);const ts=await fileTakenAt(f);curPhotos.push({id:doc(collection(db,'x')).id,kind,isNew:true,ts,...p,src:p.inline,name:'',note:''});okN++}catch(e){fail++;toast('⚠️ ഫോട്ടോ ചേർക്കാനായില്ല'+(e&&e.code?' ('+e.code+')':''),4000)}}
+  renderFormPhotos();persistDraft();if(okN)toast('✅ ഫോട്ടോ ചേർത്തു'+(fail?` · ${fail} പറ്റിയില്ല (failed)`:''))} );
 function setTeamMode(mode){teamMode=mode==='single'?'single':'group';
   $$('#fTeamMode [data-tm]').forEach(b=>b.classList.toggle('on',b.dataset.tm===teamMode));
   const g=$('#fTeamGroup'),s=$('#fTeamSingle');if(g)g.hidden=teamMode!=='group';if(s)s.hidden=teamMode!=='single'}
 function inferTeamMode(photos,e){if(e&&(e.teamMode==='single'||e.teamMode==='group'))return e.teamMode;
   return (photos||[]).some(p=>!p.removed&&p.kind==='team_single')?'single':'group'}
 function bindFormPhotoUi(){
-  $$('#v-new .ph button').forEach(b=>b.onclick=()=>{const p=curPhotos.find(x=>x.id===b.dataset.id);if(p)p.removed=true;renderFormPhotos()});
-  $$('#v-new textarea.phnote').forEach(t=>t.addEventListener('input',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(p)p.note=t.value.slice(0,PH_NOTE_MAX)}));
-  $$('#v-new input.phname').forEach(t=>t.addEventListener('input',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(p)p.name=t.value.slice(0,TEAM_NAME_MAX)}));
-  $$('#v-new input.phts').forEach(t=>t.addEventListener('change',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(!p)return;const v=localInputToTs(t.value);if(v)p.ts=v}))}
+  $$('#v-new .ph button').forEach(b=>b.onclick=()=>{const p=curPhotos.find(x=>x.id===b.dataset.id);if(p)p.removed=true;renderFormPhotos();persistDraft()});
+  $$('#v-new textarea.phnote').forEach(t=>t.addEventListener('input',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(p)p.note=t.value.slice(0,PH_NOTE_MAX);persistDraft()}));
+  $$('#v-new input.phname').forEach(t=>t.addEventListener('input',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(p)p.name=t.value.slice(0,TEAM_NAME_MAX);persistDraft()}));
+  $$('#v-new input.phts').forEach(t=>t.addEventListener('change',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(!p)return;const v=localInputToTs(t.value);if(v)p.ts=v;persistDraft()}))}
 function teamGroupItemHTML(p){return `<div class="phitem"><div class="ph"><img src="${p.src}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><label class="phts-w"><span>സമയം <span class="en">(Time – photo or capture, editable)</span></span><input type="datetime-local" class="phts" data-id="${p.id}" value="${esc(tsToLocalInput(p.ts))}"></label><textarea class="phnote" lang="ml" rows="2" maxlength="${PH_NOTE_MAX}" placeholder="പേരുകൾ / കുറിപ്പ് (Names / caption – optional)" data-id="${p.id}">${esc(p.note||'')}</textarea></div>`}
 function renderFormPhotos(){for(const k of PH_ORDER){const box=$(k==='before'?'#phBefore':k==='after'?'#phAfter':'#phPresent');if(!box)continue;
     box.innerHTML=curPhotos.filter(p=>p.kind===k&&!p.removed).map(p=>`<div class="phitem"><div class="ph"><img src="${p.src}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><textarea class="phnote" lang="ml" rows="2" maxlength="${PH_NOTE_MAX}" placeholder="ഫോട്ടോയെക്കുറിച്ച് എഴുതുക (വേണമെങ്കിൽ)" data-id="${p.id}">${esc(p.note||'')}</textarea></div>`).join('')}
@@ -639,6 +649,20 @@ function renderMassChips(){const box=$('#fMassWork');if(!box)return;const cur=ne
 $('#fMassWork').addEventListener('change',e=>{const l=e.target.closest('.mwc');if(l)l.classList.toggle('on',e.target.checked)});
 ['#fDaily','#fMass','#fSpecial'].forEach(s=>$(s).addEventListener('change',()=>{if(!massOn()&&$('#fType').value){$('#fType').value='';renderPlaces()}syncMassForm();renderMassChips()}));
 $('#fPlace').addEventListener('change',syncMassForm);
+const DRAFT_DB='bhadram-ee-bhoomi',DRAFT_STORE='kv',DRAFT_KEY='entry-draft';
+function idbReq(fn){return new Promise((res,rej)=>{try{const r=indexedDB.open(DRAFT_DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(DRAFT_STORE))r.result.createObjectStore(DRAFT_STORE)};r.onsuccess=()=>{try{const s=r.result.transaction(DRAFT_STORE,'readwrite').objectStore(DRAFT_STORE);fn(s,res,rej)}catch(e){rej(e)}};r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+function draftPut(v){return idbReq((s,res,rej)=>{const q=s.put(v,DRAFT_KEY);q.onsuccess=()=>res();q.onerror=()=>rej(q.error)}).catch(()=>{})}
+function draftGet(){return idbReq((s,res,rej)=>{const q=s.get(DRAFT_KEY);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)}).catch(()=>null)}
+function draftClear(){return idbReq((s,res,rej)=>{const q=s.delete(DRAFT_KEY);q.onsuccess=()=>res();q.onerror=()=>rej(q.error)}).catch(()=>{})}
+let draftTimer=0;
+function formSnapshot(){return{at:Date.now(),date:$('#fDate')&&$('#fDate').value,time:$('#fTime')&&$('#fTime').value,place:$('#fPlace')&&$('#fPlace').value,notes:$('#fNotes')&&$('#fNotes').value,circle:$('#fCircle')&&$('#fCircle').value,teamMode,
+  photos:curPhotos.filter(p=>!p.removed).map(p=>({id:p.id,kind:p.kind,src:p.src||p.inline,inline:p.inline,thumb:p.thumb,note:p.note||'',name:p.name||'',ts:p.ts,isNew:p.isNew!==false}))}}
+function persistDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{const live=curPhotos.filter(p=>!p.removed);if(!live.length)return;draftPut(formSnapshot())},400)}
+async function restoreDraft(){const d=await draftGet();if(!d||!Array.isArray(d.photos)||!d.photos.length)return false;if(Date.now()-(d.at||0)>3*864e5){await draftClear();return false}if(curPhotos.some(p=>!p.removed))return false;
+  if(d.date)$('#fDate').value=d.date;if(d.time)$('#fTime').value=d.time;if(d.place&&$('#fPlace'))$('#fPlace').value=d.place;if(d.notes)$('#fNotes').value=d.notes;if(d.circle&&$('#fCircle'))$('#fCircle').value=d.circle;
+  curPhotos=d.photos.map(p=>({...p,src:p.src||p.inline,isNew:p.isNew!==false,removed:false}));setTeamMode(d.teamMode||inferTeamMode(curPhotos));renderFormPhotos();toast('💾 സേവ് ആകാത്ത ഫോട്ടോകൾ തിരിച്ചുവെച്ചു (Restored unsaved photos)',5000);return true}
+function photoWriteData(p){const n=phNoteOf(p),nm=teamNameOf(p);if(!p.url&&!p.inline)throw Object.assign(new Error('photo has no data'),{code:'failed-precondition'});
+  return {kind:p.kind,ts:p.ts||Date.now(),by:me.uid,...(p.url?{url:p.url,path:p.path}:{data:p.inline}),...(n?{note:n}:{}),...(nm?{name:nm}:{})}}
 function resetForm(){editing=null;curPhotos=[];gps=null;$('#fDate').value=today();$('#fTime').value=nowTime();if($('#fCircle'))$('#fCircle').value=JD_CIRCLE_DEFAULT;{const ap=activePlaces();$('#fPlace').value=ap.length===1?ap[0].id:''}
   $$('#fWork input').forEach(i=>{i.checked=false;i.closest('.chip').classList.remove('on')});$('#fWorkOther').value='';$('#fWorkOther').style.display='none';renderDailyChips();
   ['#fWorkers','#fWaste','#fNotes','#fMassOther','#fMassPlace','#fMassWard','#fMassArea','#fCrewOther'].forEach(s=>$(s).value='');$('#fWorkers').dataset.manual='';$$('#fCrew input').forEach(i=>i.checked=false);renderCrewChips();$('#fDaily').checked=true;$('#fMass').checked=false;$('#fSpecial').checked=false;$('#fType').value='';$$('#fMassWork input').forEach(i=>i.checked=false);renderMassChips();syncMassForm();$('#fWasteUnit').selectedIndex=0;setTeamMode('group');renderFormPhotos();renderGPS();
@@ -652,7 +676,7 @@ async function editEntry(e){resetForm();editing=e;if(e.placeId&&!isActivePlace(p
   {const ks=kindsOf(e);$('#fDaily').checked=ks.includes('daily');$('#fMass').checked=ks.includes('mass');$('#fSpecial').checked=ks.includes('special')}$('#fMassPlace').value=massPlaceOf(e);$('#fMassWard').value=massWardOf(e);$('#fMassArea').value=massAreaOf(e);renderMassChips();$$('#fMassWork input').forEach(i=>{i.checked=(e.massWorks||[]).includes(i.value);i.closest('.mwc').classList.toggle('on',i.checked)});$('#fMassOther').value=e.massOther||'';syncMassForm();
   if(e.mass&&!e.placeId){$('#fPlace').value='__oneoff';syncMassForm()}
   $('#formTitle').innerHTML='✏️ തിരുത്തുന്നു <span class="en">(Editing entry)</span>';$('#cancelEdit').style.display='inline-flex';show('v-new')}
-$('#saveBtn').onclick=async()=>{const mass=massOn(),mKind=mass?['mass','special'].filter(k=>$(k==='mass'?'#fMass':'#fSpecial').checked):[],mPlace=mass?$('#fMassPlace').value.trim().slice(0,160):'',mWard=mass?$('#fMassWard').value.trim().slice(0,80):'',mArea=mass?$('#fMassArea').value.trim().slice(0,80):'',oneOff=mass&&$('#fPlace').value==='__oneoff',daily=dailyOn();const works=daily?$$('#fWork input:checked').map(i=>i.value):[];
+let saveBusy=false;$('#saveBtn').onclick=async()=>{if(saveBusy)return;const mass=massOn(),mKind=mass?['mass','special'].filter(k=>$(k==='mass'?'#fMass':'#fSpecial').checked):[],mPlace=mass?$('#fMassPlace').value.trim().slice(0,160):'',mWard=mass?$('#fMassWard').value.trim().slice(0,80):'',mArea=mass?$('#fMassArea').value.trim().slice(0,80):'',oneOff=mass&&$('#fPlace').value==='__oneoff',daily=dailyOn();const works=daily?$$('#fWork input:checked').map(i=>i.value):[];
   if(!daily&&!mass)return toast('⚠️ ജോലി വിഭാഗം ടിക്ക് ചെയ്യുക (Tick a work category)');
   const pl=oneOff?{id:'',name:mPlace,area:mArea,ward:mWard,type:'other',typeOther:''}:places.find(p=>p.id===$('#fPlace').value);
   if(oneOff&&!pl.name){$('#fMassPlace').focus();return toast('⚠️ ചെയ്ത സ്ഥലം എഴുതുക (Type the place where the work was done)')}
@@ -663,10 +687,12 @@ $('#saveBtn').onclick=async()=>{const mass=massOn(),mKind=mass?['mass','special'
   const entryDate=$('#fDate').value||today();
   if(!/^\d{4}-\d{2}-\d{2}$/.test(entryDate))return toast('⚠️ തീയതി തെറ്റാണ് (Invalid date)');
   if(entryDate>dateHorizon())return toast(`⚠️ തീയതി ${DATE_AHEAD_MAX} ദിവസത്തിനുള്ളിൽ ആയിരിക്കണം (Date can be up to ${DATE_AHEAD_MAX} days ahead)`);
-  const btn=$('#saveBtn');btn.disabled=true;
+  const btn=$('#saveBtn');saveBusy=true;btn.disabled=true;
   try{const ref=editing?doc(db,'entries',editing.id):doc(collection(db,'entries'));
     for(const p of curPhotos){if((teamMode==='group'&&p.kind==='team_single')||(teamMode==='single'&&isTeamGroupKind(p.kind)))p.removed=true}
     const live=curPhotos.filter(p=>!p.removed),workLive=workPhotosOf(live);
+    const missing=live.filter(p=>p.isNew&&!p.url&&!p.inline);
+    if(missing.length){persistDraft();toast('⚠️ ചില ഫോട്ടോകൾ തയ്യാറല്ല. വീണ്ടും എടുത്ത് ശ്രമിക്കുക. (Some photos are not ready – kept on the form)',6000);return}
     const useStorage=storage&&navigator.onLine;const newPh=live.filter(p=>p.isNew);
     if(useStorage){toast('⏫ ഫോട്ടോ അപ്‌ലോഡ് ചെയ്യുന്നു...');for(const p of newPh){try{const sr=S.ref(storage,`photos/${ref.id}/${p.id}.jpg`);await S.uploadBytes(sr,p.blob,{contentType:'image/jpeg'});p.url=await S.getDownloadURL(sr);p.path=sr.fullPath}catch(e){console.warn('storage upload failed, inline fallback',e)}}}
     const thumbP=workLive.find(p=>p.kind==='after')||workLive.find(p=>p.kind==='present')||workLive[0];let thumb=editing?.thumb||'';if(thumbP&&thumbP.thumb)thumb=thumbP.thumb;else if(!workLive.length)thumb='';
@@ -676,20 +702,29 @@ $('#saveBtn').onclick=async()=>{const mass=massOn(),mKind=mass?['mass','special'
       photoCount:workLive.length,hasBefore:workLive.some(p=>p.kind==='before'),hasAfter:workLive.some(p=>p.kind==='after'),hasPresent:workLive.some(p=>p.kind==='present'),teamMode,teamPhotoCount:teamPhotosOf(live).length,thumb,thumbId:thumbP?.id||'',updatedAt:serverTimestamp(),date:entryDate};
     if(editing&&hasStoredType(editing)){data.placeType=editing.placeType||'';data.placeTypeOther=editing.placeTypeOther||''}
     ensureCircleInList(data.circle);
-    const b=writeBatch(db);
-    if(editing)b.update(ref,data);else b.set(ref,{...data,workerUid:me.uid,workerName:meDoc.name||me.displayName||'',remarkCount:0,score:null,lastRating:'',createdAt:serverTimestamp()});
-    for(const p of curPhotos){const pr=doc(db,'entries',ref.id,'photos',p.id);if(p.removed){if(!p.isNew)b.delete(pr)}else if(p.isNew){const n=phNoteOf(p),nm=teamNameOf(p);b.set(pr,{kind:p.kind,ts:p.ts,by:me.uid,...(p.url?{url:p.url,path:p.path}:{data:p.inline}),...(n?{note:n}:{}),...(nm?{name:nm}:{})})}else{const patch={},n=phNoteOf(p),was=p.note0||'',nm=teamNameOf(p),wasN=p.name0||'',ts=+p.ts||0,wasT=+p.ts0||0;if(n!==was)patch.note=n;if(nm!==wasN)patch.name=nm;if(ts&&ts!==wasT)patch.ts=ts;if(Object.keys(patch).length)b.update(pr,patch)}}
-    const rvV=(fRv.touched&&fRv.loaded&&can.sup()&&$('#fRvBody .rvRows'))?collectRv($('#fRvBody')):null,rvD=data.date;
+    persistDraft();
     const wasEdit=!!editing;
-    if(rvV&&!rvV.empty){if(rvD!==fRv.d)toast('⚠️ തീയതി മാറി – വിലയിരുത്തൽ സേവ് ചെയ്തില്ല (date changed – evaluation not saved)');else saveRv(rvD,rvV).then(()=>{toast('✅ വിലയിരുത്തലും സേവ് ചെയ്തു (Evaluation saved too)');resetPdfBtn()}).catch(e=>toast('⚠️ വിലയിരുത്തൽ: '+(e.code||e.message),5000))}
     toast('⏳ സേവ് ചെയ്യുന്നു… (Saving)');
-    try{await Promise.race([b.commit(),new Promise((_,rej)=>setTimeout(()=>rej(Object.assign(new Error('timeout'),{code:'deadline-exceeded'})),20000))])}
-    catch(e){console.error(e);toast(saveErrorMsg(e),6000);return}
+    /* Entry first (small write). Then photos in small batches so a large inline payload is not one 20s "network" failure. */
+    if(editing)await updateDoc(ref,data);
+    else{await setDoc(ref,{...data,workerUid:me.uid,workerName:meDoc.name||me.displayName||'',remarkCount:0,score:null,lastRating:'',createdAt:serverTimestamp()});
+      editing={id:ref.id,...data,workerUid:me.uid,workerName:meDoc.name||me.displayName||''}}
+    const toDel=curPhotos.filter(p=>p.removed&&!p.isNew),toPatch=[],toAdd=curPhotos.filter(p=>!p.removed&&p.isNew);
+    for(const p of curPhotos){if(p.removed||p.isNew)continue;const patch={},n=phNoteOf(p),was=p.note0||'',nm=teamNameOf(p),wasN=p.name0||'',ts=+p.ts||0,wasT=+p.ts0||0;if(n!==was)patch.note=n;if(nm!==wasN)patch.name=nm;if(ts&&ts!==wasT)patch.ts=ts;if(Object.keys(patch).length)toPatch.push({p,patch})}
+    const metaOps=toDel.length+toPatch.length;
+    if(metaOps){const b=writeBatch(db);toDel.forEach(p=>b.delete(doc(db,'entries',ref.id,'photos',p.id)));toPatch.forEach(x=>b.update(doc(db,'entries',ref.id,'photos',x.p.id),x.patch));await b.commit()}
+    for(let i=0;i<toAdd.length;i+=PHOTO_CHUNK){const chunk=toAdd.slice(i,i+PHOTO_CHUNK);
+      toast(`⏳ ഫോട്ടോ സേവ് ചെയ്യുന്നു… ${Math.min(i+PHOTO_CHUNK,toAdd.length)}/${toAdd.length} (Saving photos)`,4000);
+      const b=writeBatch(db);for(const p of chunk)b.set(doc(db,'entries',ref.id,'photos',p.id),photoWriteData(p));await b.commit();
+      for(const p of chunk)p.isNew=false}
+    const rvV=(fRv.touched&&fRv.loaded&&can.sup()&&$('#fRvBody .rvRows'))?collectRv($('#fRvBody')):null,rvD=data.date;
+    if(rvV&&!rvV.empty){if(rvD!==fRv.d)toast('⚠️ തീയതി മാറി – വിലയിരുത്തൽ സേവ് ചെയ്തില്ല (date changed – evaluation not saved)');else saveRv(rvD,rvV).then(()=>{toast('✅ വിലയിരുത്തലും സേവ് ചെയ്തു (Evaluation saved too)');resetPdfBtn()}).catch(e=>toast('⚠️ വിലയിരുത്തൽ: '+(e.code||e.message),5000))}
     includeDateInRange(entryDate);
     upsertReportDoc(null,null,{id:ref.id,...data});
+    await draftClear();
     toast(wasEdit?'✅ മാറ്റങ്ങൾ സേവ് ചെയ്തു (Updated)':'✅ സേവ് ചെയ്തു (Saved)',4000);
     resetForm();openDetail(ref.id)}
-  catch(e){console.error(e);toast(saveErrorMsg(e),6000)}finally{btn.disabled=false}};
+  catch(e){console.error(e);persistDraft();toast(saveErrorMsg(e),8000)}finally{btn.disabled=false;saveBusy=false}};
 
 /* ---------- detail ---------- */
 let detPhotos=[],detRemarks=[],detFieldRemarks=[];
@@ -1552,7 +1587,7 @@ document.addEventListener('click',async e=>{const im=e.target.closest('img');if(
       if(ps.length)openViewer(ps.map(p=>({src:p.url||p.data,cap:phCap(p.kind)+(phNoteOf(p)?' – '+phNoteOf(p):'')})),0);else openDetail(card.dataset.id)}catch(err){openDetail(card.dataset.id)}}},true);
 
 /* ---------- tabs & SW ---------- */
-$$('nav.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='v-new'&&!editing)resetForm();show(b.dataset.v)});
+$$('nav.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='v-new'&&!editing&&!curPhotos.some(p=>!p.removed)){resetForm();restoreDraft()}show(b.dataset.v)});
 /* ---------- app updates: new versions apply on the next open (or via ക്രമീകരണം → പുതുക്കുക) ---------- */
 const formBusy=()=>$('#v-new').classList.contains('active')&&(!!editing||curPhotos.length>0||!!$('#fNotes').value.trim()||$$('#fWork input:checked,#fMassWork input:checked').length>0||!!$('#fMassOther').value.trim());
 function showUpdateBar(){if($('#updBar'))return;const d=document.createElement('div');d.id='updBar';d.className='updbar';d.innerHTML=`<span>🔄 പുതിയ പതിപ്പ് തയ്യാർ <span class="en">(New version ready)</span></span><button class="btn sm" id="updNow">പുതുക്കുക</button>`;document.body.appendChild(d);d.querySelector('#updNow').onclick=()=>location.reload()}
@@ -1573,4 +1608,4 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
     // safety net: if the server already has a newer version than this page, reload once (or offer the button while a form is open)
     latestVer().then(L=>{if(L&&L!==APP_VER){check();if(formBusy())showUpdateBar();else if(sessionStorage.getItem('updTried')!==L){sessionStorage.setItem('updTried',L);setTimeout(()=>forceUpdate(),1500)}}})
   }).catch(()=>{})}
-window.__app={APP_VER,KIND,DATE_AHEAD_MAX,photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
+window.__app={APP_VER,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,INLINE_LIMIT,PHOTO_CHUNK,persistDraft,restoreDraft,draftClear,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
