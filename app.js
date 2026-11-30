@@ -1,4 +1,4 @@
-const APP_VER='v45';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v46';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -259,7 +259,7 @@ function fillFilters(){for(const p of ['d','r']){const ar=$(`#${p}Area`),wd=$(`#
   ar.innerHTML='<option value="">എല്ലാ ഏരിയയും (All areas)</option>'+uniq(places.map(x=>x.area).concat(entries.map(e=>e.area))).map(x=>`<option>${esc(x)}</option>`).join('');ar.value=a;
   wd.innerHTML='<option value="">എല്ലാ വാർഡും (All wards)</option>'+uniq(places.filter(x=>!ar.value||x.area===ar.value).map(x=>x.ward).concat(entries.filter(e=>!ar.value||e.area===ar.value).map(e=>e.ward))).map(x=>`<option>${esc(x)}</option>`).join('');wd.value=w;
   wk.innerHTML='<option value="">എല്ലാ തൊഴിലാളികളും (All workers)</option>'+users.filter(u=>['worker','supervisor','admin'].includes(u.role)).map(u=>`<option value="${u.uid}">${esc(u.name)}</option>`).join('');wk.value=k}
-  {const s=$('#rPlace'),v=s.value,a=$('#rArea').value,w=$('#rWard').value;s.innerHTML='<option value="">എല്ലാ സ്ഥലവും (All places)</option>'+places.filter(p=>(!a||p.area===a)&&(!w||p.ward===w)).map(p=>`<option value="${p.id}">${esc(p.name)}${p.ward?' – '+esc(p.ward):''}${placeOffTag(p)}</option>`).join('');s.value=v}
+  {const s=$('#rPlace'),v=s.value,a=$('#rArea').value,w=$('#rWard').value;s.innerHTML='<option value="">എല്ലാ സ്ഥലവും (All places)</option>'+places.filter(p=>(!a||p.area===a)&&(!w||p.ward===w)).map(p=>`<option value="${p.id}">${placePickerLabel(p)}</option>`).join('');s.value=v}
   for(const id of ['#dType','#rType']){const s=$(id);if(s){s.innerHTML='';s.value=''}}
   $('#areaList').innerHTML=uniq(places.map(x=>x.area)).map(x=>`<option value="${esc(x)}">`).join('');$('#wardList').innerHTML=uniq(places.map(x=>x.ward)).map(x=>`<option value="${esc(x)}">`).join('')}
 function filtered(p='d'){const ty=$(`#${p}Type`).value,a=$(`#${p}Area`).value,w=$(`#${p}Ward`).value,k=$(`#${p}Worker`).value,q=p==='d'?$('#dSearch').value.trim().toLowerCase():'';
@@ -300,16 +300,32 @@ function orderFix(b,act){act.forEach((p,k)=>{if(p.order!==k)b.update(doc(db,'pla
 async function movePlace(id,dir){const act=activePlaces();const i=act.findIndex(p=>p.id===id),j=i+dir;if(i<0||j<0||j>=act.length)return;
   [act[i],act[j]]=[act[j],act[i]];const b=writeBatch(db);let n=0;act.forEach((p,k)=>{if(p.order!==k){b.update(doc(db,'places',p.id),{order:k,updatedBy:me.uid,updatedAt:serverTimestamp()});n++}});
   try{await b.commit()}catch(e){toast('⚠️ '+(e.code||e.message))}}
-function placeGroupKey(p){const w=(p.ward||'').trim(),a=(p.area||'').trim();return (w&&a)?(w+' · '+a):(w||a||'മറ്റുള്ളവ (Other)')}
-function placeOptionsHTML(selPl){const map=new Map(),keys=[];
+function isCityPlaceName(s){const n=String(s||'').replace(/\s+/g,' ').trim();if(!n)return true;
+  const city=(typeof JD_CITY==='string'&&JD_CITY)?JD_CITY:'തിരുവനന്തപുരം നഗരസഭ';
+  const low=n.toLowerCase();
+  return n===city||n==='തിരുവനന്തപുരം നഗരസഭ'||low==='thiruvananthapuram'||low==='thiruvananthapuram corporation'}
+/* Visible title for a place in pickers. If Name was saved as the corporation and the
+   road/place was typed in Area, use Area so the option itself is selectable on Android. */
+function placeTitle(p){const name=(p&&p.name||'').trim(),area=(p&&p.area||'').trim(),ward=(p&&p.ward||'').trim();
+  if(name&&!isCityPlaceName(name))return name;if(area)return area;return name||ward||'സ്ഥലം'}
+function placePickerLabel(p){const title=placeTitle(p),ward=(p.ward||'').trim(),area=(p.area||'').trim(),name=(p.name||'').trim();
+  const extra=[];if(ward&&ward!==title)extra.push(ward);
+  if(title===name&&area&&area!==title&&area!==ward)extra.push(area);
+  return esc(title)+(extra.length?` (${esc(extra.join(' · '))})`:'')+placeOffTag(p)}
+/* Group by ward only — never put the place name on a non-selectable optgroup heading. */
+function placeGroupKey(p){return ((p.ward||'').trim())||'മറ്റുള്ളവ (Other)'}
+function placeOptionsHTML(selPl){const opt=p=>`<option value="${p.id}">${placePickerLabel(p)}</option>`;
+  const map=new Map(),keys=[];
   for(const p of selPl){const k=placeGroupKey(p);if(!map.has(k)){map.set(k,[]);keys.push(k)}map.get(k).push(p)}
-  const opt=p=>`<option value="${p.id}">${esc(p.name)}${p.ward?' – '+esc(p.ward):''}${p.area&&!p.ward?' ('+esc(p.area)+')':''}${placeOffTag(p)}</option>`;
   if(keys.length<=1)return selPl.map(opt).join('');
   return keys.map(k=>`<optgroup label="${esc(k)}">${map.get(k).map(opt).join('')}</optgroup>`).join('')}
-function renderPlaces(){const sel=$('#fPlace'),cur=sel.value;
-  const selPl=places.filter(p=>isActivePlace(p)||(editing&&editing.placeId===p.id));
+let pendingPlaceId='';
+function renderPlaces(){const sel=$('#fPlace'),cur=pendingPlaceId||sel.value;
+  const selPl=places.filter(p=>isActivePlace(p)||(editing&&editing.placeId===p.id)||p.id===pendingPlaceId);
   sel.innerHTML='<option value="">-- സ്ഥലം തിരഞ്ഞെടുക്കുക (Select place) --</option>'+placeOptionsHTML(selPl);
-  sel.value=cur;if(sel.value!==cur)sel.value='';syncMassForm();if(cur==='__oneoff'){sel.value=cur;syncMassForm()}
+  sel.value=cur;if(sel.value!==cur)sel.value='';
+  if(pendingPlaceId&&sel.value===pendingPlaceId)pendingPlaceId='';
+  syncMassForm();if(cur==='__oneoff'){sel.value=cur;syncMassForm()}
   $('#fPlaceHint').textContent=activePlaces().length?'':(can.sup()?'⚙️ ക്രമീകരണത്തിൽ സ്ഥലങ്ങൾ ചേർക്കുക (Add places in Settings)':'സൂപ്പർവൈസർ സ്ഥലങ്ങൾ ചേർക്കണം (Supervisor must add places)');
   {const act=activePlaces(),off=places.filter(p=>!isActivePlace(p));
   $('#pList').innerHTML=act.map((p,k)=>placeRowHTML(p,k,act.length,true)).join('')||'<p class="hint">ഇതുവരെ ഇല്ല – മുകളിൽ ചേർക്കുക (none yet – add above)</p>';
@@ -335,7 +351,7 @@ $('#pAdd').onclick=async()=>{const area=$('#pArea').value.trim(),ward=$('#pWard'
   const data={area,ward,name};
   const btn=$('#pAdd');btn.disabled=true;
   try{if(editingPlace){await updateDoc(doc(db,'places',editingPlace.id),{...data,updatedBy:me.uid,updatedAt:serverTimestamp()});toast('✅ മാറ്റം സേവ് ചെയ്തു (Saved)')}
-    else{const act=activePlaces(),b=writeBatch(db);orderFix(b,act);b.set(doc(collection(db,'places')),{...data,active:true,order:act.length,createdBy:me.uid,createdAt:serverTimestamp()});await b.commit();toast('✅ ചേർത്തു (Added)')}resetPlaceForm()}
+    else{const act=activePlaces(),b=writeBatch(db);orderFix(b,act);const ref=doc(collection(db,'places'));b.set(ref,{...data,active:true,order:act.length,createdBy:me.uid,createdAt:serverTimestamp()});await b.commit();pendingPlaceId=ref.id;toast('✅ ചേർത്തു (Added)')}resetPlaceForm()}
   catch(e){toast('⚠️ '+(e.code||e.message))}
   finally{btn.disabled=false}};
 /* mass work types manager (Settings) */
@@ -1338,7 +1354,7 @@ function setFbMode(m){fbMode=m;$$('#fbMode button').forEach(x=>x.classList.toggl
 $$('#fbMode button').forEach(b=>b.onclick=()=>setFbMode(b.dataset.m));
 $$('#sqLinkF button').forEach(b=>b.onclick=()=>{sqLinkFilter=b.dataset.f;$$('#sqLinkF button').forEach(x=>x.classList.toggle('on',x===b));renderSquadLinks()});
 ['#sqfPlace','#sqfShow'].forEach(s=>$(s).addEventListener('change',renderSquad));
-function fillSquadPlaces(){const opt=p=>`<option value="${p.id}">${esc(p.name)}${p.ward?' – '+esc(p.ward):''}${placeOffTag(p)}</option>`,o=activePlaces().map(opt).join(''),oAll=places.map(opt).join('');
+function fillSquadPlaces(){const opt=p=>`<option value="${p.id}">${placePickerLabel(p)}</option>`,o=activePlaces().map(opt).join(''),oAll=places.map(opt).join('');
   const s1=$('#sqPlace'),c1=s1.value;s1.innerHTML='<option value="">— സ്ഥലം തിരഞ്ഞെടുക്കുക (Place) —</option>'+o;s1.value=c1;
   const s2=$('#sqfPlace'),c2=s2.value;s2.innerHTML='<option value="">എല്ലാ സ്ഥലങ്ങളും (All places)</option>'+oAll;s2.value=c2;$('#sqExpWrap').style.display=can.admin()?'':'none'}
 function sqOutHTML(l){const url=sqUrl(l.id);return `<div class="sq-ok">${ico('check','sm')} ലിങ്ക് തയ്യാർ <span class="en">(Link ready)</span> – ${sqWhere(l)}</div>
@@ -1557,4 +1573,4 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
     // safety net: if the server already has a newer version than this page, reload once (or offer the button while a form is open)
     latestVer().then(L=>{if(L&&L!==APP_VER){check();if(formBusy())showUpdateBar();else if(sessionStorage.getItem('updTried')!==L){sessionStorage.setItem('updTried',L);setTimeout(()=>forceUpdate(),1500)}}})
   }).catch(()=>{})}
-window.__app={APP_VER,KIND,DATE_AHEAD_MAX,photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
+window.__app={APP_VER,KIND,DATE_AHEAD_MAX,photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};

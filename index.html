@@ -339,7 +339,9 @@
       <div class="row" style="margin-top:14px"><button class="btn" id="sSave"><svg class="ic"><use href="#i-save"/></svg>സേവ്</button><button class="btn out" data-act="logout"><svg class="ic"><use href="#i-logout"/></svg>ലോഗൗട്ട്</button></div>
     </div>
     <div class="card" id="placesCard" style="display:none"><h2><span class="hic"><svg class="ic"><use href="#i-pin"/></svg></span>സ്ഥലങ്ങൾ / റോഡുകൾ <span class="en">(Manage places / roads)</span></h2>
-      <div class="row wrap"><input type="text" id="pArea" placeholder="ഏരിയ (Area)" list="areaList"><input type="text" id="pWard" placeholder="വാർഡ് (Ward)" list="wardList"><input type="text" id="pName" placeholder="സ്ഥലം / റോഡ് (Place / road)"></div>
+      <label class="f">സ്ഥലം / റോഡ് <span class="en">(Place / road – this is what appears in the entry form list)</span></label>
+      <input type="text" id="pName" placeholder="ഉദാ: മള്ളൂർ, സെക്രട്ടേറിയറ്റ് റോഡ്" lang="ml">
+      <div class="row wrap" style="margin-top:8px"><div style="flex:1;min-width:140px"><label class="f">വാർഡ് <span class="en">(Ward)</span></label><input type="text" id="pWard" placeholder="ഉദാ: വഞ്ചിയൂർ" list="wardList" lang="ml"></div><div style="flex:1;min-width:140px"><label class="f">ഏരിയ <span class="en">(Area, optional)</span></label><input type="text" id="pArea" placeholder="ഏരിയ (Area)" list="areaList" lang="ml"></div></div>
       <p class="hint" id="pEditHint" style="display:none;margin:8px 0 0">✏️ <b id="pEditName"></b> – പേര് മാറ്റിയാലും പഴയ എൻട്രികൾ ഈ സ്ഥലവുമായി ബന്ധിപ്പിച്ചിരിക്കും (Old entries stay linked after rename)</p><datalist id="areaList"></datalist><datalist id="wardList"></datalist>
       <div class="row" style="margin-top:12px"><button class="btn out" id="pCancel" style="display:none"><svg class="ic"><use href="#i-x"/></svg>റദ്ദാക്കുക</button><button class="btn block" id="pAdd"><svg class="ic"><use href="#i-plus"/></svg>ചേർക്കുക <span class="en">(Add place)</span></button></div>
       <div class="pl-head"><b>ഇപ്പോഴത്തെ ലിസ്റ്റ് <span class="en">(Current list)</span></b> <span class="cnt" id="pCount"></span></div>
