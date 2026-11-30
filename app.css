@@ -785,9 +785,25 @@ body.pf #printSheet .dr-ph figure{margin:0 0 8px}
 .fsheet .team-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px}
 .fsheet .team-row{grid-template-columns:1fr;margin:0 0 12px}
 .fsheet .team-row.pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.fsheet .team-row.pair .team-ph.group img{aspect-ratio:4/3;max-height:260px;object-fit:contain}
-.fsheet .team-ph.group img{aspect-ratio:4/3}
-.fsheet .team-grid .team-ph img{aspect-ratio:3/4;object-fit:cover;background:#f3f1ea}
+.fsheet .team-row.pair .team-ph.group img{aspect-ratio:auto;max-height:none;object-fit:contain}
+.fsheet .team-ph.group img{aspect-ratio:auto}
+.fsheet .team-grid .team-ph img{aspect-ratio:auto;object-fit:contain;background:transparent}
+/* v47: duty start/end and team photos use the photo's own aspect — no 4:3 box, no cover crop, no letterbox bands.
+   html2canvas often ignores object-fit and fills the element box, so the box itself must match the image. */
+.fsheet .teamblk .team-ph img,
+.pdfpage .teamblk .team-ph img,
+.fsheet .team-row .team-ph img,
+.fsheet .team-row.pair .team-ph.group img,
+.fsheet .team-grid .team-ph img,
+.pdfpage .teamblk .ba-ph.team-ph img{
+  width:auto;max-width:100%;height:auto;max-height:880px;
+  aspect-ratio:auto;object-fit:contain;object-position:center;
+  background:transparent;display:block;margin:0 auto;border:0;border-radius:0!important}
+body.pf #printSheet .teamblk .team-ph img,
+body.pf #printSheet .team-row.pair .team-ph.group img,
+body.pf #printSheet .team-grid .team-ph img{
+  width:auto;max-width:100%;height:auto;max-height:200mm;
+  aspect-ratio:auto;object-fit:contain;background:none;margin:0 auto}
 #reportOut .team-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #reportOut .team-row{grid-template-columns:1fr}
 #reportOut .team-row.pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -810,7 +826,10 @@ body.pf #printSheet .qrwrap{break-before:auto}
 body.pf #printSheet .endwrap{break-before:page;break-inside:avoid;page-break-inside:avoid;min-height:230mm;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
 
 /* v41: two optional group-photo slots (duty start / duty end) */
-.teamslot{border:1px solid var(--line,#d5ddd8);border-radius:14px;padding:10px;margin:0 0 12px;background:var(--surface,#fff)}
+.teamslot{border:1px solid var(--line,#d5ddd8);border-radius:14px;padding:10px;margin:0 0 12px;background:var(--surface,#fff);overflow:hidden;max-width:100%;box-sizing:border-box}
+#phTeamGroupStart,#phTeamGroupEnd{grid-template-columns:minmax(0,1fr);max-width:100%}
+#phTeamGroupStart .ph,#phTeamGroupEnd .ph{aspect-ratio:auto;height:auto;max-height:280px;overflow:hidden;background:#0f1a17}
+#phTeamGroupStart .ph img,#phTeamGroupEnd .ph img{width:100%;height:auto;max-height:280px;object-fit:contain;object-position:center;display:block}
 .teamslot .phlabel{margin:0 0 8px}
 .teamslot .phbtns{margin:0 0 8px}
 .phitem .phts-w{display:flex;flex-direction:column;gap:4px;min-width:0}
