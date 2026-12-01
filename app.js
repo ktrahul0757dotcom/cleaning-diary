@@ -1,4 +1,4 @@
-const APP_VER='v55';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v56';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -74,7 +74,7 @@ function preparedDesig(){return meDoc?.role==='officer'?noEmoji((meDoc.desig||''
 function profileSig(u){return ((u&&(u.sigImage||u.signature))||'').trim()}
 
 /* kind of work for mass-mode entries: മാസ് വർക്ക് and/or സ്പെഷ്യൽ വർക്ക് (old mass entries = മാസ് വർക്ക്) */
-const KIND={daily:['🧹','ദൈനം ദിന ശുചീകരണ പ്രവർത്തനങ്ങൾ','Daily cleaning activities'],night:['🌙','നൈറ്റ് ഡ്യൂട്ടി (ശുചീകരണ പ്രവർത്തനങ്ങൾ)','Night duty (Cleaning activities)'],mass:['💪','ശുചീകരണ പ്രവർത്തനങ്ങൾ (മാസ് വർക്ക്)','Cleaning activities (Mass work)'],special:['⭐','ശുചീകരണ പ്രവർത്തനങ്ങൾ (സ്പെഷ്യൽ വർക്ക്)','Cleaning activities (Special work)']};
+const KIND={daily:['🧹','ദൈനം ദിന ശുചീകരണ പ്രവർത്തനങ്ങൾ','Daily cleaning activities'],night:['🌙','ശുചീകരണ പ്രവർത്തനങ്ങൾ (നൈറ്റ് ഡ്യൂട്ടി)','Cleaning activities (Night duty)'],mass:['💪','ശുചീകരണ പ്രവർത്തനങ്ങൾ (മാസ് വർക്ക്)','Cleaning activities (Mass work)'],special:['⭐','ശുചീകരണ പ്രവർത്തനങ്ങൾ (സ്പെഷ്യൽ വർക്ക്)','Cleaning activities (Special work)']};
 /* work categories (any combination): old entries = ദൈനംദിന unless flagged mass; old mass entries = മാസ് (+ ദൈനംദിന if they also had daily works) */
 const kindsOf=e=>{if(!e)return [];if(Array.isArray(e.cats)&&e.cats.length)return Object.keys(KIND).filter(k=>e.cats.includes(k));
   if(!e.mass)return ['daily'];const mk=Array.isArray(e.massKind)&&e.massKind.length?e.massKind.filter(k=>KIND[k]&&k!=='daily'):['mass'];return ((e.works||[]).length?['daily']:[]).concat(mk)};
@@ -785,7 +785,7 @@ let saveBusy=false;$('#saveBtn').onclick=async()=>{if(saveBusy)return;const mass
   if(!pl)return toast('⚠️ സ്ഥലം തിരഞ്ഞെടുക്കുക (Select a place)');
   const cIds=$$('#fCrew input:checked').map(i=>i.value);const mIds=mass?$$('#fMassWork input:checked').map(i=>i.value):[],mOther=mass?$('#fMassOther').value.trim():'';
   if(mass&&!mIds.length&&!mOther)return toast('⚠️ ശുചീകരണ പ്രവർത്തനങ്ങൾ (മാസ് / സ്പെഷ്യൽ വർക്ക്) – ചെയ്ത ജോലികൾ ടിക്ക് ചെയ്യുക (Tick the mass / special works done)');
-  if(night&&!nWorks.length&&!nOther)return toast('⚠️ നൈറ്റ് ഡ്യൂട്ടി – ചെയ്ത ജോലികൾ ടിക്ക് ചെയ്യുക (Tick the night-duty works done)');
+  if(night&&!nWorks.length&&!nOther)return toast('⚠️ ശുചീകരണ പ്രവർത്തനങ്ങൾ (നൈറ്റ് ഡ്യൂട്ടി) – ചെയ്ത ജോലികൾ ടിക്ക് ചെയ്യുക (Tick the night-duty works done)');
   if(daily&&!works.length&&!$('#fNotes').value.trim())return toast('⚠️ ചെയ്ത ജോലി തിരഞ്ഞെടുക്കുക (Select work done)');
   const entryDate=$('#fDate').value||today();
   if(!/^\d{4}-\d{2}-\d{2}$/.test(entryDate))return toast('⚠️ തീയതി തെറ്റാണ് (Invalid date)');
@@ -837,7 +837,7 @@ function openDetail(id){detailId=id;detailUnsubs.forEach(u=>u());detPhotos=[];de
     onSnapshot(collection(db,'entries',id,'remarks'),s=>{detRemarks=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})})).sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0));renderDetail()},e=>console.error(e))];
   getDoc(doc(db,'entries',id)).then(async s=>{if(s.exists()&&!entries.find(e=>e.id===id))entries.push({id,...s.data({serverTimestamps:'estimate'})});const e=entries.find(x=>x.id===id);if(e&&can.remark())detFieldRemarks=await loadFieldRemarks({entryId:id,date:e.date,placeId:e.placeId});renderDetail()});
   $('#remarkForm').style.display=can.remark()?'block':'none';resetRemark();show('v-detail');setTimeout(()=>sig.size(),50)}
-function entryHTML(e,photos,remarks,withPhotos=true,pairPhotos=false){const rows=[['👷 തൊഴിലാളി (Worker)',workerLabel(e.workerName)||e.workerName],['🕐 സമയം (Time)',e.time],['🏛️ അധികാര പരിധി (Jurisdiction)',jdLine(e.circle)],['📍 സ്ഥലം (Place)',[e.placeName,e.ward,e.area].filter(Boolean).join(', ')],['🏷️ തരം (Type)',''],['🗂️ വിഭാഗം (Category)',catMarks(e)],['🧹 ദൈനംദിന ജോലി (Daily work)',regWorksText(e)],['🌙 നൈറ്റ് ഡ്യൂട്ടി ജോലി (Night duty work)',nightWorksText(e)],['👥 തൊഴിലാളികൾ (Workers)',workersOf(e)],['📝 തൊഴിലാളികളുടെ പേരുകൾ (Names)',crewOf(e).map(workerLabel).join(', ')],['🗑️ മാലിന്യം (Waste)',e.waste!=null?e.waste+' '+(e.wasteUnit||''):''],['📋 നില (Status)',photoStatus(e)],['📝 കുറിപ്പ് (Notes)',e.notes]].filter(x=>x[1]!==''&&x[1]!=null);
+function entryHTML(e,photos,remarks,withPhotos=true,pairPhotos=false){const rows=[['👷 തൊഴിലാളി (Worker)',workerLabel(e.workerName)||e.workerName],['🕐 സമയം (Time)',e.time],['🏛️ അധികാര പരിധി (Jurisdiction)',jdLine(e.circle)],['📍 സ്ഥലം (Place)',[e.placeName,e.ward,e.area].filter(Boolean).join(', ')],['🏷️ തരം (Type)',''],['🗂️ വിഭാഗം (Category)',catMarks(e)],['🧹 ദൈനംദിന ജോലി (Daily work)',regWorksText(e)],['🌙 ശുചീകരണ പ്രവർത്തനങ്ങൾ (നൈറ്റ് ഡ്യൂട്ടി)',nightWorksText(e)],['👥 തൊഴിലാളികൾ (Workers)',workersOf(e)],['📝 തൊഴിലാളികളുടെ പേരുകൾ (Names)',crewOf(e).map(workerLabel).join(', ')],['🗑️ മാലിന്യം (Waste)',e.waste!=null?e.waste+' '+(e.wasteUnit||''):''],['📋 നില (Status)',photoStatus(e)],['📝 കുറിപ്പ് (Notes)',e.notes]].filter(x=>x[1]!==''&&x[1]!=null);
   const gpsRow=e.gps?`<tr><td>🛰️ GPS</td><td><a href="https://maps.google.com/?q=${e.gps.lat},${e.gps.lng}" target="_blank" rel="noopener">${e.gps.lat.toFixed(5)}, ${e.gps.lng.toFixed(5)}</a></td></tr>`:'';
   const grid=k=>{const a=photos.filter(p=>p.kind===k);return a.length?`<div class="rp-sub">${phCap(k)}</div><div class="rp-ph">${a.map(p=>`<figure><img src="${p.url||p.data}" alt="" loading="lazy" data-cap="${phCap(k)}">${phNoteHTML(p)}</figure>`).join('')}</div>`:''};
   return `<div class="rp-e card"><div class="rp-sub" style="font-size:16px">📅 ${fmtDate(e.date)} · ${esc(e.placeName)} ${kindBadge(e)} ${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">സ്കോർ ${e.score}</span>`:''}</div><table>${rows.map(x=>`<tr><td>${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('')}${gpsRow}</table>${e.mass?massBlockHTML(e):''}
@@ -1095,7 +1095,7 @@ function entryWorkTypesHTML(e){const works=e.works||[],ks=kindsOf(e),pl=massPlac
   let h=`<div class="rp-sub" style="font-size:16px">🧹 തൊഴിൽ തരം <span class="en">(Type of work)</span></div>`;
   if(cat)h+=`<div class="ewt-block"><div class="ewt-h">ജോലി വിഭാഗം <span class="en">(Work category)</span></div><div class="pcl ewt cat3">${cat}</div></div>`;
   if(daily)h+=`<div class="ewt-block"><div class="ewt-h">ദൈനം ദിന ശുചീകരണ പ്രവർത്തനങ്ങൾ – ജോലികൾ <span class="en">(Daily cleaning activities – works)</span></div><div class="pcl ewt">${daily}</div></div>`;
-  if(night)h+=`<div class="ewt-block"><div class="ewt-h">നൈറ്റ് ഡ്യൂട്ടി (ശുചീകരണ പ്രവർത്തനങ്ങൾ) – ജോലികൾ <span class="en">(Night duty (Cleaning activities) – works)</span></div><div class="pcl ewt">${night}</div></div>`;
+  if(night)h+=`<div class="ewt-block"><div class="ewt-h">ശുചീകരണ പ്രവർത്തനങ്ങൾ (നൈറ്റ് ഡ്യൂട്ടി) – ജോലികൾ <span class="en">(Cleaning activities (Night duty) – works)</span></div><div class="pcl ewt">${night}</div></div>`;
   const loc=[];
   if(pl)loc.push(boxItem(true,`📍 ചെയ്ത സ്ഥലം <span class="en">(Place where done)</span>: <b>${esc(pl)}</b>${e.mass&&!e.placeId?' <span class="en">(one-off)</span>':''}`));
   if(massWardOf(e)||massAreaOf(e))loc.push((massWardOf(e)?boxItem(true,`വാർഡ് <span class="en">(Ward)</span>: <b>${esc(massWardOf(e))}</b>`):'')+(massAreaOf(e)?boxItem(true,`ഏരിയ <span class="en">(Area)</span>: <b>${esc(massAreaOf(e))}</b>`):''));
