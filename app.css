@@ -948,3 +948,9 @@ body.pf #printSheet .ba-ph figcaption,body.pf #printSheet .phn,body.pf #printShe
 .pdfpage .ba-pack .ba-ph figcaption,.fsheet .ba-pack .ba-ph figcaption{
   font-size:11px!important;font-weight:600;padding:3px 4px 2px!important;text-align:center;color:#111!important}
 .pdfpage .ba-ph,.fsheet .ba-ph,.pdfpage figure,.fsheet figure{break-inside:avoid;page-break-inside:avoid}
+
+/* v55: night duty category + checklist */
+.mwc.kc.nd.on{border-color:#1e3a8a;background:#e8eef9}
+.mwc.kc.nd.on .mwbx{border-color:#1e3a8a;background:#1e3a8a}
+.badge.mwb.ndb{background:#e8eef9;color:#1e3a8a;border-color:#93c5fd}
+#fNightWrap{margin-top:10px;padding:10px 8px;border:1.5px solid #c7d2fe;border-radius:14px;background:#f5f7ff}
