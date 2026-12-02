@@ -1,4 +1,4 @@
-const APP_VER='v57';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v58';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const h=Math.ceil(d.getBoundingClientRect().height);if(h>0)document.documentElement.style.setProperty('--dock-h',h+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1291,6 +1291,28 @@ function reportCoverHTML(list,st,meta,month){const cs=uniqCircles(list||[]);
     <p class="cov-credit">ആപ്പ് ഡെവലപ്പർ: രാഹുൽ കെ.ടി. (Grok സഹായത്തോടെ) · Developed by Rahul K T with Grok</p>
   </div>`}
 
+const PDF_MOTTO_PRE='പൊതു സമൂഹം, പൊതു ജനങ്ങൾ എന്നിവരോടുള്ള സമീപനം പോലെ തന്നെ, ശുചീകരണ പ്രവർത്തന സേവനങ്ങൾ നടത്തുന്ന മുഴുവൻ ജീവനക്കാരോടും യാതൊരു വിധ വിവേചനങ്ങളും ഇല്ലാതെ അവരോടുള്ള പെരുമാറ്റം, ജോലിയുമായി ബന്ധപ്പെട്ടുള്ള അവരുടെ ആരോഗ്യം, സുരക്ഷാ, ക്ഷേമം, തുടങ്ങിയ കാര്യങ്ങളിൽ തിരുവനന്തപുരം നഗരസഭ ';
+const PDF_MOTTO_POST=' ഇവിടുത്തെ എല്ലാ പൊതു സേവന ഉദ്യോഗസ്ഥരും ഒരു പോലെ ശ്രദ്ധയും, പരിഗണനയും നൽകുന്നു';
+function mottoCircleAnd(name){
+  let n=String(name||'').replace(/\s+/g,' ').trim();
+  if(n.startsWith(JD_CITY))n=n.slice(n.indexOf('/')>=0?n.indexOf('/')+1:JD_CITY.length).replace(/^\s*\/\s*/,'').trim();
+  n=n.replace(/\s*സർക്കിളും\s*$/,'').replace(/\s*സർക്കിൾ\s*$/,'').trim();
+  if(!n)n=JD_CIRCLE_DEFAULT.replace(/\s*സർക്കിൾ\s*$/,'').trim();
+  return n+' സർക്കിളും'}
+function mottoCirclesOf(meta){
+  const list=(meta&&Array.isArray(meta.circles)&&meta.circles.length)?meta.circles.map(c=>circleName(c)):[];
+  if(!list.length&&meta&&meta.circle)list.push(circleName(meta.circle));
+  if(!list.length){
+    const jd=(meta&&meta.jdLines&&meta.jdLines[0])||'';
+    let rest=jd;
+    const cut=jd.indexOf('/');
+    if(cut>=0)rest=jd.slice(cut+1).trim();
+    for(const p of rest.split(',')){const s=p.trim();if(s)list.push(s)}
+  }
+  if(!list.length)list.push(JD_CIRCLE_DEFAULT);
+  return list.map(mottoCircleAnd)}
+function pdfMottoText(meta){return PDF_MOTTO_PRE+mottoCirclesOf(meta).join(', ')+PDF_MOTTO_POST}
+const PDF_MOTTO=pdfMottoText();
 function formalHTML(html,meta){const d=document.createElement('div');d.innerHTML=html;
   const h=d.querySelector('.rp-h');const filt=h?.querySelector('.rp-filt')?.textContent||'';if(h)h.remove();
   d.querySelectorAll('svg.ic,.mark,.hic').forEach(x=>x.remove());
@@ -1309,7 +1331,8 @@ function formalHTML(html,meta){const d=document.createElement('div');d.innerHTML
     <tr><td>തീയതി <i>Date</i>: ${line}</td><td>തീയതി <i>Date</i>: ${fmtGen(gen).slice(0,10)}</td><td>തീയതി <i>Date</i>: ${line}</td></tr>
     <tr class="sg"><td>ഒപ്പ് <i>Signature</i>: ${line}</td><td>ഒപ്പ് <i>Signature</i>: ${line}</td><td>ഒപ്പ് <i>Signature</i>: ${line}</td></tr></table></div>`;
   const qrPage=qrs?`<div class="qrwrap"><div class="qrpg"><div class="qrpg-kicker">ശുചീകരണ ജോലി രേഖ · Official work record</div><div class="qrpg-h"><b>അഭിപ്രായം രേഖപ്പെടുത്തുക</b><span>Record remarks and feedback</span></div><p class="qrpg-lead">ഈ പേജിലെ QR കോഡ് സ്കാൻ ചെയ്ത് അഭിപ്രായം അറിയിക്കാം. ഉദ്യോഗസ്ഥർക്ക് ലോഗിൻ ഐച്ഛികം. <i>Scan a code on this last page to record remarks. Officer login is optional.</i></p>${qrPairHTML(meta.officerUrl,meta.publicUrl,'lg')}<p class="qrpg-id">റിപ്പോർട്ട് <i>Report</i>: <b>${esc(meta.id||'')}</b></p></div></div>`:'';
-  const end=(qrs||sign)?`<div class="endwrap">${qrPage}${sign}</div>`:sign;
+  const motto=`<div class="pdfmotto">${esc(pdfMottoText(meta))}</div>`;
+  const end=`<div class="endwrap">${qrPage}<div class="endfoot">${sign}${motto}</div></div>`;
   return cover+head+d.innerHTML+(meta.review?`<div class="rvwrap">${meta.review}</div>`:'')+end}
 function reportMeta(){const fk=[$('#rArea').value,$('#rWard').value,$('#rPlace').value,$('#rWorker').value,$('#rType').value].join('|');let hsh=0;for(const c of fk)hsh=(hsh*31+c.charCodeAt(0))>>>0;const sfx=fk.replace(/\|/g,'')?'-F'+hsh.toString(36).slice(0,4).toUpperCase():'';
   if(rMode==='day'){const d=$('#rDate').value||today();return {titleMl:`ദിവസ റിപ്പോർട്ട് – ${fmtDate(d)}`,titleEn:`Daily Cleaning Report – ${d.split('-').reverse().join('/')}`,id:`DR-${d.replace(/-/g,'')}${sfx}`,jdLines:jdOfficeLines(lastReportList)}}
@@ -1353,7 +1376,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
       if(headRows.length){const hdEl=document.createElement('thead');headRows.forEach(r=>hdEl.appendChild(r.cloneNode(true)));w.appendChild(hdEl)}
       const tb=document.createElement('tbody');ch.forEach(r=>tb.appendChild(r));w.appendChild(tb);return w})};
   const split=el=>{if(el.tagName==='TABLE')return splitTable(el);
-    if(el.classList&&(el.classList.contains('endwrap')||el.classList.contains('sigblk')||el.classList.contains('qrwrap')||el.classList.contains('mwbox')||el.classList.contains('teamblk')||el.classList.contains('ewt-block')||el.classList.contains('rm-block')||el.classList.contains('ba-row')||el.classList.contains('ba-ph')))return [el];
+    if(el.classList&&(el.classList.contains('endwrap')||el.classList.contains('endfoot')||el.classList.contains('pdfmotto')||el.classList.contains('sigblk')||el.classList.contains('qrwrap')||el.classList.contains('mwbox')||el.classList.contains('teamblk')||el.classList.contains('ewt-block')||el.classList.contains('rm-block')||el.classList.contains('ba-row')||el.classList.contains('ba-ph')))return [el];
     if(el.offsetHeight<=LIM||!el.children.length||/^(IMG|FIGURE|UL)$/.test(el.tagName))return [el];
     const kids=[...el.children].map(k=>({k,h:outerH(k)}));if(getComputedStyle(el).display==='grid'){const gap=parseFloat(getComputedStyle(el).rowGap)||0;let row=null;for(const x of kids){if(row&&Math.abs(x.k.offsetTop-row.k.offsetTop)<2){row.h=Math.max(row.h,x.h+gap);x.h=0}else{x.h+=gap;row=x}}}const shellPad=el.offsetHeight-kids.reduce((n,x)=>n+x.h,0);
     const chunks=[];let cur=[],acc=Math.max(0,shellPad);
@@ -1819,7 +1842,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
     // safety net: if the server already has a newer version than this page, reload once (or offer the button while a form is open)
     latestVer().then(L=>{if(L&&L!==APP_VER){check();if(formBusy())showUpdateBar();else if(sessionStorage.getItem('updTried')!==L){sessionStorage.setItem('updTried',L);setTimeout(()=>forceUpdate(),1500)}}})
   }).catch(()=>{})}
-window.__app={APP_VER,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
+window.__app={APP_VER,PDF_MOTTO,pdfMottoText,mottoCircleAnd,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
 (function initDock(){syncDock();if(window.ResizeObserver){const d=$('#bottomDock');if(d)new ResizeObserver(syncDock).observe(d)}
   addEventListener('resize',syncDock);addEventListener('orientationchange',()=>setTimeout(syncDock,80));
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncDock).catch(()=>{});

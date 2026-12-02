@@ -823,6 +823,11 @@ body.pf #printSheet .team-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap
 .fsheet .pcl.ewt{margin:0 0 6px}
 .fsheet .endwrap{display:flex;flex-direction:column;justify-content:space-between;gap:16px;break-inside:avoid;page-break-inside:avoid}
 .fsheet .endwrap .sigblk{margin:0}
+/* v58: unsplittable closing motto at the bottom of the last formal PDF page */
+.fsheet .endfoot{display:flex;flex-direction:column;gap:10px;margin-top:auto;break-inside:avoid;page-break-inside:avoid}
+.fsheet .pdfmotto{break-inside:avoid;page-break-inside:avoid;margin:0;padding:8px 12px 9px;text-align:center;font-weight:800;font-size:14.5px;line-height:1.45;color:#14532d;background:#f6f3ea!important;border:1.4px solid #14532d;border-top:3px solid #c59a2e;overflow-wrap:break-word;word-break:keep-all}
+body.pf #printSheet .endfoot,body.pf #printSheet .pdfmotto{break-inside:avoid;page-break-inside:avoid}
+
 /* v54: profile signature in Settings + PDF prepared-by image above the name */
 #v-set .ssig-wrap{margin:0 0 2px}
 #v-set .ssig-wrap .sig{height:150px;background:#fff}
