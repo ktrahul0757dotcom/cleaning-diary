@@ -1,4 +1,4 @@
-const APP_VER='v62';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v63';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1061,14 +1061,7 @@ $('#rWa').onclick=async()=>{const t=await ensureShare();window.open('https://wa.
 $('#rCopy').onclick=async()=>copyText(await ensureShare());
 async function fullReportMeta(){const meta={...reportMeta(),review:await reportReviewHTML(),gen:new Date()};attachReportLinks(meta,lastReportList||[]);upsertReportDoc(meta,lastReportList||[]);
   const st=stats(lastReportList||[]);meta.cover=reportCoverHTML(lastReportList||[],st,meta,rMode==='month'?($('#rMonth').value||today().slice(0,7)):null);return meta}
-$('#rPrint').onclick=async()=>{if(pdfBusy)return;
-  if(!$('#reportOut .rp-h')||reportKey()!==lastReportKey)await makeReport();
-  try{pdfBusy=true;const b=$('#rPrint');if(b)b.disabled=true;
-    if(pdfReady&&pdfReady.key===reportKey()){await openPdfForPrint(pdfReady);return}
-    pdfProg(true,'പ്രിൻ്റ് PDF തയ്യാറാക്കുന്നു… (Preparing formal PDF)',0.05);
-    pdfReady=await buildReportPdf();window.__lastPdf=pdfReady;await openPdfForPrint(pdfReady)}
-  catch(e){console.error(e);$$('.pdfpage').forEach(x=>x.remove());toast('⚠️ PDF ഉണ്ടാക്കാനായില്ല (PDF failed): '+(e.message||e),5000);pdfProg(false)}
-  finally{pdfBusy=false;const b=$('#rPrint');if(b)b.disabled=false;setTimeout(()=>{if(!pdfBusy)pdfProg(false)},4000)}};
+$('#rPrint').onclick=async()=>{if(!$('#reportOut .rp-h')||reportKey()!==lastReportKey)await makeReport();await printFormal($('#reportOut').innerHTML,await fullReportMeta())};
 /* ---------- on-device PDF (html2canvas + jsPDF, vendored for offline) ---------- */
 let pdfReady=null,pdfBusy=false;
 const loadScript=src=>new Promise((res,rej)=>{if(document.querySelector(`script[data-src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.dataset.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s)});
@@ -1146,7 +1139,7 @@ async function buildEntryPdf(id){await Promise.all([loadScript('vendor/html2canv
 /* action: 'share' | 'save' | 'print' */
 async function entryPdfAction(id,act,btn){if(entryPdfBusy)return;entryPdfBusy=true;const b=btn||null;if(b)b.disabled=true;
   detProg(true,act==='print'?'പ്രിൻ്റ് തയ്യാറാക്കുന്നു… (Preparing print)':'PDF തയ്യാറാക്കുന്നു… (Creating PDF)',0.05);if(b&&!b.closest('.detpdf'))toast(act==='print'?'🖨️ പ്രിൻ്റ് തയ്യാറാക്കുന്നു… (Preparing print)':'📄 PDF തയ്യാറാക്കുന്നു… (Creating PDF)',3500);
-  try{if(act==='print'){const r=await buildEntryPdf(id);if(b)b.disabled=false;entryPdfBusy=false;await openPdfForPrint(r);return}
+  try{if(act==='print'){const d=await entryData(id);entryPdfBusy=false;if(b)b.disabled=false;detProg(false);await printFormal(d.html,d.meta);return}
     const r=await buildEntryPdf(id);if(b)b.disabled=false;entryPdfBusy=false;
     if(act==='save'){downloadPdf(r);return}
     const sb=b&&b.id==='detPdf'?b:null;const res=await sharePdf(r,sb?'#detPdf':'#__none','ജോലി റിപ്പോർട്ട്');
@@ -1164,31 +1157,26 @@ function entryPdfMenu(id,btn){let m=$('#epMenu');if(m){const same=m.dataset.id==
   setTimeout(()=>{const close=ev=>{if(!m.contains(ev.target)){m.remove();document.removeEventListener('click',close,true)}};document.addEventListener('click',close,true)},0)}
 /* formal print view (reports and single entries) */
 async function openPdfForPrint(r){
+  /* Kept for Share/Save helpers. Print buttons use printFormal() -> window.print() so the phone's native Print dialog opens. */
   if(!r||!r.blob)return r;
   window.__lastPrintPdf=r;
-  /* Tests can set __pdfSilent to skip dialogs and inspect the same formal PDF Share/Save use. */
   if(window.__pdfSilent)return r;
   const url=URL.createObjectURL(r.blob);
-  const standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||!!window.navigator.standalone;
-  let opened=false;
-  if(!standalone){
-    try{const w=window.open(url,'_blank');
-      if(w){opened=true;const go=()=>{try{w.focus();w.print()}catch(e){}};
-        try{w.addEventListener('load',go)}catch(e){}
-        setTimeout(go,800)}}catch(e){}}
-  if(!opened)downloadPdf(r,'🖨️ ഔപചാരിക PDF തയ്യാർ — തുറന്ന് പ്രിൻ്റ് ചെയ്യാം (Formal PDF ready — open it to print) – '+r.name);
+  try{const a=document.createElement('a');a.href=url;a.download=r.name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
   setTimeout(()=>URL.revokeObjectURL(url),180000);return r}
-/* Print used to call window.print() on HTML (CSS @page footers, eval split). Every Print button now builds the same jsPDF as Share/Save. */
-async function printFormal(html,meta,prog){const p=prog||(()=>{});
-  try{p(true,'പ്രിൻ്റ് PDF തയ്യാറാക്കുന്നു… (Preparing formal PDF)',0.05);
-    await Promise.all([loadScript('vendor/html2canvas.min.js'),loadScript('vendor/jspdf.umd.min.js')]);
-    const pdf=await htmlToPdf(html,(meta&&(meta.titleMl||meta.titleEn))||'Report',typeof prog==='function'?prog:()=>{},meta);
-    p(true,'✅ PDF തയ്യാർ (Ready)',1);
-    const name=((meta&&meta.id)||'Bhadram-Ee-Bhoomi')+'.pdf';
-    const blob=pdf.output('blob');
-    const r={file:new File([blob],name,{type:'application/pdf'}),blob,name,title:(meta&&meta.titleMl)||name,id:meta&&meta.id,pages:pdf.getNumberOfPages()};
-    await openPdfForPrint(r);return r}
-  finally{setTimeout(()=>p(false),800)}}
+async function preparePrintSheet(html,meta){
+  let ps=$('#printSheet');if(!ps){ps=document.createElement('div');ps.id='printSheet';document.body.appendChild(ps)}
+  ps.className='fsheet';ps.innerHTML=formalHTML(html,meta);
+  {const rv=ps.querySelector(':scope>.rvwrap'),end=ps.querySelector(':scope>.endwrap'),sg=ps.querySelector(':scope>.sigblk');if(rv&&end)end.before(rv);else if(rv&&sg)sg.before(rv)}
+  await Promise.all([...ps.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
+  document.body.classList.add('pf');
+  return ps}
+async function printFormal(html,meta){
+  await preparePrintSheet(html,meta);
+  /* Tests set __pdfSilent and then capture the print stylesheet with page.pdf(). */
+  if(window.__pdfSilent)return;
+  const done=()=>{document.body.classList.remove('pf');window.removeEventListener('afterprint',done)};
+  window.addEventListener('afterprint',done);print()}
 /* ---------- formal (letterhead) layout shared by all PDFs and the print view ---------- */
 const EMOJI_RE=/(?![\u2610\u2611\u2612])(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?|[\u{1F3FB}-\u{1F3FF}])*\uFE0F?[ \u00A0]?/gu;
 const noEmoji=t=>String(t||'').replace(/[\u00A9\u00AE\u2122]/g,m=>m).replace(EMOJI_RE,'').replace(/\uFE0F/g,'').replace(/\s{2,}/g,' ').trim();
@@ -1395,12 +1383,29 @@ function textCanvas(parts,w,h){const S=3;const c=document.createElement('canvas'
 function pageImg(cv,hasPh,Q){const jpg=cv.toDataURL('image/jpeg',Q);if(hasPh)return {data:jpg,fmt:'JPEG'};
   const png=cv.toDataURL('image/png');return png.length<jpg.length?{data:png,fmt:'PNG'}:{data:jpg,fmt:'JPEG'}}
 /* render report-style HTML into an A4 PDF (rasterised so Malayalam always renders) */
+/* html2canvas ignores object-fit and stretches the bitmap to the element's CSS width×height.
+   Size photo <img> boxes to the intrinsic aspect (contain) so portraits are never pulled wide. */
+function containRasterImgs(root){if(!root||!root.querySelectorAll)return;
+  const sel='.ba-ph img,.ba-pack img,.team-ph img,.teamblk img,.dr-ph img,.rp-ph img';
+  root.querySelectorAll(sel).forEach(img=>{
+    if(img.closest('.doc-qr,.sg-by,.lh'))return;
+    const nw=img.naturalWidth||0,nh=img.naturalHeight||0;if(!nw||!nh)return;
+    const parent=img.parentElement;
+    const maxW=Math.max(1,(parent&&parent.clientWidth)||img.clientWidth||nw);
+    const mh=parseFloat(getComputedStyle(img).maxHeight);
+    const maxH=(Number.isFinite(mh)&&mh>0)?mh:880;
+    const s=Math.min(maxW/nw,maxH/nh);if(!Number.isFinite(s)||s<=0)return;
+    img.style.width=Math.max(1,Math.round(nw*s))+'px';
+    img.style.height=Math.max(1,Math.round(nh*s))+'px';
+    img.style.maxWidth='none';img.style.maxHeight='none';img.style.aspectRatio='auto';
+    img.style.objectFit='fill';img.style.display='block';img.style.marginLeft='auto';img.style.marginRight='auto'})}
 async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta);
   await Promise.all([loadScript('vendor/html2canvas.min.js'),loadScript('vendor/jspdf.umd.min.js')]);
   try{await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,4000))])}catch(e){}
   const W=794,CONTENT_MM=PDF_PAGE.contentMm,PAGE_H=Math.floor(CONTENT_MM*W/190),MM=190/W;
   const sheet=document.createElement('div');sheet.className='pdfpage'+(meta?' fsheet':'');sheet.innerHTML=html;document.body.appendChild(sheet);
   await Promise.race([Promise.all([...sheet.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):0)),new Promise(r=>setTimeout(r,20000))]);
+  containRasterImgs(sheet);
   // split blocks taller than a page: group their children into page-sized chunks, each wrapped in a shallow copy of the parent
   const LIM=PAGE_H*0.98, FIT=0.92;
   const hd=c=>c.classList.contains('rp-sub')||c.classList.contains('ewt-h')||c.classList.contains('rv-h')||c.classList.contains('rv-sub')||/^H[1-4]$/.test(c.tagName);const isHead=el=>hd(el)||(el.children.length>0&&el.children.length<=2&&[...el.children].every(hd));
@@ -1888,7 +1893,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
     // safety net: if the server already has a newer version than this page, reload once (or offer the button while a form is open)
     latestVer().then(L=>{if(L&&L!==APP_VER){check();if(formBusy())showUpdateBar();else if(sessionStorage.getItem('updTried')!==L){sessionStorage.setItem('updTried',L);setTimeout(()=>forceUpdate(),1500)}}})
   }).catch(()=>{})}
-window.__app={APP_VER,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,openPdfForPrint,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
+window.__app={APP_VER,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
 (function initDock(){syncDock();if(window.ResizeObserver){const d=$('#bottomDock');if(d)new ResizeObserver(syncDock).observe(d)}
   addEventListener('resize',syncDock);addEventListener('orientationchange',()=>setTimeout(syncDock,80));
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncDock).catch(()=>{});

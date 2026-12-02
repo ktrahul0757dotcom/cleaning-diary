@@ -488,7 +488,7 @@ div.thumb{background:var(--brand-50)!important}
 
 /* v23: photos back in the earlier 2-column grid (Before/After side by side) in every PDF + print; whole photo, no crop */
 .pdfpage .dr-ph,.pdfpage .rp-ph{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.pdfpage .dr-ph img,.pdfpage .rp-ph img{width:100%;height:auto;max-height:440px;object-fit:contain;aspect-ratio:auto;display:block;margin:0 auto;background:none}
+.pdfpage .dr-ph img,.pdfpage .rp-ph img{width:auto;max-width:100%;height:auto;max-height:440px;object-fit:contain;aspect-ratio:auto;display:block;margin:0 auto;background:none}
 .pdfpage .dr-ph figure:only-child,.pdfpage .rp-ph img:only-child{grid-column:1/-1}
 .pdfpage .dr-ph figure:only-child img,.pdfpage .rp-ph img:only-child{width:auto;max-width:100%;max-height:560px}
 .pdfpage .dr-ph figcaption{margin-top:4px}
@@ -529,14 +529,8 @@ div.thumb{background:var(--brand-50)!important}
 .rv-by{margin-top:10px;font-size:12.5px;color:#374151}.rv-by .sg-line{display:inline-block;min-width:180px}
 .rvwrap{display:none}
 body.pf #printSheet .rvwrap{display:block}
-@media print{body.pf #printSheet .rvwrap{break-before:page;break-after:page}body.pf #printSheet .rv-ct tr,body.pf #printSheet .rv-of tr{break-inside:avoid}}
-@media print{
-  body.pf #printSheet .rv-h{padding:8px 10px;margin-bottom:8px}body.pf #printSheet .rv-h b{font-size:18px}body.pf #printSheet .rv-h .rv-h2{font-size:16px;margin-top:4px;font-weight:700}body.pf #printSheet .rv-h .rv-dt{margin-top:4px;font-size:14.5px;color:#111}
-  body.pf #printSheet .rv-of td,body.pf #printSheet .rv-ct td,body.pf #printSheet .rv-of th,body.pf #printSheet .rv-ct th{padding:4px 5px;font-size:14.5px;line-height:1.4;color:#111}
-  body.pf #printSheet .rv-of td{height:auto}body.pf #printSheet .rv-ct td{height:16mm}
-  body.pf #printSheet .rv-ct td.rvq{width:47%;font-size:14.5px}body.pf #printSheet .rv-ct .rvx{width:11%}body.pf #printSheet .rv-ct .rvw{width:25%}
-  body.pf #printSheet .rv-sub{margin:6px 0 4px}body.pf #printSheet .rv-by{margin-top:6px;font-size:14.5px;color:#111}
-}
+/* v63: evaluation typography for print lives in the unified @media print block below (keep eval+motto on one A4 page). */
+@media print{body.pf #printSheet .rv-ct tr,body.pf #printSheet .rv-of tr{break-inside:avoid;page-break-inside:avoid}}
 /* v25: officers' evaluation inside the entry form */
 .rvform{margin-top:14px;border:1.5px solid #d6c6f5;background:#faf7ff;border-radius:12px;padding:0 10px}
 details.more.rvform>summary{display:flex;align-items:flex-start;gap:8px;padding:11px 2px;font-weight:700;line-height:1.4;cursor:pointer}
@@ -579,7 +573,7 @@ details.more.rvform>summary .ic{flex:0 0 auto;margin-top:2px}
 .fsheet .rv-ct td.rvq{font-size:15px}
 .fsheet .rv-by{font-size:15px;color:#111}
 .fsheet .rv-bx{width:20px;height:20px;line-height:18px;font-size:16px;border-color:#111;color:#111}
-body.pf #printSheet{font-size:16px;line-height:1.5;color:#111}
+body.pf #printSheet{font-size:14px;line-height:1.35;color:#111}
 /* v27: Present Status photos (ഇപ്പോഴത്തെ അവസ്ഥ) */
 .dot.present{background:var(--info,#1d5f99)}.dot.team{background:#7c3aed}
 #phHint{margin:10px 2px 4px;line-height:1.45}
@@ -605,19 +599,22 @@ body.pf #printSheet{font-size:16px;line-height:1.5;color:#111}
 .pdfpage.fsheet .pdfmotto{padding:5px 10px 6px;font-size:13px;line-height:1.35;margin-top:auto}
 
 @media print{
-  body.pf #printSheet .rvwrap{break-before:page;break-after:page;break-inside:avoid;page-break-inside:avoid}
-  body.pf #printSheet .rv-h{padding:4px 8px;margin-bottom:3px}
-  body.pf #printSheet .rv-h b{font-size:16.5px;line-height:1.25}
-  body.pf #printSheet .rv-h .rv-h2{font-size:14px;line-height:1.28;margin-top:2px;font-weight:700}
-  body.pf #printSheet .rv-h .rv-dt{margin-top:2px;font-size:13.5px;color:#111}
-  body.pf #printSheet .rv-of td,body.pf #printSheet .rv-ct td,body.pf #printSheet .rv-of th,body.pf #printSheet .rv-ct th{padding:2px 5px;font-size:14.5px;line-height:1.28;color:#111}
-  body.pf #printSheet .rv-of td{height:auto!important}
-  body.pf #printSheet .rv-ct td{height:auto!important}
-  body.pf #printSheet .rv-ct td.rvq{width:52%;font-size:14.5px}
-  body.pf #printSheet .rv-ct .rvx{width:11%}
-  body.pf #printSheet .rv-ct .rvw{width:22%}
-  body.pf #printSheet .rv-sub{margin:2px 0 1px;font-size:15.5px!important}
-  body.pf #printSheet .rv-by{margin-top:3px;font-size:14.5px;color:#111;break-before:avoid;page-break-before:avoid}
+  /* v63: compact enough that the evaluation table + #rvMotto dignity statement
+     stay on ONE A4 portrait page (printable height ~269mm). Do not use display:flex
+     on .rvwrap — Chrome often splits flex children even with break-inside:avoid. */
+  body.pf #printSheet .rvwrap{display:block!important;min-height:0!important;max-height:none;break-before:page;page-break-before:always;break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}
+  body.pf #printSheet .rv-h{padding:3px 8px;margin:0 0 3px}
+  body.pf #printSheet .rv-h b{font-size:13.5px;line-height:1.22}
+  body.pf #printSheet .rv-h .rv-h2{font-size:11.5px;line-height:1.22;margin-top:1px;font-weight:700}
+  body.pf #printSheet .rv-h .rv-dt{margin-top:1px;font-size:11.5px;color:#111}
+  body.pf #printSheet .rv-of td,body.pf #printSheet .rv-ct td,body.pf #printSheet .rv-of th,body.pf #printSheet .rv-ct th{padding:1px 4px;font-size:12px;line-height:1.22;color:#111;height:auto!important}
+  body.pf #printSheet .rv-ct td.rvq{width:52%;font-size:11.5px;line-height:1.22}
+  body.pf #printSheet .rv-ct .rvx{width:11%;font-size:11px}
+  body.pf #printSheet .rv-ct .rvw{width:22%;font-size:11.5px}
+  body.pf #printSheet .rv-sub{margin:2px 0 1px;font-size:13px!important;line-height:1.22}
+  body.pf #printSheet .rv-by{margin-top:2px;font-size:12px;color:#111;break-before:avoid;page-break-before:avoid}
+  body.pf #printSheet .rv-bx{width:14px;height:14px;line-height:12px;font-size:12px}
+  body.pf #printSheet .rvwrap .pdfmotto,body.pf #printSheet .pdfmotto{margin-top:4px;padding:4px 8px;font-size:11.5px;line-height:1.3;break-inside:avoid;page-break-inside:avoid;break-before:avoid;page-break-before:avoid}
   body.pf #printSheet .rv-ct tr,body.pf #printSheet .rv-of tr,body.pf #printSheet .rv-h,body.pf #printSheet .rv-by{break-inside:avoid;page-break-inside:avoid}
 }
 
@@ -689,7 +686,7 @@ body.pf #printSheet .dr-ph figure{margin:0 0 8px}
 .fsheet .ba-ph{margin:0;border:1.6px solid #14532d;background:#fff!important;padding:0 0 6px;break-inside:avoid}
 .fsheet .ba-lbl{background:#14532d!important;color:#fff!important;font-size:15px!important;font-weight:800;padding:5px 8px;letter-spacing:.2px}
 .fsheet .ba-lbl i{color:#fff!important;font-style:normal;font-weight:650;font-size:13px}
-.fsheet .ba-ph img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#f3f1ea;display:block;border:0;border-radius:0!important}
+.fsheet .ba-ph img{width:auto;max-width:100%;height:auto;max-height:520px;aspect-ratio:auto;object-fit:contain;object-position:center;background:#f3f1ea;display:block;margin:0 auto;border:0;border-radius:0!important}
 .fsheet .ba-ph figcaption,.fsheet .ba-ph .phn{font-size:14px!important;color:#111!important;font-weight:600;text-align:center;padding:4px 8px 0;line-height:1.4}
 .fsheet .ba-ph.empty{min-height:160px;display:flex;flex-direction:column}
 .fsheet .ba-miss{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;font-weight:700;color:#333;padding:16px}
@@ -740,7 +737,7 @@ body.pf #printSheet .dr-ph figure{margin:0 0 8px}
 #reportOut .ba-ph{margin:0;border:1.5px solid var(--brand,#14532d);background:#fff;padding:0 0 6px;min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box}
 #reportOut .ba-lbl{background:var(--brand,#14532d);color:#fff;font-size:13.5px;font-weight:800;padding:5px 8px}
 #reportOut .ba-lbl i{color:#fff;font-style:normal;font-weight:650;font-size:12px}
-#reportOut .ba-ph img{width:100%;max-width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:var(--surface-2);display:block;border:0;border-radius:0}
+#reportOut .ba-ph img{width:auto;max-width:100%;height:auto;max-height:280px;aspect-ratio:auto;object-fit:contain;object-position:center;background:var(--surface-2);display:block;margin:0 auto;border:0;border-radius:0}
 #reportOut .ba-ph figcaption,#reportOut .ba-ph .phn{font-size:12.5px;text-align:center;padding:4px 6px 0;line-height:1.35;overflow-wrap:anywhere;word-break:keep-all}
 #reportOut .ba-miss{text-align:center;font-size:13.5px;font-weight:700;padding:16px}
 #reportOut img.fbph{max-width:100%;height:auto;display:block}
@@ -831,8 +828,8 @@ body.pf #printSheet .endfoot,body.pf #printSheet .pdfmotto{break-inside:avoid;pa
 .pdfmotto.rvmotto{display:block;margin:12px 0 0;padding:10px 12px;text-align:center;font-weight:800;font-size:14.5px;line-height:1.45;color:var(--brand);background:var(--brand-50);border:1.4px solid var(--brand);border-top:3px solid var(--sun);border-radius:12px;overflow-wrap:break-word;word-break:keep-all}
 .pdfmotto.rvmotto[hidden]{display:none}
 .fsheet .rvwrap .pdfmotto,.pdfpage.fsheet .pdfmotto{margin-top:auto}
-body.pf #printSheet .rvwrap{min-height:0;max-height:none;display:flex;flex-direction:column}
-body.pf #printSheet .rvwrap .pdfmotto{margin-top:auto}
+body.pf #printSheet .rvwrap{min-height:0!important;max-height:none;display:block;break-before:page;break-after:page;break-inside:avoid;page-break-inside:avoid}
+body.pf #printSheet .rvwrap .pdfmotto{margin-top:4px;break-inside:avoid;page-break-inside:avoid;break-before:avoid;page-break-before:avoid}
 
 
 /* v54: profile signature in Settings + PDF prepared-by image above the name */
@@ -850,7 +847,45 @@ body.pf #printSheet .rvwrap .pdfmotto{margin-top:auto}
 .fsheet .endwrap .qrpg-id{margin:8px 0 0}
 .pdfpage.fsheet .endwrap{flex:1;min-height:0}
 body.pf #printSheet .qrwrap{break-before:auto}
-body.pf #printSheet .endwrap{break-before:page;break-inside:avoid;page-break-inside:avoid;min-height:230mm;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+body.pf #printSheet .endwrap{break-before:page;break-inside:avoid;page-break-inside:avoid;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+@media print and (orientation:portrait){
+  @page{size:A4 portrait;margin:12mm 12mm 14mm}
+  body.pf #printSheet .endwrap{min-height:230mm}
+}
+@media print and (orientation:landscape){
+  /* Tighter margins + type so eval + dignity fit the ~190mm landscape printable area. */
+  @page{size:A4 landscape;margin:8mm 10mm 10mm}
+  body.pf #printSheet .endwrap{min-height:0}
+  body.pf #printSheet .rv-h{padding:2px 6px;margin-bottom:2px}
+  body.pf #printSheet .rv-h b{font-size:12px;line-height:1.15}
+  body.pf #printSheet .rv-h .rv-h2{font-size:10.5px;line-height:1.15;margin-top:1px}
+  body.pf #printSheet .rv-h .rv-dt{font-size:10px;margin-top:1px}
+  body.pf #printSheet .rv-of td,body.pf #printSheet .rv-ct td,body.pf #printSheet .rv-of th,body.pf #printSheet .rv-ct th{padding:0 3px;font-size:10.5px;line-height:1.15}
+  body.pf #printSheet .rv-ct td.rvq{font-size:10px;line-height:1.15}
+  body.pf #printSheet .rv-sub{margin:1px 0;font-size:11px!important}
+  body.pf #printSheet .rv-by{margin-top:1px;font-size:10.5px}
+  body.pf #printSheet .rv-bx{width:12px;height:12px;line-height:10px;font-size:10px}
+  body.pf #printSheet .pdfmotto,body.pf #printSheet .rvwrap .pdfmotto{padding:3px 6px;font-size:10px;line-height:1.22;margin-top:3px}
+  body.pf #printSheet .ba-pack .ba-ph img,body.pf #printSheet .ba-ph img{max-height:36mm!important}
+  /* Keep QR + signature last page together on landscape A4 (~192mm printable). */
+  body.pf #printSheet .endwrap{min-height:0!important;gap:4px;justify-content:flex-start}
+  body.pf #printSheet .endwrap .qrpg{padding:6px 8px}
+  body.pf #printSheet .endwrap .qrpg-kicker{font-size:11px;margin-bottom:2px}
+  body.pf #printSheet .endwrap .qrpg-h{margin:0 0 4px;padding:2px 0}
+  body.pf #printSheet .endwrap .qrpg-h b{font-size:15px;line-height:1.2}
+  body.pf #printSheet .endwrap .qrpg-h span{font-size:11px;margin-top:0}
+  body.pf #printSheet .endwrap .qrpg-lead{margin:0 0 4px;font-size:11px;line-height:1.2}
+  body.pf #printSheet .endwrap .qrpg-lead i{font-size:10px}
+  body.pf #printSheet .endwrap .qrpg-id{margin:3px 0 0;font-size:11.5px}
+  body.pf #printSheet .qr-pair,body.pf #printSheet .endwrap .qr-pair{margin:3px 0;gap:6px}
+  body.pf #printSheet .qr-card img.doc-qr,body.pf #printSheet .qr-pair.lg .qr-card img.doc-qr,body.pf #printSheet .qr-pair.sm .qr-card img.doc-qr{width:58px!important;height:58px!important}
+  body.pf #printSheet .sigblk th{font-size:10.5px;padding:2px 4px;line-height:1.15}
+  body.pf #printSheet .sigblk td{height:18px;font-size:10.5px;line-height:1.15;padding:1px 4px}
+  body.pf #printSheet .sigblk tr.sg td{height:24px}
+  body.pf #printSheet .sigblk .sg-img{max-height:9mm;margin:0 auto 1px}
+  body.pf #printSheet .sigblk td.sg-by{padding:2px 4px}
+}
+
 
 /* v41: two optional group-photo slots (duty start / duty end) */
 .teamslot{border:1px solid var(--line,#d5ddd8);border-radius:14px;padding:10px;margin:0 0 12px;background:var(--surface,#fff);overflow:hidden;max-width:100%;box-sizing:border-box}
@@ -878,19 +913,22 @@ body.pf #printSheet .teamblk:has(+ .rp-sub){break-after:page;page-break-after:al
 /* v44: 8 work photos per formal PDF page (4 Before|After rows). Team / QR pages unchanged. */
 .pdfpage .ba-pack,.fsheet .ba-pack{break-inside:avoid;page-break-inside:avoid;margin:0 0 8px}
 .pdfpage .ba-pack .rp-sub,.fsheet .ba-pack .rp-sub{margin:2px 0 6px!important;padding:0 0 2px!important;font-size:14px!important;line-height:1.25}
-.pdfpage .ba-pack .ba-row,.fsheet .ba-pack .ba-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:0 0 6px;page-break-inside:avoid;break-inside:avoid}
+.pdfpage .ba-pack .ba-row,.fsheet .ba-pack .ba-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:0 0 6px;page-break-inside:avoid;break-inside:avoid;align-items:start}
 .pdfpage .ba-pack .ba-row.present,.fsheet .ba-pack .ba-row.present,
 .pdfpage .ba-pack .ba-row.present.odd,.fsheet .ba-pack .ba-row.present.odd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.pdfpage .ba-pack .ba-ph,.fsheet .ba-pack .ba-ph{margin:0;padding:0 0 2px;min-width:0}
-.pdfpage .ba-pack .ba-lbl,.fsheet .ba-pack .ba-lbl{font-size:11.5px!important;font-weight:800;padding:3px 6px!important;line-height:1.25;letter-spacing:0}
+.pdfpage .ba-pack .ba-ph,.fsheet .ba-pack .ba-ph{margin:0;padding:0 0 2px;min-width:0;display:flex;flex-direction:column;align-items:center;background:#fff}
+/* Do not set both width and height on the <img> — html2canvas ignores object-fit and would stretch portraits wide. */
+.pdfpage .ba-pack .ba-lbl,.fsheet .ba-pack .ba-lbl{font-size:11.5px!important;font-weight:800;padding:3px 6px!important;line-height:1.25;letter-spacing:0;width:100%;box-sizing:border-box}
 .pdfpage .ba-pack .ba-lbl i,.fsheet .ba-pack .ba-lbl i{font-size:10.5px!important;font-weight:650}
-.pdfpage .ba-pack .ba-ph img,.fsheet .ba-pack .ba-ph img{width:100%;height:200px;max-height:200px;aspect-ratio:auto;object-fit:contain;object-position:center;background:#f3f1ea;display:block;border:0;border-radius:0!important}
+.pdfpage .ba-pack .ba-ph img,.fsheet .ba-pack .ba-ph img{width:auto!important;max-width:100%!important;height:auto!important;max-height:240px!important;aspect-ratio:auto!important;object-fit:contain;object-position:center;background:#f3f1ea;display:block;margin:0 auto;border:0;border-radius:0!important}
 .pdfpage .ba-pack .ba-ph figcaption,.fsheet .ba-pack .ba-ph figcaption,
-.pdfpage .ba-pack .ba-ph .phn,.fsheet .ba-pack .ba-ph .phn{font-size:10.5px!important;font-weight:600;line-height:1.25!important;padding:2px 4px 0!important;max-height:2.6em;overflow:hidden;text-align:center;color:#111!important}
-.pdfpage .ba-pack .ba-miss,.fsheet .ba-pack .ba-miss{height:200px;min-height:200px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;font-weight:700;padding:8px;box-sizing:border-box}
-body.pf #printSheet .ba-pack{break-inside:avoid;page-break-inside:avoid}
-body.pf #printSheet .ba-pack .ba-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2.5mm;margin:0 0 2.5mm}
-body.pf #printSheet .ba-pack .ba-ph img{height:48mm;max-height:48mm;object-fit:contain;aspect-ratio:auto}
+.pdfpage .ba-pack .ba-ph .phn,.fsheet .ba-pack .ba-ph .phn{font-size:10.5px!important;font-weight:600;line-height:1.25!important;padding:2px 4px 0!important;max-height:none;overflow:visible;text-align:center;color:#111!important;width:100%;box-sizing:border-box;overflow-wrap:anywhere;word-break:keep-all}
+.pdfpage .ba-pack .ba-miss,.fsheet .ba-pack .ba-miss{min-height:80px;height:auto;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;font-weight:700;padding:8px;box-sizing:border-box;width:100%}
+body.pf #printSheet .ba-pack,body.pf #printSheet .ba-row,body.pf #printSheet .ba-ph,body.pf #printSheet .ewt-block{break-inside:avoid;page-break-inside:avoid}
+body.pf #printSheet .ba-pack .ba-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2.5mm;margin:0 0 2.5mm;align-items:start}
+body.pf #printSheet .ba-pack .ba-ph img,body.pf #printSheet .ba-ph img,body.pf #printSheet .dr-ph img,body.pf #printSheet .rp-ph img{
+  width:auto!important;max-width:100%!important;height:auto!important;max-height:52mm!important;
+  aspect-ratio:auto!important;object-fit:contain;display:block;margin:0 auto}
 
 /* v48: Before/After Camera/Gallery tiles sat under the sticky Save bar.
    The bar was frosted, so the tiles showed through and looked tappable, but the tap hit Save. */
