@@ -1,4 +1,4 @@
-const APP_VER='v60';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v61';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const h=Math.ceil(d.getBoundingClientRect().height);if(h>0)document.documentElement.style.setProperty('--dock-h',h+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1061,7 +1061,14 @@ $('#rWa').onclick=async()=>{const t=await ensureShare();window.open('https://wa.
 $('#rCopy').onclick=async()=>copyText(await ensureShare());
 async function fullReportMeta(){const meta={...reportMeta(),review:await reportReviewHTML(),gen:new Date()};attachReportLinks(meta,lastReportList||[]);upsertReportDoc(meta,lastReportList||[]);
   const st=stats(lastReportList||[]);meta.cover=reportCoverHTML(lastReportList||[],st,meta,rMode==='month'?($('#rMonth').value||today().slice(0,7)):null);return meta}
-$('#rPrint').onclick=async()=>{if(!$('#reportOut .rp-h')||reportKey()!==lastReportKey)await makeReport();await printFormal($('#reportOut').innerHTML,await fullReportMeta())};
+$('#rPrint').onclick=async()=>{if(pdfBusy)return;
+  if(!$('#reportOut .rp-h')||reportKey()!==lastReportKey)await makeReport();
+  try{pdfBusy=true;const b=$('#rPrint');if(b)b.disabled=true;
+    if(pdfReady&&pdfReady.key===reportKey()){await openPdfForPrint(pdfReady);return}
+    pdfProg(true,'പ്രിൻ്റ് PDF തയ്യാറാക്കുന്നു… (Preparing formal PDF)',0.05);
+    pdfReady=await buildReportPdf();window.__lastPdf=pdfReady;await openPdfForPrint(pdfReady)}
+  catch(e){console.error(e);$$('.pdfpage').forEach(x=>x.remove());toast('⚠️ PDF ഉണ്ടാക്കാനായില്ല (PDF failed): '+(e.message||e),5000);pdfProg(false)}
+  finally{pdfBusy=false;const b=$('#rPrint');if(b)b.disabled=false;setTimeout(()=>{if(!pdfBusy)pdfProg(false)},4000)}};
 /* ---------- on-device PDF (html2canvas + jsPDF, vendored for offline) ---------- */
 let pdfReady=null,pdfBusy=false;
 const loadScript=src=>new Promise((res,rej)=>{if(document.querySelector(`script[data-src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.dataset.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s)});
@@ -1139,7 +1146,7 @@ async function buildEntryPdf(id){await Promise.all([loadScript('vendor/html2canv
 /* action: 'share' | 'save' | 'print' */
 async function entryPdfAction(id,act,btn){if(entryPdfBusy)return;entryPdfBusy=true;const b=btn||null;if(b)b.disabled=true;
   detProg(true,act==='print'?'പ്രിൻ്റ് തയ്യാറാക്കുന്നു… (Preparing print)':'PDF തയ്യാറാക്കുന്നു… (Creating PDF)',0.05);if(b&&!b.closest('.detpdf'))toast(act==='print'?'🖨️ പ്രിൻ്റ് തയ്യാറാക്കുന്നു… (Preparing print)':'📄 PDF തയ്യാറാക്കുന്നു… (Creating PDF)',3500);
-  try{if(act==='print'){const d=await entryData(id);entryPdfBusy=false;if(b)b.disabled=false;detProg(false);await printFormal(d.html,d.meta);return}
+  try{if(act==='print'){const r=await buildEntryPdf(id);if(b)b.disabled=false;entryPdfBusy=false;await openPdfForPrint(r);return}
     const r=await buildEntryPdf(id);if(b)b.disabled=false;entryPdfBusy=false;
     if(act==='save'){downloadPdf(r);return}
     const sb=b&&b.id==='detPdf'?b:null;const res=await sharePdf(r,sb?'#detPdf':'#__none','ജോലി റിപ്പോർട്ട്');
@@ -1156,11 +1163,34 @@ function entryPdfMenu(id,btn){let m=$('#epMenu');if(m){const same=m.dataset.id==
   m.querySelectorAll('button').forEach(x=>x.onclick=ev=>{ev.stopPropagation();m.remove();if(x.dataset.a==='delete')deleteEntry(id);else entryPdfAction(id,x.dataset.a,btn)});
   setTimeout(()=>{const close=ev=>{if(!m.contains(ev.target)){m.remove();document.removeEventListener('click',close,true)}};document.addEventListener('click',close,true)},0)}
 /* formal print view (reports and single entries) */
-async function printFormal(html,meta){let ps=$('#printSheet');if(!ps){ps=document.createElement('div');ps.id='printSheet';document.body.appendChild(ps)}
-  let pride=$('#printPride');if(!pride){pride=document.createElement('div');pride.id='printPride';pride.textContent=PRIDE_ML;document.body.appendChild(pride)}else pride.textContent=PRIDE_ML;
-  ps.className='fsheet';ps.innerHTML=formalHTML(html,meta);{const rv=ps.querySelector(':scope>.rvwrap'),end=ps.querySelector(':scope>.endwrap'),sg=ps.querySelector(':scope>.sigblk');if(rv&&end)end.before(rv);else if(rv&&sg)sg.before(rv)}
-  await Promise.all([...ps.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
-  document.body.classList.add('pf');const done=()=>{document.body.classList.remove('pf');window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);print()}
+async function openPdfForPrint(r){
+  if(!r||!r.blob)return r;
+  window.__lastPrintPdf=r;
+  /* Tests can set __pdfSilent to skip dialogs and inspect the same formal PDF Share/Save use. */
+  if(window.__pdfSilent)return r;
+  const url=URL.createObjectURL(r.blob);
+  const standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||!!window.navigator.standalone;
+  let opened=false;
+  if(!standalone){
+    try{const w=window.open(url,'_blank');
+      if(w){opened=true;const go=()=>{try{w.focus();w.print()}catch(e){}};
+        try{w.addEventListener('load',go)}catch(e){}
+        setTimeout(go,800)}}catch(e){}}
+  if(!opened)downloadPdf(r,'🖨️ ഔപചാരിക PDF തയ്യാർ — തുറന്ന് പ്രിൻ്റ് ചെയ്യാം (Formal PDF ready — open it to print) – '+r.name);
+  setTimeout(()=>URL.revokeObjectURL(url),180000);return r}
+/* Print used to call window.print() on HTML. Android Save-as-PDF then used CSS @page footers
+   ("Generated by… Page N of M"), hid #printPride, and split the evaluation so the dignity
+   statement landed alone on the next page. Every Print button now builds the same jsPDF as Share/Save. */
+async function printFormal(html,meta,prog){const p=prog||(()=>{});
+  try{p(true,'പ്രിൻ്റ് PDF തയ്യാറാക്കുന്നു… (Preparing formal PDF)',0.05);
+    await Promise.all([loadScript('vendor/html2canvas.min.js'),loadScript('vendor/jspdf.umd.min.js')]);
+    const pdf=await htmlToPdf(html,(meta&&(meta.titleMl||meta.titleEn))||'Report',typeof prog==='function'?prog:()=>{},meta);
+    p(true,'✅ PDF തയ്യാർ (Ready)',1);
+    const name=((meta&&meta.id)||'Bhadram-Ee-Bhoomi')+'.pdf';
+    const blob=pdf.output('blob');
+    const r={file:new File([blob],name,{type:'application/pdf'}),blob,name,title:(meta&&meta.titleMl)||name,id:meta&&meta.id,pages:pdf.getNumberOfPages()};
+    await openPdfForPrint(r);return r}
+  finally{setTimeout(()=>p(false),800)}}
 /* ---------- formal (letterhead) layout shared by all PDFs and the print view ---------- */
 const EMOJI_RE=/(?![\u2610\u2611\u2612])(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?|[\u{1F3FB}-\u{1F3FF}])*\uFE0F?[ \u00A0]?/gu;
 const noEmoji=t=>String(t||'').replace(/[\u00A9\u00AE\u2122]/g,m=>m).replace(EMOJI_RE,'').replace(/\uFE0F/g,'').replace(/\s{2,}/g,' ').trim();
@@ -1570,7 +1600,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
       if(i>1)pdf.addImage(textCanvas({l:'ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം',r:noEmoji(meta.titleMl),top:true},718,22),'PNG',10,2.2,190,190*22/718,undefined,'FAST')}
     else{pdf.setFontSize(10);pdf.setTextColor(17);pdf.text(`Bhadram Ee Bhoomi - Daily Cleaning  |  ${title}  |  ${i}/${n}`,105,292,{align:'center'})}}
   return pdf}
-function downloadPdf(r){const u=URL.createObjectURL(r.blob);const a=document.createElement('a');a.href=u;a.download=r.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('⬇️ PDF ഡൗൺലോഡ് ചെയ്തു (Downloaded) – '+r.name,4000)}
+function downloadPdf(r,msg){const u=URL.createObjectURL(r.blob);const a=document.createElement('a');a.href=u;a.download=r.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast(msg||('⬇️ PDF ഡൗൺലോഡ് ചെയ്തു (Downloaded) – '+r.name),4000)}
 async function sharePdf(r,btnSel='#rPdf',kind){
   if(navigator.canShare&&navigator.share&&navigator.canShare({files:[r.file]})){
     try{await navigator.share({files:[r.file],title:'ഭദ്രം ഈ ഭൂമി – '+(kind||(rMode==='day'?'ദിവസ റിപ്പോർട്ട്':'മാസ റിപ്പോർട്ട്')),text:'ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം: '+r.title});return 'shared'}
@@ -1868,7 +1898,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
     // safety net: if the server already has a newer version than this page, reload once (or offer the button while a form is open)
     latestVer().then(L=>{if(L&&L!==APP_VER){check();if(formBusy())showUpdateBar();else if(sessionStorage.getItem('updTried')!==L){sessionStorage.setItem('updTried',L);setTimeout(()=>forceUpdate(),1500)}}})
   }).catch(()=>{})}
-window.__app={APP_VER,PDF_MOTTO,PRIDE_ML,PDF_PAGE,pdfMottoText,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
+window.__app={APP_VER,PDF_MOTTO,PRIDE_ML,PDF_PAGE,pdfMottoText,printFormal,openPdfForPrint,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
 (function initDock(){syncDock();if(window.ResizeObserver){const d=$('#bottomDock');if(d)new ResizeObserver(syncDock).observe(d)}
   addEventListener('resize',syncDock);addEventListener('orientationchange',()=>setTimeout(syncDock,80));
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncDock).catch(()=>{});
