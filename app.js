@@ -1,4 +1,4 @@
-const APP_VER='v63';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v64';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1023,7 +1023,7 @@ async function makeDaily(){const tok=++reportToken;const d=$('#rDate').value||($
   else h+=emptyHTML('inbox','ഈ ദിവസം ജോലി എൻട്രികൾ ഇല്ല','No work entries this day');
   if(can.remark())h+=fieldRemarksHTML(ofList);
   if(can.staff())h+=`<div class="rp-sub" style="font-size:15px">🗣️ സ്ഥലവാസികളുടെ അഭിപ്രായം / നിർദ്ദേശങ്ങൾ (Resident feedback & suggestions)</div>`+dayFbHTML(fbList)+sqDayHTML(sqList);
-  h+=CREDIT();$('#reportOut').innerHTML=h;
+  h+=CREDIT();$('#reportOut').innerHTML=h;layoutReportPhotos($('#reportOut'));
   const L=[`🧹 ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം`,`🏛️ ${jdLine(uniqCircles(list).join(', '))}`,`📅 ദിവസ റിപ്പോർട്ട് (Daily report): ${fmtDate(d)}`,filt?`🔎 ${[a,w,pn,wk,rty?typeInfo(rty).ml:''].filter(Boolean).join(' · ')}`:'',
     `✅ സ്ഥലം പൂർത്തി (Places done): ${k?doneN:doneN+'/'+pls.length}`,`🧹 ജോലി (Entries): ${list.length}`,catSumText(list),`⭐ സ്കോർ (Avg score): ${st.avg??'–'}`,`💬 അഭിപ്രായം (Remarks): ${rcount} · ബാക്കി (awaiting) ${st.awaiting}`,
     can.staff()?`🗣️ സ്ഥലവാസി അഭിപ്രായം (Resident feedback): ${fbList.length}${fbAvg!=null?' · ശരാശരി '+fbAvg.toFixed(1)+'★':''}`:'',
@@ -1052,7 +1052,7 @@ async function makeMonthly(){const tok=++reportToken;const m=$('#rMonth').value|
   for(const e of list){const [ps,rs]=await Promise.all([withPh?getDocs(collection(db,'entries',e.id,'photos')):null,getDocs(collection(db,'entries',e.id,'remarks'))]);if(tok!==reportToken)return;
     h+=entryHTML(e,ps?ps.docs.map(d=>d.data()).sort((x,z)=>x.ts-z.ts):[],rs.docs.map(d=>d.data({serverTimestamps:'estimate'})).sort((x,z)=>(x.createdAt?.seconds||0)-(z.createdAt?.seconds||0)),withPh,true)}
   if(can.remark())h+=fieldRemarksHTML(ofList);
-  h+=`<p class="hint center">തയ്യാറാക്കിയത് (Generated): ${new Date().toLocaleString('en-IN')} · ${esc(meDoc?.name||'')} · ഭദ്രം ഈ ഭൂമി (Bhadram Ee Bhoomi)<br>ആപ്പ് ഡെവലപ്പർ: രാഹുൽ കെ.ടി. (Grok സഹായത്തോടെ) · Developed by Rahul K T with Grok</p>`;$('#reportOut').innerHTML=h;
+  h+=`<p class="hint center">തയ്യാറാക്കിയത് (Generated): ${new Date().toLocaleString('en-IN')} · ${esc(meDoc?.name||'')} · ഭദ്രം ഈ ഭൂമി (Bhadram Ee Bhoomi)<br>ആപ്പ് ഡെവലപ്പർ: രാഹുൽ കെ.ടി. (Grok സഹായത്തോടെ) · Developed by Rahul K T with Grok</p>`;$('#reportOut').innerHTML=h;layoutReportPhotos($('#reportOut'));
   shareText=[`🧹 ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം`,`🏛️ ${jdLine(uniqCircles(list).join(', '))}`,`🗓️ മാസ റിപ്പോർട്ട് (Monthly report): ${fmtMonth(m)}`,`🧹 ജോലി (Entries): ${list.length} · ${st.days} ദിവസം · ${st.places} സ്ഥലം`,catSumText(list),`⭐ സ്കോർ (Score): ${st.avg??'–'}/100 · ഫോട്ടോ തെളിവ് ${st.proof}%`,`💬 അഭിപ്രായം ബാക്കി (Awaiting): ${st.awaiting}`,can.staff()&&fbList.length?`🗣️ സ്ഥലവാസി അഭിപ്രായം: ${fbList.length} · ശരാശരി ${(fbList.reduce((n,f)=>n+f.rating,0)/fbList.length).toFixed(1)}★`:'',pls.length?`📍 സ്ഥലങ്ങൾ / റോഡുകൾ (Places):\n${pls.map(p=>{const n=new Set(placeDone(p,list).map(e=>e.date)).size;return `${n?'✅':'⬜'} ${p.name}${p.ward?' – '+p.ward:''}${n?` (${n} ദിവസം)`:''}`}).join('\n')}`:'',crewShare(list,true),massShare(list,true),'— ഭദ്രം ഈ ഭൂമി app'].filter(Boolean).join('\n')}
 async function ensureShare(){if(!shareText||!$('#reportOut .rp-h'))await makeReport();return shareText||$('#reportOut').innerText.slice(0,1500)}
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast('📋 കോപ്പി ചെയ്തു (Copied)')}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('📋 കോപ്പി ചെയ്തു (Copied)')}catch(_){toast('⚠️ copy failed')}ta.remove()}}
@@ -1096,7 +1096,7 @@ function entryWorkTypesHTML(e){const works=e.works||[],ks=kindsOf(e),pl=massPlac
     +(nightOther?boxItem(true,`➕ മറ്റുള്ളവ <span class="en">(Other)</span>${e.nightOther?`: <b>${esc(e.nightOther)}</b>`:''}`):'');
   const mass=massOn.map(t=>boxItem(true,`${esc(t.label)}${t.removed?' <span class="en">(ഒഴിവാക്കി · removed)</span>':''}`)).join('')
     +(massOther?boxItem(true,`➕ മറ്റുള്ളവ <span class="en">(Other)</span>${e.massOther?`: <b>${esc(e.massOther)}</b>`:''}`):'');
-  let h=`<div class="rp-sub" style="font-size:16px">🧹 തൊഴിൽ തരം <span class="en">(Type of work)</span></div>`;
+  let h=`<div class="ewt-wrap"><div class="rp-sub" style="font-size:16px">🧹 തൊഴിൽ തരം <span class="en">(Type of work)</span></div>`;
   if(cat)h+=`<div class="ewt-block"><div class="ewt-h">ജോലി വിഭാഗം <span class="en">(Work category)</span></div><div class="pcl ewt cat3">${cat}</div></div>`;
   if(daily)h+=`<div class="ewt-block"><div class="ewt-h">ദൈനം ദിന ശുചീകരണ പ്രവർത്തനങ്ങൾ – ജോലികൾ <span class="en">(Daily cleaning activities – works)</span></div><div class="pcl ewt">${daily}</div></div>`;
   if(night)h+=`<div class="ewt-block"><div class="ewt-h">ശുചീകരണ പ്രവർത്തനങ്ങൾ (നൈറ്റ് ഡ്യൂട്ടി) – ജോലികൾ <span class="en">(Cleaning activities (Night duty) – works)</span></div><div class="pcl ewt">${night}</div></div>`;
@@ -1105,7 +1105,7 @@ function entryWorkTypesHTML(e){const works=e.works||[],ks=kindsOf(e),pl=massPlac
   if(massWardOf(e)||massAreaOf(e))loc.push((massWardOf(e)?boxItem(true,`വാർഡ് <span class="en">(Ward)</span>: <b>${esc(massWardOf(e))}</b>`):'')+(massAreaOf(e)?boxItem(true,`ഏരിയ <span class="en">(Area)</span>: <b>${esc(massAreaOf(e))}</b>`):''));
   if(loc.length)h+=`<div class="ewt-block loc"><div class="pcl ewt${pl&&loc.length===1?' one':''}">${loc.join('')}</div></div>`;
   if(mass)h+=`<div class="ewt-block"><div class="ewt-h">ശുചീകരണ പ്രവർത്തനങ്ങൾ (മാസ് / സ്പെഷ്യൽ വർക്ക്) – ജോലികൾ <span class="en">(Mass / special work types)</span></div><div class="pcl ewt">${mass}</div></div>`;
-  return h}
+  return h+'</div>'}
 function entryPdfHTML(e,photos,remarks,fieldRs){
   const proof=photoStatus(e);
   const t=typeInfo(placeTypeOf(e),e);
@@ -1169,6 +1169,7 @@ async function preparePrintSheet(html,meta){
   ps.className='fsheet';ps.innerHTML=formalHTML(html,meta);
   {const rv=ps.querySelector(':scope>.rvwrap'),end=ps.querySelector(':scope>.endwrap'),sg=ps.querySelector(':scope>.sigblk');if(rv&&end)end.before(rv);else if(rv&&sg)sg.before(rv)}
   await Promise.all([...ps.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
+  packPhotoRows(ps);
   document.body.classList.add('pf');
   return ps}
 async function printFormal(html,meta){
@@ -1269,17 +1270,33 @@ function teamBlockHTML(e,photos){const tp=teamPhotosOf(photos);if(!tp.length)ret
 function photoFramesHTML(e,photos){const ph=(photos||[]).slice().sort(phSort);
   const work=ph.filter(p=>!isTeamKind(p.kind));
   const g={before:[],after:[],present:[]};work.forEach(p=>{(g[p.kind]||(g[p.kind]=[])).push(p)});
-  const rows=[];const n=Math.max(g.before.length,g.after.length);
-  for(let i=0;i<n;i++)rows.push({k:'ba',h:`<div class="ba-row">${baFrame(g.before[i],e,'മുമ്പ്','Before')}${baFrame(g.after[i],e,'ശേഷം','After')}</div>`});
-  for(let i=0;i<g.present.length;i+=2){const sl=g.present.slice(i,i+2);rows.push({k:'present',h:`<div class="ba-row present${sl.length===1?' odd':''}">${sl.map(p=>baFrame(p,e,'ഇപ്പോഴത്തെ അവസ്ഥ','Present')).join('')}</div>`})}
-  const PER=4;let h='',sawBa=false;
-  for(let i=0;i<rows.length;i+=PER){const ch=rows.slice(i,i+PER);let pack='<div class="ba-pack">';
-    if(ch.some(r=>r.k==='ba')&&!sawBa){pack+=`<div class="rp-sub">മുമ്പും ശേഷവും <i>Before &amp; After</i></div>`;sawBa=true}
-    let sawPr=false;
-    for(const r of ch){if(r.k==='present'&&!sawPr){pack+=`<div class="rp-sub">ഇപ്പോഴത്തെ അവസ്ഥ <i>Present status</i></div>`;sawPr=true}pack+=r.h}
-    h+=pack+'</div>'}
+  /* v64: complete all Before photos under a Before heading, then all After photos under After
+     (not side-by-side pairs). Other work kinds (present, …) stay in their own headed groups. */
+  const sections=[{k:'before',ml:'മുമ്പ്',en:'Before'},{k:'after',ml:'ശേഷം',en:'After'},{k:'present',ml:'ഇപ്പോഴത്തെ അവസ്ഥ',en:'Present status'}];
+  const known=new Set(sections.map(s=>s.k));
+  Object.keys(g).forEach(k=>{if(!known.has(k)&&(g[k]||[]).length){const t=PH_KIND[k];sections.push({k,ml:(t&&t[1])||k,en:(t&&t[2])||k})}});
+  let h='';
+  for(const s of sections){const list=g[s.k]||[];if(!list.length)continue;
+    h+=`<div class="ba-pack ba-${s.k}"><div class="rp-sub">${s.ml} <i>${s.en}</i></div>`;
+    h+=`<div class="ba-grid">${list.map(p=>baFrame(p,e,s.ml,s.en)).join('')}</div></div>`}
   /* Team section immediately before before/after (and present) photos. */
   return teamBlockHTML(e,ph)+h}
+function photoAspectKind(img){const w=img&&(img.naturalWidth||img.width)||0,h=img&&(img.naturalHeight||img.height)||0;if(!w||!h)return 'port';return (w/h>=1.15)?'land':'port'}
+/* After images decode: pack portrait photos 3–4 per row (CSS chooses 3 on Portrait A4, 4 on Landscape A4) and landscape photos 2 per row, preserving capture order. */
+function packPhotoRows(root){if(!root||!root.querySelectorAll)return;
+  root.querySelectorAll('.ba-pack').forEach(pack=>{
+    const figs=[...pack.querySelectorAll('.ba-ph')].filter(f=>!f.closest('.teamblk,.team-row,.team-grid'));
+    if(!figs.length)return;
+    const items=figs.map(fig=>{const img=fig.querySelector('img');const kind=img?photoAspectKind(img):'port';fig.classList.toggle('ba-land',kind==='land');fig.classList.toggle('ba-port',kind!=='land');return {fig,kind}});
+    pack.querySelectorAll(':scope > .ba-row, :scope > .ba-grid').forEach(n=>n.remove());
+    /* jsPDF is always Portrait A4 (3-up). Native print uses one wrapping portrait grid so CSS can be 3-up or 4-up (Landscape A4). */
+    const jsPdf=!!(root.classList&&root.classList.contains('pdfpage')||(root.closest&&root.closest('.pdfpage')));
+    const flush=(buf,kind)=>{if(!buf.length)return;
+      if(kind==='land'){for(let i=0;i<buf.length;i+=2){const sl=buf.slice(i,i+2);const row=document.createElement('div');row.className='ba-row ba-row-land'+(sl.length<2?' odd':'');sl.forEach(x=>row.appendChild(x.fig));pack.appendChild(row)}return}
+      if(jsPdf){for(let i=0;i<buf.length;i+=3){const sl=buf.slice(i,i+3);const row=document.createElement('div');row.className='ba-row ba-row-port'+(sl.length<3?' odd':'');sl.forEach(x=>row.appendChild(x.fig));pack.appendChild(row)}return}
+      const row=document.createElement('div');row.className='ba-row ba-row-port';buf.forEach(x=>row.appendChild(x.fig));pack.appendChild(row)};
+    let buf=[],k=null;for(const it of items){if(k&&it.kind!==k){flush(buf,k);buf=[]}k=it.kind;buf.push(it)}flush(buf,k||'port')})}
+async function layoutReportPhotos(root){if(!root)return;await Promise.all([...root.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));packPhotoRows(root)}
 function monthBarsHTML(list,month){if(!month||!/^\d{4}-\d{2}$/.test(month))return '';
   const [y,mo]=month.split('-').map(Number);const dim=new Date(y,mo,0).getDate();
   const cnt={};for(let d=1;d<=dim;d++)cnt[month+'-'+String(d).padStart(2,'0')]=0;
@@ -1405,6 +1422,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
   const W=794,CONTENT_MM=PDF_PAGE.contentMm,PAGE_H=Math.floor(CONTENT_MM*W/190),MM=190/W;
   const sheet=document.createElement('div');sheet.className='pdfpage'+(meta?' fsheet':'');sheet.innerHTML=html;document.body.appendChild(sheet);
   await Promise.race([Promise.all([...sheet.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):0)),new Promise(r=>setTimeout(r,20000))]);
+  packPhotoRows(sheet);
   containRasterImgs(sheet);
   // split blocks taller than a page: group their children into page-sized chunks, each wrapped in a shallow copy of the parent
   const LIM=PAGE_H*0.98, FIT=0.92;
@@ -1423,7 +1441,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
       if(headRows.length){const hdEl=document.createElement('thead');headRows.forEach(r=>hdEl.appendChild(r.cloneNode(true)));w.appendChild(hdEl)}
       const tb=document.createElement('tbody');ch.forEach(r=>tb.appendChild(r));w.appendChild(tb);return w})};
   const split=el=>{if(el.tagName==='TABLE')return splitTable(el);
-    if(el.classList&&(el.classList.contains('endwrap')||el.classList.contains('endfoot')||el.classList.contains('pdfmotto')||el.classList.contains('sigblk')||el.classList.contains('qrwrap')||el.classList.contains('mwbox')||el.classList.contains('teamblk')||el.classList.contains('ewt-block')||el.classList.contains('rm-block')||el.classList.contains('ba-row')||el.classList.contains('ba-ph')))return [el];
+    if(el.classList&&(el.classList.contains('endwrap')||el.classList.contains('endfoot')||el.classList.contains('pdfmotto')||el.classList.contains('sigblk')||el.classList.contains('qrwrap')||el.classList.contains('mwbox')||el.classList.contains('teamblk')||el.classList.contains('ewt-block')||el.classList.contains('ewt-wrap')||el.classList.contains('rm-block')||el.classList.contains('ba-row')||el.classList.contains('ba-ph')))return [el];
     if(el.offsetHeight<=LIM||!el.children.length||/^(IMG|FIGURE|UL)$/.test(el.tagName))return [el];
     const kids=[...el.children].map(k=>({k,h:outerH(k)}));if(getComputedStyle(el).display==='grid'){const gap=parseFloat(getComputedStyle(el).rowGap)||0;let row=null;for(const x of kids){if(row&&Math.abs(x.k.offsetTop-row.k.offsetTop)<2){row.h=Math.max(row.h,x.h+gap);x.h=0}else{x.h+=gap;row=x}}}const shellPad=el.offsetHeight-kids.reduce((n,x)=>n+x.h,0);
     const chunks=[];let cur=[],acc=Math.max(0,shellPad);
@@ -1457,7 +1475,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
     if(lastH>PAGE_H*0.22||prevH+lastH+8>PAGE_H)break;
     pages[pages.length-2]=prev.concat(last);pages.pop()}
   /* Keep the Team block on its own page immediately before the before/after section (including when both sit inside a .dr-e / .rp-e wrapper). */
-  {const isBaEl=el=>el&&el.classList&&!el.classList.contains('teamblk')&&!el.classList.contains('team-row')&&(el.classList.contains('ba-pack')||el.classList.contains('ba-row')||el.classList.contains('rp-ph')||(el.classList.contains('rp-sub')&&/മുമ്പും ശേഷവും|Before|ഇപ്പോഴത്തെ അവസ്ഥ|Present status/.test(el.textContent||'')));
+  {const isBaEl=el=>el&&el.classList&&!el.classList.contains('teamblk')&&!el.classList.contains('team-row')&&(el.classList.contains('ba-pack')||el.classList.contains('ba-row')||el.classList.contains('rp-ph')||(el.classList.contains('rp-sub')&&/മുമ്പ്|ശേഷം|Before|After|ഇപ്പോഴത്തെ അവസ്ഥ|Present status/.test(el.textContent||'')));
     const hasTeam=el=>el&&(el.classList.contains('teamblk')||!!el.querySelector?.('.teamblk'));
     const hasBa=el=>el&&(isBaEl(el)||[...el.querySelectorAll('.rp-sub,.ba-row,.rp-ph')].some(isBaEl));
     const splitTeamBa=el=>{if(!el||!el.children||!el.children.length)return [el];
@@ -1475,6 +1493,10 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
     const hOf=kids=>{if(!kids||!kids.length)return 0;host.replaceChildren(...kids);return spanH(kids[0],kids[kids.length-1])};
     const packed=[];
     const flat=pages.flat();
+    const subText=el=>{if(!el||!el.classList)return '';const h=el.classList.contains('rp-sub')?el:(el.querySelector&&el.querySelector('.rp-sub'));return ((h&&h.textContent)||'').replace(/\s+/g,' ').trim()};
+    const lastSub=kids=>{for(let j=kids.length-1;j>=0;j--){const t=subText(kids[j]);if(t)return t}return ''};
+    const sameSub=(kids,k)=>!!(k&&k.classList&&k.classList.contains('rp-sub')&&lastSub(kids)===subText(k));
+    const packOwnSub=kids=>kids.find(x=>x.classList&&x.classList.contains('rp-sub'));
     for(let i=0;i<flat.length;i++){
       const el=flat[i];
       if(!packed.length){packed.push([el]);continue}
@@ -1486,15 +1508,14 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
       if(hOf([...last,el])<=PAGE_H){last.push(el);continue}
       if(el.classList&&el.classList.contains('ba-pack')){
         const kids=[...el.children];const moved=[];
-        const hasHead=last.some(n=>n.classList&&(n.classList.contains('rp-sub')||n.querySelector&&n.querySelector('.rp-sub')));
-        for(const k of kids){if(k.classList&&k.classList.contains('rp-sub')&&hasHead)continue;if(hOf([...last,...moved,k])<=PAGE_H)moved.push(k);else break}
+        for(const k of kids){if(sameSub(last,k))continue;if(hOf([...last,...moved,k])<=PAGE_H)moved.push(k);else break}
         if(moved.some(n=>n.classList&&n.classList.contains('ba-row'))){
           const remain=kids.filter(k=>!moved.includes(k));
           const a=el.cloneNode(false);moved.forEach(n=>a.appendChild(n));last.push(a);
           if(remain.length){
             const b=el.cloneNode(false);
             if(remain[0]&&remain[0].classList&&!remain[0].classList.contains('rp-sub')){
-              const hd=moved.find(x=>x.classList&&x.classList.contains('rp-sub'));
+              const hd=packOwnSub(moved)||packOwnSub(kids);
               if(hd)b.appendChild(hd.cloneNode(true))}
             remain.forEach(n=>b.appendChild(n));packed.push([b])}
         }else{kids.forEach(n=>el.appendChild(n));packed.push([el])}
@@ -1507,8 +1528,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
       const pack=next[0];
       if(!(pack.classList&&pack.classList.contains('ba-pack')))continue;
       const kids=[...pack.children];const moved=[];
-      const hasHead=pages[i].some(n=>n.classList&&(n.classList.contains('rp-sub')||n.querySelector&&n.querySelector('.rp-sub')));
-      for(const k of kids){if(k.classList&&k.classList.contains('rp-sub')&&hasHead)continue;if(hOf([...pages[i],...moved,k])<=PAGE_H)moved.push(k);else break}
+      for(const k of kids){if(sameSub(pages[i],k))continue;if(hOf([...pages[i],...moved,k])<=PAGE_H)moved.push(k);else break}
       if(!moved.some(n=>n.classList&&n.classList.contains('ba-row'))){
         kids.forEach(n=>pack.appendChild(n));continue}
       const remain=kids.filter(k=>!moved.includes(k));
@@ -1516,7 +1536,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
       if(remain.length){
         const b=pack.cloneNode(false);
         if(remain[0]&&remain[0].classList&&!remain[0].classList.contains('rp-sub')){
-          const hd2=moved.find(x=>x.classList&&x.classList.contains('rp-sub'));
+          const hd2=packOwnSub(moved)||packOwnSub(kids);
           if(hd2)b.appendChild(hd2.cloneNode(true))}
         remain.forEach(n=>b.appendChild(n));
         next[0]=b;
@@ -1893,7 +1913,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
     // safety net: if the server already has a newer version than this page, reload once (or offer the button while a form is open)
     latestVer().then(L=>{if(L&&L!==APP_VER){check();if(formBusy())showUpdateBar();else if(sessionStorage.getItem('updTried')!==L){sessionStorage.setItem('updTried',L);setTimeout(()=>forceUpdate(),1500)}}})
   }).catch(()=>{})}
-window.__app={APP_VER,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
+window.__app={APP_VER,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,packPhotoRows,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
 (function initDock(){syncDock();if(window.ResizeObserver){const d=$('#bottomDock');if(d)new ResizeObserver(syncDock).observe(d)}
   addEventListener('resize',syncDock);addEventListener('orientationchange',()=>setTimeout(syncDock,80));
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncDock).catch(()=>{});
