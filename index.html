@@ -174,7 +174,17 @@
       <div id="fNightWrap" style="display:none"><label class="f">🌙 ശുചീകരണ പ്രവർത്തനങ്ങൾ (നൈറ്റ് ഡ്യൂട്ടി) – ചെയ്ത ജോലി <span class="en">(Cleaning activities (Night duty) – work done)</span></label>
       <div class="chips" id="fNightWork"></div>
       <input type="text" id="fNightOther" maxlength="300" placeholder="മറ്റുള്ളവ എഴുതുക (Other work)" style="margin-top:8px;display:none">
-      <button type="button" class="btn sa-open noprint" style="margin-top:10px" data-sa-open><svg class="ic"><use href="#i-bell"/></svg><span>🚨 സ്ക്വാഡ് അലർട്ട് <small>Squad alert – WhatsApp</small></span></button></div>
+      <button type="button" class="btn sa-open noprint" style="margin-top:10px" data-sa-open><svg class="ic"><use href="#i-bell"/></svg><span>🚨 സ്ക്വാഡ് അലർട്ട് <small>Squad alert – WhatsApp</small></span></button>
+      <div class="no-form noprint" id="fNoWrap">
+        <div class="f">👥 നൈറ്റ് സ്ക്വാഡ് ഉദ്യോഗസ്ഥർ <span class="en">(Night squad officers)</span></div>
+        <label class="sa-tog"><input type="checkbox" id="fNoShow"><span>പി.ഡി.എഫ്-ൽ കാണിക്കുക <small class="en">(Show in PDF – off by default)</small></span></label>
+        <p class="hint" style="margin:6px 0 0">ഓരോ രാത്രിയിലും സ്ക്വാഡ് മാറാം. സേവ് ചെയ്യുമ്പോൾ ഈ എൻട്രിയിൽ മാത്രം സൂക്ഷിക്കും. <span class="en">(The squad changes every night – saved only on this entry.)</span></p>
+        <div id="fNoRecent" class="no-rec" hidden></div>
+        <div class="no-actions"><button type="button" class="btn out sm" id="fNoImport">സ്ക്വാഡ് അലർട്ട് ലിസ്റ്റിൽ നിന്ന് ചേർക്കുക <span class="en">(Import tonight's alert list)</span></button></div>
+        <div id="fNoRows" class="no-rows"></div>
+        <button type="button" class="btn out sm" id="fNoAdd">+ ഉദ്യോഗസ്ഥനെ ചേർക്കുക <span class="en">(Add officer)</span></button>
+        <datalist id="noDesigList"><option value="JHI"><option value="PHI"><option value="SPHI"><option value="HS"><option value="ഡ്രൈവർ"></datalist>
+      </div></div>
       <div id="fMassWrap" class="mwwrap" style="display:none"><label class="f">📍 ചെയ്ത സ്ഥലം <span class="en">(Place where done)</span></label><input type="text" id="fMassPlace" maxlength="160" placeholder="ഉദാ: KSRTC ബസ് സ്റ്റാൻഡും പരിസരവും">
       <div class="row mwloc"><div><label class="f">വാർഡ് <span class="en">(Ward)</span></label><input type="text" id="fMassWard" maxlength="80" list="wardList" placeholder="ഉദാ: വാർഡ് 5"></div><div><label class="f">ഏരിയ <span class="en">(Area)</span></label><input type="text" id="fMassArea" maxlength="80" list="areaList" placeholder="ഉദാ: സൗത്ത്"></div></div>
       <label class="f">💪⭐ ശുചീകരണ പ്രവർത്തനങ്ങൾ (മാസ് / സ്പെഷ്യൽ വർക്ക്) – ചെയ്ത ജോലികൾ <span class="en">(Mass / special works done – one common list, tick all that apply)</span></label>

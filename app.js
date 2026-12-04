@@ -1,4 +1,4 @@
-const APP_VER='v67';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v68';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -125,7 +125,7 @@ const scoreColor=s=>s==null?'#94a3b8':s>=85?'#15803d':s>=65?'#b45309':'#b91c1c';
 const worksText=(e,en)=>{const r=(e.works||[]).map(w=>dailyLabelOf(w,e,!!en,!en));const n=nightLabels(e,en,false);if(e.mass)return `${kindText(e,en)}: `+massLabels(e,en,false).concat(r).concat(n).join(', ');const bits=[];if(r.length)bits.push(r.join(', '));if(n.length)bits.push((en?KIND.night[2]:KIND.night[1])+': '+n.join(', '));return bits.join(' · ')};
 
 function show(v){if(v==='v-set')setTimeout(renderVer,0);$$('.view').forEach(e=>e.classList.toggle('active',e.id===v));$$('nav.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));window.scrollTo(0,0);
-  if(v==='v-new')setTimeout(renderFormSa,0);if(v==='v-report'&&!$('#reportOut').innerHTML)makeReport();if(v==='v-dash'&&meDoc)renderDash();
+  if(v==='v-new')setTimeout(()=>{renderFormSa();refreshNoChrome()},0);if(v==='v-report'&&!$('#reportOut').innerHTML)makeReport();if(v==='v-dash'&&meDoc)renderDash();
   if(v==='v-detail'){const e=entries.find(x=>x.id===detailId);if(e)$('#jdLines').textContent=jdLine(e.circle);else applyJd()}else applyJd()}
 const params=new URLSearchParams(location.search);const EMU=params.has('emulator');
 let cfg=window.FIREBASE_CONFIG;if(!cfg&&EMU)cfg={apiKey:'demo-key',authDomain:'demo-cleaning.firebaseapp.com',projectId:'demo-cleaning',storageBucket:'demo-cleaning.appspot.com',appId:'1:1:web:1'};
@@ -802,6 +802,45 @@ function squadAlertsHTML(e){const s=e&&e.squadAlerts;if(!s||!s.show||!Array.isAr
   const rows=s.items.map(x=>{const who=(x.to&&x.to.length)?esc(x.to.map(saCleanName).join(', '))+(x.n>x.to.length?` · ${x.n} പേർ`:''):(x.n?esc(x.n+' പേർ'):'–');
     return `<tr><td>${esc(saTimeTxt(x.t))}</td><td>${esc(saBodyOf(x))}</td><td>${who||'–'}</td></tr>`}).join('');
   return `<div class="sa-pdf"><div class="sa-pdf-h">സ്ക്വാഡ് അലർട്ടുകൾ <i>Squad alerts</i></div><table class="sa-pdf-tbl"><thead><tr><th>സമയം <i>Time</i></th><th>സന്ദേശം <i>Message</i></th><th>അയച്ചത് <i>Sent to</i></th></tr></thead><tbody>${rows}</tbody></table></div>`}
+/* Night squad officers: per-entry list, optional on the PDF. Full mobile numbers are stored and printed when shown. */
+const NO_MAX=20,NO_REC_KEY='no.recent';
+function noNormMob(s){const d=String(s||'').replace(/\D/g,'');const ten=d.length===12&&d.startsWith('91')?d.slice(2):d.length===13&&d.startsWith('091')?d.slice(3):d.length===11&&d[0]==='0'?d.slice(1):d;return /^[6-9]\d{9}$/.test(ten)?ten:''}
+function noPretty(n){n=noNormMob(n);return n?n.slice(0,5)+' '+n.slice(5):''}
+function noCleanName(s){return String(s||'').trim().replace(/\s+/g,' ').slice(0,40)}
+function noCleanDesig(s){return String(s||'').trim().replace(/\s+/g,' ').slice(0,30)}
+function noItem(o){const name=noCleanName(o&&o.name),mob=noNormMob(o&&o.mob),desig=noCleanDesig(o&&o.desig);return (name&&mob)?{name,desig,mob}:null}
+function noRecent(){try{const l=JSON.parse(localStorage.getItem(NO_REC_KEY)||'[]');return Array.isArray(l)?l.map(noItem).filter(Boolean):[]}catch(e){return []}}
+function noRemember(items){if(!items||!items.length)return;let r=noRecent();items.slice().reverse().forEach(o=>{const x=noItem(o);if(!x)return;r=r.filter(y=>y.mob!==x.mob);r.unshift(x)});try{localStorage.setItem(NO_REC_KEY,JSON.stringify(r.slice(0,12)))}catch(e){}}
+function noRowHTML(o){o=o||{};return `<div class="no-row" data-no-row><input class="no-name" type="text" maxlength="40" placeholder="പേര് (Name)" value="${esc(o.name||'')}" autocomplete="name"><div class="no-fields"><input class="no-desig" type="text" maxlength="30" list="noDesigList" placeholder="സ്ഥാനം (optional)" value="${esc(o.desig||'')}" autocomplete="off"><input class="no-mob" type="tel" inputmode="numeric" maxlength="13" placeholder="10 അക്ക മൊബൈൽ" value="${esc(o.mob||'')}" autocomplete="tel"></div><button type="button" class="no-del" data-no-del>✕ നീക്കുക</button></div>`}
+function noRowsFromForm(){return $$('#fNoRows [data-no-row]').map(r=>noItem({name:r.querySelector('.no-name')&&r.querySelector('.no-name').value,desig:r.querySelector('.no-desig')&&r.querySelector('.no-desig').value,mob:r.querySelector('.no-mob')&&r.querySelector('.no-mob').value})).filter(Boolean).filter((x,i,a)=>a.findIndex(y=>y.mob===x.mob)===i).slice(0,NO_MAX)}
+function noSnapshotFromForm(){if(!nightOn())return {nightOfficers:[],nightOfficersShow:false};const items=noRowsFromForm();const show=!!($('#fNoShow')&&$('#fNoShow').checked&&items.length);return {nightOfficers:items,nightOfficersShow:show}}
+function noAddRow(o){const box=$('#fNoRows');if(!box)return;if($$('#fNoRows [data-no-row]').length>=NO_MAX){toast('⚠️ പരമാവധി '+NO_MAX+' പേർ');return}
+  const empty=[...$$('#fNoRows [data-no-row]')].find(r=>{const n=(r.querySelector('.no-name')?.value||'').trim(),m=(r.querySelector('.no-mob')?.value||'').trim();return !n&&!m});
+  if(o&&o.mob&&empty){const x=noItem(o)||o;empty.querySelector('.no-name').value=x.name||'';empty.querySelector('.no-desig').value=x.desig||'';empty.querySelector('.no-mob').value=x.mob||'';empty.querySelector('.no-mob').classList.remove('bad')}
+  else box.insertAdjacentHTML('beforeend',noRowHTML(o&&o.mob?noItem(o)||o:o));refreshNoChrome()}
+function noImportFromAlert(){const list=(window.__sa&&Array.isArray(__sa.squad)?__sa.squad:[]);const have=new Set(noRowsFromForm().map(x=>x.mob));let n=0;
+  list.forEach(m=>{const it=noItem({name:m.name||'ഉദ്യോഗസ്ഥൻ',mob:m.num});if(!it||have.has(it.mob))return;if($$('#fNoRows [data-no-row]').length>=NO_MAX&&![...$$('#fNoRows [data-no-row]')].some(r=>!(r.querySelector('.no-name')?.value||'').trim()&&!(r.querySelector('.no-mob')?.value||'').trim()))return;noAddRow(it);have.add(it.mob);n++});
+  toast(n?'✓ '+n+' പേരെ ചേർത്തു (Added from the alert list)':'⚠️ പുതിയ നമ്പറുകൾ ഇല്ല (Nothing new to import)')}
+function refreshNoChrome(){const rec=$('#fNoRecent'),imp=$('#fNoImport');const have=new Set(noRowsFromForm().map(x=>x.mob));const chips=noRecent().filter(x=>!have.has(x.mob));
+  if(rec){rec.hidden=!chips.length;rec.innerHTML=chips.length?`<span class="hint">ഈ ഫോണിൽ മുമ്പ് ചേർത്തവർ <span class="en">(Recently used on this phone – tap to add)</span></span>`+chips.map(x=>`<button type="button" class="no-chip" data-no-mob="${esc(x.mob)}">${esc(x.name)}${x.desig?' · '+esc(x.desig):''}</button>`).join(''):''}
+  if(imp){imp.disabled=false;imp.style.display=''}}
+function fillNoForm(e){const box=$('#fNoRows');if(!box)return;const items=(e&&Array.isArray(e.nightOfficers)?e.nightOfficers:[]).map(noItem).filter(Boolean).slice(0,NO_MAX);
+  box.innerHTML=items.map(noRowHTML).join('');if($('#fNoShow'))$('#fNoShow').checked=!!(e&&e.nightOfficersShow&&items.length);refreshNoChrome()}
+function clearNoForm(){if($('#fNoRows'))$('#fNoRows').innerHTML='';if($('#fNoShow'))$('#fNoShow').checked=false;refreshNoChrome()}
+function nightOfficersHTML(e){if(!e||!e.nightOfficersShow||!Array.isArray(e.nightOfficers))return '';
+  const items=e.nightOfficers.map(noItem).filter(Boolean).slice(0,NO_MAX);if(!items.length)return '';
+  const rows=items.map((o,i)=>`<tr><td>${i+1}</td><td>${esc(o.name)}</td><td>${esc(o.desig||'–')}</td><td>${esc(noPretty(o.mob))}</td></tr>`).join('');
+  return `<div class="no-pdf"><div class="no-pdf-h">നൈറ്റ് സ്ക്വാഡ് ഉദ്യോഗസ്ഥർ <i>Night squad officers</i></div><table class="no-pdf-tbl"><thead><tr><th>ക്രമ നം <i>No.</i></th><th>പേര് <i>Name</i></th><th>സ്ഥാനം <i>Designation</i></th><th>മൊബൈൽ <i>Mobile</i></th></tr></thead><tbody>${rows}</tbody></table></div>`}
+{
+  const wrap=$('#fNoWrap');
+  if(wrap){wrap.addEventListener('click',e=>{if(e.target.closest('#fNoAdd')){noAddRow({});return}
+    const del=e.target.closest('[data-no-del]');if(del){const r=del.closest('[data-no-row]');if(r)r.remove();refreshNoChrome();return}
+    const chip=e.target.closest('[data-no-mob]');if(chip){const rec=noRecent().find(x=>x.mob===chip.dataset.noMob);noAddRow(rec||{mob:chip.dataset.noMob,name:chip.textContent});return}
+    if(e.target.closest('#fNoImport'))noImportFromAlert()});
+    wrap.addEventListener('blur',e=>{if(!e.target.classList||!e.target.classList.contains('no-mob'))return;const n=noNormMob(e.target.value);if(n){e.target.value=n;e.target.classList.remove('bad')}else if((e.target.value||'').trim())e.target.classList.add('bad');else e.target.classList.remove('bad');refreshNoChrome()},true);
+    wrap.addEventListener('input',e=>{if(e.target.classList&&(e.target.classList.contains('no-name')||e.target.classList.contains('no-mob')))refreshNoChrome()})}
+}
+
 
 function syncMassForm(){const m=$('#fMass');if(!m)return;const on=massOn();$$('#fKind .mwc').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));const sel=$('#fPlace');let o=sel.querySelector('option[value="__oneoff"]');
   if(on&&!o)sel.insertAdjacentHTML('beforeend','<option value="__oneoff">✍️ പട്ടികയിൽ ഇല്ലാത്ത സ്ഥലം എഴുതുക (Type a one-off place)</option>');
@@ -809,7 +848,7 @@ function syncMassForm(){const m=$('#fMass');if(!m)return;const on=massOn();$$('#
   $('#fMassWrap').style.display=on?'block':'none';$('#fRegWrap').style.display=dailyOn()?'block':'none';if($('#fNightWrap'))$('#fNightWrap').style.display=nightOn()?'block':'none';
   $('#fCatHint').style.display=on||dailyOn()||nightOn()?'none':'block';$('#fOneOffWrap').style.display=on&&sel.value==='__oneoff'?'flex':'none';
   if($('#fType'))$('#fType').style.display='none';
-  m.closest('.card').classList.toggle('massmode',on)}
+  m.closest('.card').classList.toggle('massmode',on);refreshNoChrome()}
 function renderMassChips(){const box=$('#fMassWork');if(!box)return;const cur=new Set($$('#fMassWork input:checked').map(i=>i.value));const keep=new Set(editing?.massWorks||[]);
   const list=massTypes.filter(t=>t.active!==false||keep.has(t.id)||cur.has(t.id));
   box.innerHTML=list.map(t=>`<label class="mwc${cur.has(t.id)?' on':''}"><input type="checkbox" value="${esc(t.id)}"${cur.has(t.id)?' checked':''}><span class="mwbx"></span><span class="mwt">${t.icon?esc(t.icon)+' ':''}${esc(t.ml)}${t.en?`<span class="en">${esc(t.en)}</span>`:''}</span></label>`).join('')}
@@ -838,7 +877,7 @@ function photoWriteData(p){const n=phNoteOf(p),nm=teamNameOf(p);if(!p.url&&!p.in
   return {kind:p.kind,ts:p.ts||Date.now(),by:me.uid,...(p.url?{url:p.url,path:p.path}:{data:p.inline}),...(n?{note:n}:{}),...(nm?{name:nm}:{})}}
 function resetForm(){editing=null;curPhotos=[];draftPhotoSig='';gps=null;if($('#fSaShow')){$('#fSaShow').checked=false;$('#fSaShow').dataset.ready=''}$('#fDate').value=today();$('#fTime').value=nowTime();if($('#fCircle'))$('#fCircle').value=JD_CIRCLE_DEFAULT;{const ap=activePlaces();$('#fPlace').value=ap.length===1?ap[0].id:''}
   $$('#fWork input').forEach(i=>{i.checked=false;i.closest('.chip').classList.remove('on')});$('#fWorkOther').value='';$('#fWorkOther').style.display='none';renderDailyChips();
-  ['#fWorkers','#fWaste','#fNotes','#fMassOther','#fMassPlace','#fMassWard','#fMassArea','#fCrewOther'].forEach(s=>$(s).value='');$('#fWorkers').dataset.manual='';$$('#fCrew input').forEach(i=>i.checked=false);renderCrewChips();$('#fDaily').checked=true;$('#fMass').checked=false;$('#fSpecial').checked=false;if($('#fNight'))$('#fNight').checked=false;if($('#fNightOther')){$('#fNightOther').value='';$('#fNightOther').style.display='none'}if($('#fNightWork')){$$('#fNightWork input').forEach(i=>{i.checked=false;const l=i.closest('.chip');if(l)l.classList.remove('on')});renderNightChips();}$('#fType').value='';$$('#fMassWork input').forEach(i=>i.checked=false);renderMassChips();syncMassForm();$('#fWasteUnit').selectedIndex=0;setTeamMode('group');renderFormPhotos();renderGPS();renderFormSa();
+  ['#fWorkers','#fWaste','#fNotes','#fMassOther','#fMassPlace','#fMassWard','#fMassArea','#fCrewOther'].forEach(s=>$(s).value='');$('#fWorkers').dataset.manual='';$$('#fCrew input').forEach(i=>i.checked=false);renderCrewChips();$('#fDaily').checked=true;$('#fMass').checked=false;$('#fSpecial').checked=false;if($('#fNight'))$('#fNight').checked=false;if($('#fNightOther')){$('#fNightOther').value='';$('#fNightOther').style.display='none'}if($('#fNightWork')){$$('#fNightWork input').forEach(i=>{i.checked=false;const l=i.closest('.chip');if(l)l.classList.remove('on')});renderNightChips();}$('#fType').value='';$$('#fMassWork input').forEach(i=>i.checked=false);renderMassChips();syncMassForm();$('#fWasteUnit').selectedIndex=0;setTeamMode('group');renderFormPhotos();renderGPS();clearNoForm();renderFormSa();
   $('#formTitle').innerHTML='📝 പുതിയ ജോലി <span class="en">(New Work Entry)</span>';$('#cancelEdit').style.display='none';resetFormReview()}
 $('#cancelEdit').onclick=()=>{resetForm();show('v-dash')};
 async function editEntry(e){resetForm();editing=e;if(e.placeId&&!isActivePlace(places.find(p=>p.id===e.placeId)))renderPlaces();$('#fDate').value=e.date;resetFormReview();$('#fTime').value=e.time||'';if($('#fCircle'))$('#fCircle').value=circleName(e.circle);$('#fPlace').value=e.placeId||'';
@@ -849,7 +888,7 @@ async function editEntry(e){resetForm();editing=e;if(e.placeId&&!isActivePlace(p
   renderCrewChips();$$('#fCrew input').forEach(i=>{i.checked=(e.crew||[]).includes(i.value);i.closest('.mwc').classList.toggle('on',i.checked)});$('#fCrewOther').value=e.crewOther||'';{const n=crewCount(),namesOnly=formCrewNames().length,stored=e.workers,manual=stored!=null&&stored!==namesOnly&&stored!==n;$('#fWorkers').dataset.manual=manual?'1':'';$('#fWorkers').value=manual?stored:(n||'');$('#fCrewN').textContent=n?`✓ ${n} പേര് (names)`:''}
   {const ks=kindsOf(e);$('#fDaily').checked=ks.includes('daily');$('#fMass').checked=ks.includes('mass');$('#fSpecial').checked=ks.includes('special');if($('#fNight'))$('#fNight').checked=ks.includes('night');renderNightChips();if($('#fNightWork'))$$('#fNightWork input').forEach(i=>{i.checked=(e.nightWorks||[]).includes(i.value);const l=i.closest('.chip');if(l)l.classList.toggle('on',i.checked)});if($('#fNightOther')){$('#fNightOther').value=e.nightOther||'';$('#fNightOther').style.display=(e.nightWorks||[]).includes('other')||e.nightOther?'block':'none'}}$('#fMassPlace').value=massPlaceOf(e);$('#fMassWard').value=massWardOf(e);$('#fMassArea').value=massAreaOf(e);renderMassChips();$$('#fMassWork input').forEach(i=>{i.checked=(e.massWorks||[]).includes(i.value);i.closest('.mwc').classList.toggle('on',i.checked)});$('#fMassOther').value=e.massOther||'';syncMassForm();
   if(e.mass&&!e.placeId){$('#fPlace').value='__oneoff';syncMassForm()}
-  $('#formTitle').innerHTML='✏️ തിരുത്തുന്നു <span class="en">(Editing entry)</span>';$('#cancelEdit').style.display='inline-flex';if($('#fSaShow')){$('#fSaShow').dataset.ready='';}renderFormSa();show('v-new')}
+  $('#formTitle').innerHTML='✏️ തിരുത്തുന്നു <span class="en">(Editing entry)</span>';$('#cancelEdit').style.display='inline-flex';if($('#fSaShow')){$('#fSaShow').dataset.ready='';}fillNoForm(e);renderFormSa();show('v-new')}
 let saveBusy=false;$('#saveBtn').onclick=async()=>{if(saveBusy)return;const mass=massOn(),mKind=mass?['mass','special'].filter(k=>$(k==='mass'?'#fMass':'#fSpecial').checked):[],mPlace=mass?$('#fMassPlace').value.trim().slice(0,160):'',mWard=mass?$('#fMassWard').value.trim().slice(0,80):'',mArea=mass?$('#fMassArea').value.trim().slice(0,80):'',oneOff=mass&&$('#fPlace').value==='__oneoff',daily=dailyOn(),night=nightOn();const works=daily?$$('#fWork input:checked').map(i=>i.value):[];
   const nWorks=night?$$('#fNightWork input:checked').map(i=>i.value):[],nOther=night?($('#fNightOther')?$('#fNightOther').value.trim():''):'';
   if(!daily&&!mass&&!night)return toast('⚠️ ജോലി വിഭാഗം ടിക്ക് ചെയ്യുക (Tick a work category)');
@@ -875,7 +914,7 @@ let saveBusy=false;$('#saveBtn').onclick=async()=>{if(saveBusy)return;const mass
     else if(thumbP&&thumbP.id!==editing?.thumbId){try{thumb=(await toCanvasBlob(await loadImage(thumbP.src),240,0.6)).c.toDataURL('image/jpeg',0.6)}catch(e){}}
     const data={date:$('#fDate').value||today(),time:$('#fTime').value,placeId:pl.id,placeName:pl.name,area:pl.area||'',ward:pl.ward||'',circle:circleName($('#fCircle')&&$('#fCircle').value),works,workLabels:works.filter(w=>w!=='other').map(id=>dailyById(id)?.ml||id),workOther:daily?$('#fWorkOther').value.trim():'',cats:[...(daily?['daily']:[]),...(night?['night']:[]),...mKind],mass,massWorks:mIds,massLabels:mIds.map(id=>massById(id)?.ml||id),massOther:mOther,oneOff,massKind:mKind,massPlace:mPlace,massWard:mWard,massArea:mArea,nightWorks:nWorks,nightLabels:nWorks.filter(w=>w!=='other').map(id=>nightById(id)?.ml||id),nightOther:nWorks.includes('other')||nOther?nOther:'',crew:cIds,crewNames:cIds.map((id,i)=>crewById(id)?.name||(editing?.crewNames||[])[(editing?.crew||[]).indexOf(id)]||id),crewOther:$('#fCrewOther').value.trim().slice(0,500),
       workers:$('#fWorkers').value===''?null:+$('#fWorkers').value,waste:$('#fWaste').value===''?null:+$('#fWaste').value,wasteUnit:$('#fWasteUnit').value,notes:$('#fNotes').value.trim(),gps:gps||null,
-      photoCount:workLive.length,hasBefore:workLive.some(p=>p.kind==='before'),hasAfter:workLive.some(p=>p.kind==='after'),hasPresent:workLive.some(p=>p.kind==='present'),teamMode,teamPhotoCount:teamPhotosOf(live).length,thumb,thumbId:thumbP?.id||'',updatedAt:serverTimestamp(),date:entryDate,squadAlerts:saSnapshotFromForm()};
+      photoCount:workLive.length,hasBefore:workLive.some(p=>p.kind==='before'),hasAfter:workLive.some(p=>p.kind==='after'),hasPresent:workLive.some(p=>p.kind==='present'),teamMode,teamPhotoCount:teamPhotosOf(live).length,thumb,thumbId:thumbP?.id||'',updatedAt:serverTimestamp(),date:entryDate,squadAlerts:saSnapshotFromForm(),...noSnapshotFromForm()};
     if(editing&&hasStoredType(editing)){data.placeType=editing.placeType||'';data.placeTypeOther=editing.placeTypeOther||''}
     ensureCircleInList(data.circle);
     persistDraft();
@@ -885,6 +924,7 @@ let saveBusy=false;$('#saveBtn').onclick=async()=>{if(saveBusy)return;const mass
     if(editing)await updateDoc(ref,data);
     else{await setDoc(ref,{...data,workerUid:me.uid,workerName:meDoc.name||me.displayName||'',remarkCount:0,score:null,lastRating:'',createdAt:serverTimestamp()});
       editing={id:ref.id,...data,workerUid:me.uid,workerName:meDoc.name||me.displayName||''}}
+    noRemember(data.nightOfficers||[]);
     const toDel=curPhotos.filter(p=>p.removed&&!p.isNew),toPatch=[],toAdd=curPhotos.filter(p=>!p.removed&&p.isNew);
     for(const p of curPhotos){if(p.removed||p.isNew)continue;const patch={},n=phNoteOf(p),was=p.note0||'',nm=teamNameOf(p),wasN=p.name0||'',ts=+p.ts||0,wasT=+p.ts0||0;if(n!==was)patch.note=n;if(nm!==wasN)patch.name=nm;if(ts&&ts!==wasT)patch.ts=ts;if(Object.keys(patch).length)toPatch.push({p,patch})}
     const metaOps=toDel.length+toPatch.length;
@@ -914,7 +954,7 @@ function entryHTML(e,photos,remarks,withPhotos=true,pairPhotos=false){const rows
   const gpsRow=e.gps?`<tr><td>🛰️ GPS</td><td><a href="https://maps.google.com/?q=${e.gps.lat},${e.gps.lng}" target="_blank" rel="noopener">${e.gps.lat.toFixed(5)}, ${e.gps.lng.toFixed(5)}</a></td></tr>`:'';
   const grid=k=>{const a=photos.filter(p=>p.kind===k);return a.length?`<div class="rp-sub">${phCap(k)}</div><div class="rp-ph">${a.map(p=>`<figure><img data-ph="${esc(p.id||'')}" alt="" decoding="async" data-cap="${phCap(k)}">${phNoteHTML(p)}</figure>`).join('')}</div>`:''};
   return `<div class="rp-e card"><div class="rp-sub" style="font-size:16px">📅 ${fmtDate(e.date)} · ${esc(e.placeName)} ${kindBadge(e)} ${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">സ്കോർ ${e.score}</span>`:''}</div><table>${rows.map(x=>`<tr><td>${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('')}${gpsRow}</table>${e.mass?massBlockHTML(e):''}
-    ${withPhotos?(pairPhotos?photoFramesHTML(e,photos):teamBlockHTML(e,photos)+PH_ORDER.map(grid).join('')):''}${squadAlertsHTML(e)}${remarks?remarksHTML(remarks):''}</div>`}
+    ${nightOfficersHTML(e)}${withPhotos?(pairPhotos?photoFramesHTML(e,photos):teamBlockHTML(e,photos)+PH_ORDER.map(grid).join('')):''}${squadAlertsHTML(e)}${remarks?remarksHTML(remarks):''}</div>`}
 async function loadFieldRemarks(opts={}){if(!can.remark())return [];
   try{const col=collection(db,'officerField');const jobs=[];
     if(opts.entryId)jobs.push(getDocs(query(col,where('entryId','==',opts.entryId))));
@@ -1038,6 +1078,7 @@ function dailyEntryHTML(e,photos,rs,withPh){const sc=e.score!=null?`<span class=
   <tr><td>🗂️ വിഭാഗം (Category)</td><td class="catm">${esc(catMarks(e))}</td></tr>
   <tr><td>🧹 ജോലി (Work done)</td><td>${(e.works||[]).length?esc(regWorksText(e)):''}${e.mass?massBlockHTML(e,true):''}${e.waste!=null?` · 🗑️ ${e.waste} ${esc(e.wasteUnit||'')}`:''}</td></tr>
   <tr><td>📋 നില (Status)</td><td>${proof}${e.remarkCount?` · 💬 ${e.remarkCount}`:''}</td></tr>${e.notes?`<tr><td>📝 കുറിപ്പ് (Notes)</td><td>${esc(e.notes)}</td></tr>`:''}</table>
+  ${nightOfficersHTML(e)}
   ${withPh?photoFramesHTML(e,ph):''}
   ${squadAlertsHTML(e)}
   ${remarksHTML(rs)}</div>`}
@@ -1189,6 +1230,7 @@ function entryPdfHTML(e,photos,remarks,fieldRs){
   ${e.mass?`<div style="margin:6px 0">${kindBadge(e)}</div>`:''}
   <table class="rp-tbl" style="margin:8px 0"><tbody>${rows.map(r=>`<tr><td style="width:36%">${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>
   ${entryWorkTypesHTML(e)}
+  ${nightOfficersHTML(e)}
   ${photoFramesHTML(e,ph)}
   ${squadAlertsHTML(e)}
   ${remarks&&remarks.length?remarksHTML(remarks):'<div class="rm-block"><div class="rp-sub">👮 ഉദ്യോഗസ്ഥരുടെ അഭിപ്രായം (Officer remarks)</div><p class="hint">ഇതുവരെ ഇല്ല (None yet)</p></div>'}${fieldRemarksHTML(fieldRs||[])}`+CREDIT()}
@@ -1985,7 +2027,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
     latestVer().then(L=>{if(L&&L!==APP_VER){check();if(formBusy())showUpdateBar();else if(sessionStorage.getItem('updTried')!==L){sessionStorage.setItem('updTried',L);setTimeout(()=>forceUpdate(),1500)}}})
   }).catch(()=>{})}
 window.__show=show;window.__ask=ask;window.__saCtx=()=>({name:me?(meDoc?.name||me.displayName||''):'',circle:me?(($('#fCircle')&&$('#fCircle').value)||JD_CIRCLE_DEFAULT):''});
-window.__app={APP_VER,squadAlertsHTML,saSnapshotFromForm,saWindow,saMaskNum,saBodyOf,saCleanName,renderFormSa,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,packPhotoRows,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
+window.__app={APP_VER,squadAlertsHTML,saSnapshotFromForm,nightOfficersHTML,noSnapshotFromForm,noNormMob,noPretty,noItem,fillNoForm,clearNoForm,noRowsFromForm,noRemember,noRecent,saWindow,saMaskNum,saBodyOf,saCleanName,renderFormSa,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,packPhotoRows,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc}};
 (function initDock(){syncDock();if(window.ResizeObserver){const d=$('#bottomDock');if(d)new ResizeObserver(syncDock).observe(d)}
   addEventListener('resize',syncDock);addEventListener('orientationchange',()=>setTimeout(syncDock,80));
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncDock).catch(()=>{});
