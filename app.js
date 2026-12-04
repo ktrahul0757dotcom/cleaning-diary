@@ -1,4 +1,4 @@
-const APP_VER='v64';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v65';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -138,7 +138,7 @@ const app=initializeApp(cfg);
 const auth=A.getAuth(app);
 let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.getFirestore(app)}
 const storage=S?S.getStorage(app):null;
-if(EMU){A.connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});F.connectFirestoreEmulator(db,'127.0.0.1',8080);if(storage)S.connectStorageEmulator(storage,'127.0.0.1',9199);
+if(EMU){A.connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});const FS_PORT=Math.max(1,parseInt(params.get('fsport')||'8080',10)||8080);F.connectFirestoreEmulator(db,'127.0.0.1',FS_PORT);if(storage)S.connectStorageEmulator(storage,'127.0.0.1',9199);
   window.__testLogin=(email,name)=>A.signInWithCredential(auth,A.GoogleAuthProvider.credential(JSON.stringify({sub:email.replace(/\W/g,''),email,name,email_verified:true})))}
 const {collection,doc,setDoc,getDoc,getDocs,updateDoc,deleteDoc,writeBatch,onSnapshot,query,where,orderBy,limit,serverTimestamp,runTransaction}=F;
 
@@ -304,13 +304,25 @@ function startApp(){if(officerReturn())return;unsubs.splice(1).forEach(u=>u());e
   show(can.work()&&!entries.length&&false?'v-new':'v-dash')}
 
 /* ---------- entries (live) ---------- */
-function subscribeEntries(){entryUnsub&&entryUnsub();const f=$('#dFrom').value,t=$('#dTo').value;
-  entryUnsub=onSnapshot(query(collection(db,'entries'),where('date','>=',f),where('date','<=',t),orderBy('date','desc')),{includeMetadataChanges:true},s=>{
-    entries=s.docs.map(d=>({id:d.id,_pending:d.metadata.hasPendingWrites,...d.data({serverTimestamps:'estimate'})}));renderDash();if(detailId&&$('#v-detail').classList.contains('active'))renderDetail();consumeDeepLink()},e=>{console.error(e);toast('⚠️ '+e.code)})}
+let dashTimer=0,entriesSig='',filterSig='',searchTimer=0;
+function entriesSignature(list){return list.map(e=>[e.id,e.updatedAt?.seconds||e.updatedAt||'',e._pending?1:0,e.photoCount||0,e.score??'',e.remarkCount||0,e.thumb?1:0,e.lastRating||''].join('|')).join('~')}
+function subscribeEntries(){entryUnsub&&entryUnsub();entriesSig='';const f=$('#dFrom').value,t=$('#dTo').value;
+  entryUnsub=onSnapshot(query(collection(db,'entries'),where('date','>=',f),where('date','<=',t),orderBy('date','desc')),s=>{
+    const next=s.docs.map(d=>({id:d.id,_pending:d.metadata.hasPendingWrites,...d.data({serverTimestamps:'estimate'})}));
+    const sig=entriesSignature(next);entries=next;
+    const refreshDetail=()=>{if(detailId&&$('#v-detail').classList.contains('active'))renderDetail();consumeDeepLink()};
+    if(sig===entriesSig){refreshDetail();return}
+    entriesSig=sig;clearTimeout(dashTimer);dashTimer=setTimeout(()=>{renderDash();refreshDetail()},48);
+  },e=>{console.error(e);toast('⚠️ '+e.code)})}
 ['#dFrom','#dTo'].forEach(s=>$(s).addEventListener('change',()=>{if($('#dFrom').value&&$('#dTo').value)subscribeEntries()}));
-['#dArea','#dWard','#dWorker','#dType','#dSearch'].forEach(s=>$(s).addEventListener('input',()=>{if(s==='#dArea')fillFilters();renderDash()}));
+['#dArea','#dWard','#dWorker','#dType','#dSearch'].forEach(s=>$(s).addEventListener('input',()=>{
+  if(s==='#dArea')fillFilters();
+  if(s==='#dSearch'){clearTimeout(searchTimer);searchTimer=setTimeout(()=>renderDash(),120);return}
+  renderDash()}));
 function uniq(a){return [...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y))}
-function fillFilters(){for(const p of ['d','r']){const ar=$(`#${p}Area`),wd=$(`#${p}Ward`),wk=$(`#${p}Worker`);const a=ar.value,w=wd.value,k=wk.value;
+function fillFilters(){const sig=places.map(p=>p.id+':'+(p.area||'')+':'+(p.ward||'')+':'+(p.name||'')).join('|')+'~'+entries.map(e=>(e.area||'')+'/'+(e.ward||'')+'/'+(e.workerUid||'')).join('|')+'~'+users.map(u=>(u.uid||'')+(u.role||'')+(u.name||'')).join('|')+'~'+($('#dArea')&&$('#dArea').value||'')+'|' +($('#rArea')&&$('#rArea').value||'')+'|' +($('#rWard')&&$('#rWard').value||'');
+  if(sig===filterSig)return;filterSig=sig;
+  for(const p of ['d','r']){const ar=$(`#${p}Area`),wd=$(`#${p}Ward`),wk=$(`#${p}Worker`);const a=ar.value,w=wd.value,k=wk.value;
   ar.innerHTML='<option value="">എല്ലാ ഏരിയയും (All areas)</option>'+uniq(places.map(x=>x.area).concat(entries.map(e=>e.area))).map(x=>`<option>${esc(x)}</option>`).join('');ar.value=a;
   wd.innerHTML='<option value="">എല്ലാ വാർഡും (All wards)</option>'+uniq(places.filter(x=>!ar.value||x.area===ar.value).map(x=>x.ward).concat(entries.filter(e=>!ar.value||e.area===ar.value).map(e=>e.ward))).map(x=>`<option>${esc(x)}</option>`).join('');wd.value=w;
   wk.innerHTML='<option value="">എല്ലാ തൊഴിലാളികളും (All workers)</option>'+users.filter(u=>['worker','supervisor','admin'].includes(u.role)).map(u=>`<option value="${u.uid}">${esc(u.name)}</option>`).join('');wk.value=k}
@@ -338,8 +350,20 @@ function renderDash(){fillFilters();const list=filtered('d');const st=stats(list
   if(!$('#dStats .dash-more').textContent.trim())$('#dStats .dash-more').remove();
   if(!list.length){$('#dList').innerHTML=emptyHTML('inbox','ഈ കാലയളവിൽ ജോലികൾ ഇല്ല','No entries for this period');return}
   let h='',last='';for(const e of list){if(e.date!==last){h+=`<div class="dayhead">${ico('cal','sm')} ${fmtDate(e.date)}</div>`;last=e.date}const r=RATE[e.lastRating];
-    h+=`<div class="card entry" data-id="${e.id}">${e.thumb?`<img class="thumb" src="${e.thumb}" alt="">`:'<div class="thumb">🧹</div>'}<div class="info"><div class="t">📍 ${esc(e.placeName)} <span class="en">${esc(e.time||'')}</span></div><div>${kindBadge(e)}${entryTypeBadge(e)}</div><div class="s">👷 ${esc(e.workerName)} · ${esc(e.ward||'')}</div>${crewOf(e).length?`<div class="s crs">👥 ${esc(crewOf(e).join(', '))}</div>`:''}<div class="s">${esc(worksText(e))}</div><div>${e.photoCount?`<span class="badge">📷 ${e.photoCount}</span>`:''}${r?`<span class="badge ${r[2]}">${r[0]}</span>`:'<span class="badge">💬 അഭിപ്രായം ബാക്കി</span>'}${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">${e.score}</span>`:''}${e._pending?'<span class="badge r-ok">⏫ സിങ്ക് ബാക്കി</span>':''}</div></div><button class="epdf" data-epdf="${e.id}" aria-label="PDF – അയയ്ക്കുക / സേവ് / പ്രിൻ്റ് (Share / Save / Print)" aria-haspopup="menu" title="PDF – അയയ്ക്കുക / സേവ് / പ്രിൻ്റ്">${ico('share')}<span>PDF</span></button></div>`}
-  $('#dList').innerHTML=h;$$('#dList .entry').forEach(el=>el.onclick=()=>openDetail(el.dataset.id));$$('#dList [data-epdf]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();entryPdfMenu(b.dataset.epdf,b)})}
+    h+=`<div class="card entry" data-id="${e.id}">${e.thumb?`<img class="thumb" data-tid="${e.id}" alt="" width="84" height="84" decoding="async">`:'<div class="thumb">🧹</div>'}<div class="info"><div class="t">📍 ${esc(e.placeName)} <span class="en">${esc(e.time||'')}</span></div><div>${kindBadge(e)}${entryTypeBadge(e)}</div><div class="s">👷 ${esc(e.workerName)} · ${esc(e.ward||'')}</div>${crewOf(e).length?`<div class="s crs">👥 ${esc(crewOf(e).join(', '))}</div>`:''}<div class="s">${esc(worksText(e))}</div><div>${e.photoCount?`<span class="badge">📷 ${e.photoCount}</span>`:''}${r?`<span class="badge ${r[2]}">${r[0]}</span>`:'<span class="badge">💬 അഭിപ്രായം ബാക്കി</span>'}${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">${e.score}</span>`:''}${e._pending?'<span class="badge r-ok">⏫ സിങ്ക് ബാക്കി</span>':''}</div></div><button class="epdf" data-epdf="${e.id}" aria-label="PDF – അയയ്ക്കുക / സേവ് / പ്രിൻ്റ് (Share / Save / Print)" aria-haspopup="menu" title="PDF – അയയ്ക്കുക / സേവ് / പ്രിൻ്റ്">${ico('share')}<span>PDF</span></button></div>`}
+  $('#dList').innerHTML=h;$$('#dList .entry').forEach(el=>el.onclick=()=>openDetail(el.dataset.id));$$('#dList [data-epdf]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();entryPdfMenu(b.dataset.epdf,b)});bindDashThumbs($('#dList'))}
+function bindLazyImgs(root,eager,apply){if(!root)return;if(root._lazyIO){root._lazyIO.disconnect();root._lazyIO=null}
+  const imgs=[...root.querySelectorAll('img[data-tid],img[data-ph]')];
+  const show=img=>{try{apply(img)}catch(e){}}
+  if(!('IntersectionObserver'in window)){imgs.forEach(show);return}
+  const io=new IntersectionObserver(ents=>{for(const e of ents){if(e.isIntersecting){show(e.target);io.unobserve(e.target)}}},{root:null,rootMargin:'280px',threshold:0.01});
+  root._lazyIO=io;imgs.forEach((img,i)=>{if(i<eager)show(img);else io.observe(img)})}
+function bindDashThumbs(root){bindLazyImgs(root,8,img=>{const e=entries.find(x=>x.id===img.dataset.tid);if(e&&e.thumb){img.src=e.thumb;img.removeAttribute('data-tid')}})}
+function photoDisplaySrc(p){return (p&&(p.thumb||p.url||p.data||p.src||p.inline))||''}
+function photoFullSrc(p){return (p&&(p.url||p.data||p.inline||p.src))||''}
+function bindDetailPhotos(root,photos,eager=2){const byId=Object.fromEntries((photos||[]).filter(p=>p&&p.id).map(p=>[p.id,p]));
+  bindLazyImgs(root,eager,img=>{const p=byId[img.dataset.ph];const src=photoDisplaySrc(p);if(src)img.src=src})}
+function resolveImgSrc(im){if(im.dataset.full)return im.dataset.full;const id=im.dataset.ph;if(id){const p=(detPhotos||[]).find(x=>x.id===id)||(curPhotos||[]).find(x=>x.id===id);if(p)return photoFullSrc(p)||im.src}return im.src}
 
 /* ---------- places & users (admin) ---------- */
 let editingPlace=null;
@@ -705,18 +729,19 @@ function inferTeamMode(photos,e){if(e&&(e.teamMode==='single'||e.teamMode==='gro
   return (photos||[]).some(p=>!p.removed&&p.kind==='team_single')?'single':'group'}
 function phNoteFieldHTML(p,ph){const n=String(p&&p.note||''),len=Math.min(n.length,PH_NOTE_MAX);
   return `<div class="phnote-w"><textarea class="phnote" lang="ml" rows="4" maxlength="${PH_NOTE_MAX}" placeholder="${ph}" data-id="${p.id}" aria-describedby="phn-${p.id}">${esc(n)}</textarea><div class="phnote-cnt" id="phn-${p.id}" aria-live="polite"><span class="phnote-n">${len}</span> / ${PH_NOTE_MAX}</div></div>`}
-function fitPhNote(t){if(!t)return;t.style.height='auto';const min=Math.max(96,t.scrollHeight);const max=Math.max(min,Math.round(Math.min(240,window.innerHeight*0.42)));t.style.height=Math.min(max,min)+'px'}
+function fitPhNote(t){if(!t)return;t.style.height='auto';const min=Math.max(96,t.scrollHeight);const max=Math.max(min,Math.round(Math.min(240,window.innerHeight*0.42)));const h=Math.min(max,min)+'px';if(t.style.height!==h)t.style.height=h}
 function bindFormPhotoUi(){
   $$('#v-new .ph button').forEach(b=>b.onclick=()=>{const p=curPhotos.find(x=>x.id===b.dataset.id);if(p)p.removed=true;renderFormPhotos();persistDraft()});
   $$('#v-new textarea.phnote').forEach(t=>{const upd=()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);let v=t.value;if(v.length>PH_NOTE_MAX){v=v.slice(0,PH_NOTE_MAX);t.value=v}if(p)p.note=v;const c=t.parentElement&&t.parentElement.querySelector('.phnote-n');if(c)c.textContent=String(v.length);fitPhNote(t);persistDraft()};t.addEventListener('input',upd);fitPhNote(t)});
   $$('#v-new input.phname').forEach(t=>t.addEventListener('input',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(p)p.name=t.value.slice(0,TEAM_NAME_MAX);persistDraft()}));
   $$('#v-new input.phts').forEach(t=>t.addEventListener('change',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(!p)return;const v=localInputToTs(t.value);if(v)p.ts=v;persistDraft()}))}
-function teamGroupItemHTML(p){return `<div class="phitem"><div class="ph"><img src="${p.thumb||p.src||p.inline}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><label class="phts-w"><span>സമയം <span class="en">(Time – photo or capture, editable)</span></span><input type="datetime-local" class="phts" data-id="${p.id}" value="${esc(tsToLocalInput(p.ts))}"></label>${phNoteFieldHTML(p,'പേരുകൾ / കുറിപ്പ് (Names / caption – optional)')}</div>`}
+function formPhotoSrc(p){return p.thumb||(p.isNew?(p.src||p.inline):'')||''}
+function teamGroupItemHTML(p){return `<div class="phitem"><div class="ph"><img src="${formPhotoSrc(p)}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><label class="phts-w"><span>സമയം <span class="en">(Time – photo or capture, editable)</span></span><input type="datetime-local" class="phts" data-id="${p.id}" value="${esc(tsToLocalInput(p.ts))}"></label>${phNoteFieldHTML(p,'പേരുകൾ / കുറിപ്പ് (Names / caption – optional)')}</div>`}
 function renderFormPhotos(){for(const k of PH_ORDER){const box=$(k==='before'?'#phBefore':k==='after'?'#phAfter':'#phPresent');if(!box)continue;
-    box.innerHTML=curPhotos.filter(p=>p.kind===k&&!p.removed).map(p=>`<div class="phitem"><div class="ph"><img src="${p.thumb||p.src||p.inline}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div>${phNoteFieldHTML(p,'ഫോട്ടോയെക്കുറിച്ച് എഴുതുക (വേണമെങ്കിൽ)')}</div>`).join('')}
+    box.innerHTML=curPhotos.filter(p=>p.kind===k&&!p.removed).map(p=>`<div class="phitem"><div class="ph"><img src="${formPhotoSrc(p)}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div>${phNoteFieldHTML(p,'ഫോട്ടോയെക്കുറിച്ച് എഴുതുക (വേണമെങ്കിൽ)')}</div>`).join('')}
   const gStart=$('#phTeamGroupStart')||$('#phTeamGroup');if(gStart)gStart.innerHTML=curPhotos.filter(p=>isTeamGroupKind(p.kind)&&!isGroupEnd(p.kind)&&!p.removed).map(teamGroupItemHTML).join('');
   const gEnd=$('#phTeamGroupEnd');if(gEnd)gEnd.innerHTML=curPhotos.filter(p=>isGroupEnd(p.kind)&&!p.removed).map(teamGroupItemHTML).join('');
-  const sBox=$('#phTeamSingle');if(sBox)sBox.innerHTML=curPhotos.filter(p=>p.kind==='team_single'&&!p.removed).map(p=>`<div class="phitem"><div class="ph"><img src="${p.thumb||p.src||p.inline}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><input type="text" class="phname" lang="ml" maxlength="${TEAM_NAME_MAX}" placeholder="പേര് (Name)" data-id="${p.id}" value="${esc(p.name||'')}">`).join('');
+  const sBox=$('#phTeamSingle');if(sBox)sBox.innerHTML=curPhotos.filter(p=>p.kind==='team_single'&&!p.removed).map(p=>`<div class="phitem"><div class="ph"><img src="${formPhotoSrc(p)}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><input type="text" class="phname" lang="ml" maxlength="${TEAM_NAME_MAX}" placeholder="പേര് (Name)" data-id="${p.id}" value="${esc(p.name||'')}">`).join('');
   bindFormPhotoUi()}
 if($('#fTeamMode'))$('#fTeamMode').addEventListener('click',e=>{const b=e.target.closest('[data-tm]');if(!b)return;e.preventDefault();setTeamMode(b.dataset.tm)});
 
@@ -757,17 +782,23 @@ const DRAFT_DB='bhadram-ee-bhoomi',DRAFT_STORE='kv',DRAFT_KEY='entry-draft';
 function idbReq(fn){return new Promise((res,rej)=>{try{const r=indexedDB.open(DRAFT_DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(DRAFT_STORE))r.result.createObjectStore(DRAFT_STORE)};r.onsuccess=()=>{try{const s=r.result.transaction(DRAFT_STORE,'readwrite').objectStore(DRAFT_STORE);fn(s,res,rej)}catch(e){rej(e)}};r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
 function draftPut(v){return idbReq((s,res,rej)=>{const q=s.put(v,DRAFT_KEY);q.onsuccess=()=>res();q.onerror=()=>rej(q.error)}).catch(()=>{})}
 function draftGet(){return idbReq((s,res,rej)=>{const q=s.get(DRAFT_KEY);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)}).catch(()=>null)}
-function draftClear(){return idbReq((s,res,rej)=>{const q=s.delete(DRAFT_KEY);q.onsuccess=()=>res();q.onerror=()=>rej(q.error)}).catch(()=>{})}
-let draftTimer=0;
+function draftClear(){draftPhotoSig='';return idbReq((s,res,rej)=>{const q=s.delete(DRAFT_KEY);q.onsuccess=()=>res();q.onerror=()=>rej(q.error)}).catch(()=>{})}
+let draftTimer=0,draftPhotoSig='';
 function formSnapshot(){return{at:Date.now(),date:$('#fDate')&&$('#fDate').value,time:$('#fTime')&&$('#fTime').value,place:$('#fPlace')&&$('#fPlace').value,notes:$('#fNotes')&&$('#fNotes').value,circle:$('#fCircle')&&$('#fCircle').value,teamMode,
   photos:curPhotos.filter(p=>!p.removed).map(p=>({id:p.id,kind:p.kind,inline:p.inline||p.src,thumb:p.thumb||'',note:p.note||'',name:p.name||'',ts:p.ts,isNew:p.isNew!==false}))}}
-function persistDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{const live=curPhotos.filter(p=>!p.removed);if(!live.length)return;draftPut(formSnapshot())},400)}
+function photoDraftSig(live){return live.map(p=>p.id+':'+(p.inline||p.src||'').length+':'+(p.thumb||'').length+':'+(p.isNew?1:0)).join('|')}
+function persistDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{void persistDraftNow()},700)}
+async function persistDraftNow(){const live=curPhotos.filter(p=>!p.removed);if(!live.length)return;const snap=formSnapshot();const sig=photoDraftSig(live);
+  if(sig===draftPhotoSig){try{const prev=await draftGet();if(prev&&Array.isArray(prev.photos)&&prev.photos.length){const byId=Object.fromEntries(prev.photos.map(p=>[p.id,p]));
+    snap.photos=snap.photos.map(p=>{const old=byId[p.id];if(old&&(old.inline||old.src))return {...p,inline:old.inline||old.src,thumb:p.thumb||old.thumb||''};return p})}}catch(e){}}
+  else draftPhotoSig=sig;
+  return draftPut(snap)}
 async function restoreDraft(){try{const d=await draftGet();if(!d||!Array.isArray(d.photos)||!d.photos.length)return false;if(Date.now()-(d.at||0)>3*864e5){await draftClear();return false}if(curPhotos.some(p=>!p.removed))return false;
   if(d.date)$('#fDate').value=d.date;if(d.time)$('#fTime').value=d.time;if(d.place&&$('#fPlace'))$('#fPlace').value=d.place;if(d.notes)$('#fNotes').value=d.notes;if(d.circle&&$('#fCircle'))$('#fCircle').value=d.circle;
-  curPhotos=d.photos.map(p=>{const inline=p.inline||p.src;return {...p,inline,thumb:p.thumb||'',src:p.thumb||inline,isNew:p.isNew!==false,removed:false,blob:undefined}});setTeamMode(d.teamMode||inferTeamMode(curPhotos));renderFormPhotos();toast('💾 സേവ് ആകാത്ത ഫോട്ടോകൾ തിരിച്ചുവെച്ചു (Restored unsaved photos)',5000);return true}catch(e){console.warn('restoreDraft',e);return false}}
+  curPhotos=d.photos.map(p=>{const inline=p.inline||p.src;return {...p,inline,thumb:p.thumb||'',src:p.thumb||inline,isNew:p.isNew!==false,removed:false,blob:undefined}});setTeamMode(d.teamMode||inferTeamMode(curPhotos));draftPhotoSig=photoDraftSig(curPhotos.filter(p=>!p.removed));renderFormPhotos();toast('💾 സേവ് ആകാത്ത ഫോട്ടോകൾ തിരിച്ചുവെച്ചു (Restored unsaved photos)',5000);return true}catch(e){console.warn('restoreDraft',e);return false}}
 function photoWriteData(p){const n=phNoteOf(p),nm=teamNameOf(p);if(!p.url&&!p.inline)throw Object.assign(new Error('photo has no data'),{code:'failed-precondition'});
   return {kind:p.kind,ts:p.ts||Date.now(),by:me.uid,...(p.url?{url:p.url,path:p.path}:{data:p.inline}),...(n?{note:n}:{}),...(nm?{name:nm}:{})}}
-function resetForm(){editing=null;curPhotos=[];gps=null;$('#fDate').value=today();$('#fTime').value=nowTime();if($('#fCircle'))$('#fCircle').value=JD_CIRCLE_DEFAULT;{const ap=activePlaces();$('#fPlace').value=ap.length===1?ap[0].id:''}
+function resetForm(){editing=null;curPhotos=[];draftPhotoSig='';gps=null;$('#fDate').value=today();$('#fTime').value=nowTime();if($('#fCircle'))$('#fCircle').value=JD_CIRCLE_DEFAULT;{const ap=activePlaces();$('#fPlace').value=ap.length===1?ap[0].id:''}
   $$('#fWork input').forEach(i=>{i.checked=false;i.closest('.chip').classList.remove('on')});$('#fWorkOther').value='';$('#fWorkOther').style.display='none';renderDailyChips();
   ['#fWorkers','#fWaste','#fNotes','#fMassOther','#fMassPlace','#fMassWard','#fMassArea','#fCrewOther'].forEach(s=>$(s).value='');$('#fWorkers').dataset.manual='';$$('#fCrew input').forEach(i=>i.checked=false);renderCrewChips();$('#fDaily').checked=true;$('#fMass').checked=false;$('#fSpecial').checked=false;if($('#fNight'))$('#fNight').checked=false;if($('#fNightOther')){$('#fNightOther').value='';$('#fNightOther').style.display='none'}if($('#fNightWork')){$$('#fNightWork input').forEach(i=>{i.checked=false;const l=i.closest('.chip');if(l)l.classList.remove('on')});renderNightChips();}$('#fType').value='';$$('#fMassWork input').forEach(i=>i.checked=false);renderMassChips();syncMassForm();$('#fWasteUnit').selectedIndex=0;setTeamMode('group');renderFormPhotos();renderGPS();
   $('#formTitle').innerHTML='📝 പുതിയ ജോലി <span class="en">(New Work Entry)</span>';$('#cancelEdit').style.display='none';resetFormReview()}
@@ -843,7 +874,7 @@ function openDetail(id){detailId=id;detailUnsubs.forEach(u=>u());detPhotos=[];de
   $('#remarkForm').style.display=can.remark()?'block':'none';resetRemark();show('v-detail');setTimeout(()=>sig.size(),50)}
 function entryHTML(e,photos,remarks,withPhotos=true,pairPhotos=false){const rows=[['👷 തൊഴിലാളി (Worker)',workerLabel(e.workerName)||e.workerName],['🕐 സമയം (Time)',e.time],['🏛️ അധികാര പരിധി (Jurisdiction)',jdLine(e.circle)],['📍 സ്ഥലം (Place)',[e.placeName,e.ward,e.area].filter(Boolean).join(', ')],['🏷️ തരം (Type)',''],['🗂️ വിഭാഗം (Category)',catMarks(e)],['🧹 ദൈനംദിന ജോലി (Daily work)',regWorksText(e)],['🌙 ശുചീകരണ പ്രവർത്തനങ്ങൾ (നൈറ്റ് ഡ്യൂട്ടി)',nightWorksText(e)],['👥 തൊഴിലാളികൾ (Workers)',workersOf(e)],['📝 തൊഴിലാളികളുടെ പേരുകൾ (Names)',crewOf(e).map(workerLabel).join(', ')],['🗑️ മാലിന്യം (Waste)',e.waste!=null?e.waste+' '+(e.wasteUnit||''):''],['📋 നില (Status)',photoStatus(e)],['📝 കുറിപ്പ് (Notes)',e.notes]].filter(x=>x[1]!==''&&x[1]!=null);
   const gpsRow=e.gps?`<tr><td>🛰️ GPS</td><td><a href="https://maps.google.com/?q=${e.gps.lat},${e.gps.lng}" target="_blank" rel="noopener">${e.gps.lat.toFixed(5)}, ${e.gps.lng.toFixed(5)}</a></td></tr>`:'';
-  const grid=k=>{const a=photos.filter(p=>p.kind===k);return a.length?`<div class="rp-sub">${phCap(k)}</div><div class="rp-ph">${a.map(p=>`<figure><img src="${p.url||p.data}" alt="" loading="lazy" data-cap="${phCap(k)}">${phNoteHTML(p)}</figure>`).join('')}</div>`:''};
+  const grid=k=>{const a=photos.filter(p=>p.kind===k);return a.length?`<div class="rp-sub">${phCap(k)}</div><div class="rp-ph">${a.map(p=>`<figure><img data-ph="${esc(p.id||'')}" alt="" decoding="async" data-cap="${phCap(k)}">${phNoteHTML(p)}</figure>`).join('')}</div>`:''};
   return `<div class="rp-e card"><div class="rp-sub" style="font-size:16px">📅 ${fmtDate(e.date)} · ${esc(e.placeName)} ${kindBadge(e)} ${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">സ്കോർ ${e.score}</span>`:''}</div><table>${rows.map(x=>`<tr><td>${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('')}${gpsRow}</table>${e.mass?massBlockHTML(e):''}
     ${withPhotos?(pairPhotos?photoFramesHTML(e,photos):teamBlockHTML(e,photos)+PH_ORDER.map(grid).join('')):''}${remarks?remarksHTML(remarks):''}</div>`}
 async function loadFieldRemarks(opts={}){if(!can.remark())return [];
@@ -868,7 +899,7 @@ function fieldRemarksHTML(list){if(!list||!list.length)return '';
 function remarksHTML(rs){if(!rs.length)return '';return `<div class="rm-block"><div class="rp-sub">ഉദ്യോഗസ്ഥരുടെ അഭിപ്രായം <i>Officer remarks</i></div>`+rs.map(r=>{const t=RATE[r.rating];return `<div class="remark neat"><div class="rm-hd"><b>${esc(r.officerName)}</b>${r.desig?', '+esc(r.desig):''}${t?`<span class="rm-rate">${rateStars(r.rating)} <b>${esc(t[0].replace(/^[^\s]+\s/,''))}</b> <i>(${t[1]})</i></span>`:''}</div><div class="rm-tx">${esc(r.text)}</div>${r.signature?`<img src="${r.signature}" alt="signature">`:''}<div class="hint">${r.createdAt?new Date(r.createdAt.seconds*1000).toLocaleString('en-IN'):''}</div></div>`}).join('')+'</div>'}
 function renderDetail(){const e=entries.find(x=>x.id===detailId);if(!e){$('#detOut').innerHTML=skelHTML(1);return}
   $('#jdLines').textContent=jdLine(e.circle);
-  $('#detOut').innerHTML=entryHTML(e,detPhotos,null);{const b=$('#detPdf');if(!b.classList.contains('ready')||b.dataset.id!==e.id){b.classList.remove('ready');b.dataset.id=e.id;b.innerHTML=EPDF_LABEL;b.onclick=()=>entryPdfAction(e.id,'share',b)}$('#detSave').onclick=()=>entryPdfAction(e.id,'save',$('#detSave'));$('#detPrint').onclick=()=>entryPdfAction(e.id,'print',$('#detPrint'))}
+  $('#detOut').innerHTML=entryHTML(e,detPhotos,null);bindDetailPhotos($('#detOut'),detPhotos,2);{const b=$('#detPdf');if(!b.classList.contains('ready')||b.dataset.id!==e.id){b.classList.remove('ready');b.dataset.id=e.id;b.innerHTML=EPDF_LABEL;b.onclick=()=>entryPdfAction(e.id,'share',b)}$('#detSave').onclick=()=>entryPdfAction(e.id,'save',$('#detSave'));$('#detPrint').onclick=()=>entryPdfAction(e.id,'print',$('#detPrint'))}
   $('#detRemarks').innerHTML=`<h2>${hic('badge','earth')}അഭിപ്രായങ്ങൾ <span class="en">(Remarks – live)</span></h2>`+(detRemarks.length?remarksHTML(detRemarks).replace(/^<div class="rp-sub">.*?<\/div>/,''):(detFieldRemarks.length?'':'<p class="hint">ഇതുവരെ അഭിപ്രായം ഇല്ല (No remarks yet)</p>'))+(can.remark()?fieldRemarksHTML(detFieldRemarks):'');
   const own=e.workerUid===me.uid;$('#detEdit').style.display=(own&&can.work())||can.sup()?'flex':'none';$('#detDelWrap').style.display=canDelEntry(e)?'block':'none'}
 $('#detEdit').onclick=()=>{const e=entries.find(x=>x.id===detailId);if(e)editEntry(e)};
@@ -1885,7 +1916,7 @@ addEventListener('keydown',e=>{if(!$('#viewer').classList.contains('show'))retur
 document.addEventListener('click',async e=>{const im=e.target.closest('img');if(!im||im.id==='vwImg')return;
   const grid=im.closest('.rp-ph,.photos,.dr-ph');
   if(grid){e.preventDefault();e.stopPropagation();const imgs=[...grid.closest('.dr-e,.rp-e,.card,#v-new')?.querySelectorAll('.rp-ph img,.photos img,.dr-ph img')||grid.querySelectorAll('img')];
-    const list=imgs.map(x=>{const n=x.closest('figure')?.querySelector('.phn')?.textContent||x.closest('figure')?.querySelector('figcaption')?.textContent||x.closest('.phitem')?.querySelector('.phname,.phnote')?.value||'';const cap=({phBefore:phCap('before'),phAfter:phCap('after'),phPresent:phCap('present'),phTeamGroup:phCap('team_group'),phTeamGroupStart:phCap('team_group'),phTeamGroupEnd:phCap('team_group_end'),phTeamSingle:phCap('team_single')})[x.closest('.photos')?.id]||x.dataset.cap||'';return {src:x.src,cap:cap+(n?' – '+n.trim():'')}});openViewer(list,imgs.indexOf(im));return}
+    const list=imgs.map(x=>{const n=x.closest('figure')?.querySelector('.phn')?.textContent||x.closest('figure')?.querySelector('figcaption')?.textContent||x.closest('.phitem')?.querySelector('.phname,.phnote')?.value||'';const cap=({phBefore:phCap('before'),phAfter:phCap('after'),phPresent:phCap('present'),phTeamGroup:phCap('team_group'),phTeamGroupStart:phCap('team_group'),phTeamGroupEnd:phCap('team_group_end'),phTeamSingle:phCap('team_single')})[x.closest('.photos')?.id]||x.dataset.cap||'';return {src:resolveImgSrc(x),cap:cap+(n?' – '+n.trim():'')}});openViewer(list,imgs.indexOf(im));return}
   if(im.classList.contains('fbph')){e.stopPropagation();openViewer([{src:im.src,cap:'🗣️ സ്ഥലവാസിയുടെ ഫോട്ടോ (Resident photo)'}]);return}
   if(im.classList.contains('thumb')){const card=im.closest('.entry');if(!card)return;e.stopPropagation();toast('⏳');
     try{const s=await getDocs(collection(db,'entries',card.dataset.id,'photos'));const ps=s.docs.map(d=>d.data()).sort(phSort);
