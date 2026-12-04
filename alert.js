@@ -43,7 +43,11 @@ function meta(){var el=$('#saMeta');if(!el||!cur)return;
 function sig(){return (($('#saText').value||'').trim())+'|'+cur.t}
 function syncTicks(){var s=sig();if(cur.sig!==s){cur.sig=s;cur.ids=[];cur.logged=false;saveCur()}}
 function ids(){return cur.ids||[]}
-function log(msg){if(cur.logged||!msg)return;cur.logged=true;saveCur();var l=jget(K.log,[]);if(!Array.isArray(l))l=[];l.unshift({t:cur.t,m:($('#saText').value||'').trim().slice(0,120)});jset(K.log,l.slice(0,20));drawLog()}
+function maskNum(n){var d=String(n||'').replace(/\D/g,'');if(d.length===12&&d.indexOf('91')===0)d=d.slice(2);if(d.length===11&&d.charAt(0)==='0')d=d.slice(1);if(!/^[6-9]\d{9}$/.test(d))return '';return d.slice(0,2)+'XXXXXX'+d.slice(-2)}
+function logRecipients(){var sent=squad.filter(function(m){return (cur.ids||[]).indexOf(m.id)>=0});var rec=sent.length?sent:squad.slice();
+  return {n:rec.length,to:rec.map(function(m){return (m.name||'').trim()||maskNum(m.num)}).filter(Boolean).slice(0,20)}}
+function log(msg){if(cur.logged||!msg)return;cur.logged=true;saveCur();var l=jget(K.log,[]);if(!Array.isArray(l))l=[];
+  var rec=logRecipients();l.unshift({t:cur.t,m:($('#saText').value||'').trim().slice(0,120),n:rec.n,to:rec.to});jset(K.log,l.slice(0,30));drawLog()}
 function waUrl(m,msg){return 'https://wa.me/'+m.num+'?text='+encodeURIComponent(msg)}
 function mark(id,on){var a=ids();var i=a.indexOf(id);if(on&&i<0)a.push(id);if(!on&&i>=0)a.splice(i,1);cur.ids=a;saveCur()}
 function draw(){if(!cur)return;syncTicks();var msg=buildMsg();var pre=$('#saPre');pre.textContent=msg||'(മുകളിൽ സന്ദേശം എഴുതുക അല്ലെങ്കിൽ തിരഞ്ഞെടുക്കുക)';pre.classList.toggle('empty',!msg);
@@ -130,5 +134,5 @@ function wire(){
   var v=$('#v-alert');if(window.MutationObserver&&v)new MutationObserver(function(){document.body.classList.toggle('sa-on',v.classList.contains('active'))}).observe(v,{attributes:true,attributeFilter:['class']});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();
-window.__sa={normNum:normNum,buildMsg:function(){return buildMsg()},get squad(){return squad},get cur(){return cur},open:open,K:K};
+window.__sa={normNum:normNum,maskNum:maskNum,buildMsg:function(){return buildMsg()},get squad(){return squad},get cur(){return cur},open:open,getLog:function(){return jget(K.log,[])},setLog:function(l){jset(K.log,Array.isArray(l)?l.slice(0,30):[])},K:K};
 })();

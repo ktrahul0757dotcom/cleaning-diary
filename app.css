@@ -1078,3 +1078,29 @@ body.sa-on .sa-hd{visibility:hidden}
 /* v66: long work names must wrap inside the chip instead of widening the page (night-duty form at 360px) */
 .chips{grid-template-columns:repeat(2,minmax(0,1fr))}.chips .chip{min-width:0;overflow-wrap:anywhere}
 @media (min-width:760px){.chips{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ---------- squad alerts on the entry form + PDF ---------- */
+.sa-form{margin:14px 0 4px;padding:12px;border:1.5px solid var(--line);border-radius:16px;background:var(--surface)}
+.sa-tog{display:flex;align-items:flex-start;gap:10px;margin:8px 0 0;font-weight:800;font-size:15px;cursor:pointer;line-height:1.35}
+.sa-tog input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--brand)}
+.sa-tog small{display:block;font-weight:600;color:var(--muted)}
+.sa-flist{display:grid;gap:8px;margin-top:10px}
+.sa-flist.off{opacity:.7}
+.sa-fl{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:10px;row-gap:1px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2,#f6f8f7);align-items:start}
+.sa-fl input{grid-row:1/span 3;width:18px;height:18px;margin-top:3px;accent-color:var(--brand)}
+.sa-ft{font-size:12.5px;color:var(--muted);font-weight:700}
+.sa-fm{font-size:14.5px;line-height:1.35}
+.sa-ff{font-size:12.5px;color:var(--text-2)}
+.sa-pdf{margin:12px 0 8px}
+.sa-pdf-h{font-weight:800;font-size:14.5px;margin:0 0 6px;color:var(--text);break-after:avoid;page-break-after:avoid;break-inside:avoid;page-break-inside:avoid}
+.sa-pdf-h i{font-style:normal;font-weight:600;color:var(--muted);font-size:12.5px}
+.sa-pdf-tbl{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.35}
+.sa-pdf-tbl th,.sa-pdf-tbl td{border:1px solid var(--line,#d5ddd8);padding:5px 7px;text-align:left;vertical-align:top}
+.sa-pdf-tbl th{background:var(--surface-2,#eef3f0);font-size:11.5px}
+.sa-pdf-tbl thead{break-after:avoid;page-break-after:avoid}
+.sa-pdf-tbl tr{break-inside:avoid;page-break-inside:avoid}
+.fsheet .sa-pdf-tbl,.pdfpage .sa-pdf-tbl{font-size:11.5px}
+.fsheet .sa-pdf-h,.pdfpage .sa-pdf-h{font-size:13.5px}
+body.pf #printSheet .sa-pdf-h,body.pf #printSheet .sa-pdf-tbl thead,body.pf #printSheet .sa-pdf-tbl tr{break-inside:avoid;page-break-inside:avoid}
+body.pf #printSheet .sa-pdf-h,body.pf #printSheet .sa-pdf-tbl thead{break-after:avoid;page-break-after:avoid}
+@media print{.sa-form{display:none!important}}
