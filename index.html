@@ -75,6 +75,7 @@
 <header class="appbar top">
   <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="11" cy="13.6" r="7" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M4.4 15.3c2.1-.9 4.4-.9 6.6 0s4.5.9 6.6 0" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".9"/><path d="M12.6 11.6C12.7 6.6 15.7 3.4 21.2 3c-.2 5.4-3.4 8.5-8.6 8.6z" fill="#9be8c6"/><path d="M12.8 11.4 17.2 7" stroke="#0b5d4b" stroke-width="1.1" stroke-linecap="round"/></svg></span>
   <div class="brandtxt"><h1>ഭദ്രം ഈ ഭൂമി</h1><small>ദൈനംദിന ശുചീകരണം <span class="net" id="net">ഓൺലൈൻ</span></small></div>
+  <button type="button" class="sa-hd noprint" id="saHd" data-sa-open aria-label="സ്ക്വാഡ് അലർട്ട് (Squad alert)" title="സ്ക്വാഡ് അലർട്ട്"><svg class="ic"><use href="#i-bell"/></svg><span>അലർട്ട്</span></button>
   <div class="who" id="who"></div>
 </header>
 <div class="jd" id="jd"><div class="jdi"><svg class="ic"><use href="#i-landmark"/></svg><div><div class="jdh">അധികാര പരിധി (Jurisdiction)</div><div class="jdl" id="jdLines"></div></div></div></div>
@@ -118,6 +119,7 @@
         <li><span class="hic info"><svg class="ic"><use href="#i-report"/></svg></span><div>ദിവസ / മാസ റിപ്പോർട്ടുകൾ<span class="en">Daily & monthly reports, PDF</span></div></li>
       </ul>
       <button class="btn gbtn block" id="loginBtn"><svg width="22" height="22" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> <span>Google ഉപയോഗിച്ച് ലോഗിൻ <span class="en">(Sign in with Google)</span></span></button>
+      <button type="button" class="btn out block sa-open noprint" style="margin-top:12px" data-sa-open><svg class="ic"><use href="#i-bell"/></svg><span>🚨 സ്ക്വാഡ് അലർട്ട് <small>Squad alert – no sign-in needed</small></span></button>
       <p class="hint center" style="margin:14px 0 0"><a href="offline/">ഓഫ്‌ലൈൻ പതിപ്പ് <span class="en">(Offline-only version)</span></a></p>
       <div class="credit">ആപ്പ് ഡെവലപ്പർ: രാഹുൽ കെ.ടി. (Grok സഹായത്തോടെ)<br><span class="en">Developed by Rahul K T with Grok</span></div>
     </div>
@@ -132,6 +134,7 @@
   <!-- DASHBOARD -->
   <section id="v-dash" class="view">
     <div class="pagehead noprint"><div><div class="eyebrow">ഡാഷ്ബോർഡ് · Dashboard</div><h2 class="ph-title">ഇന്നത്തെ അവലോകനം <span class="en">Overview</span></h2></div></div>
+    <button type="button" class="btn sa-open noprint" data-sa-open><svg class="ic"><use href="#i-bell"/></svg><span>🚨 സ്ക്വാഡ് അലർട്ട് <small>Squad alert – WhatsApp</small></span></button>
     <div class="card filters noprint">
       <div class="row">
         <div><label class="f">മുതൽ <span class="en">(From)</span></label><input type="date" id="dFrom"></div>
@@ -170,7 +173,8 @@
       <input type="text" id="fWorkOther" placeholder="മറ്റുള്ളവ എഴുതുക (Other work)" style="margin-top:8px;display:none"></div>
       <div id="fNightWrap" style="display:none"><label class="f">🌙 ശുചീകരണ പ്രവർത്തനങ്ങൾ (നൈറ്റ് ഡ്യൂട്ടി) – ചെയ്ത ജോലി <span class="en">(Cleaning activities (Night duty) – work done)</span></label>
       <div class="chips" id="fNightWork"></div>
-      <input type="text" id="fNightOther" maxlength="300" placeholder="മറ്റുള്ളവ എഴുതുക (Other work)" style="margin-top:8px;display:none"></div>
+      <input type="text" id="fNightOther" maxlength="300" placeholder="മറ്റുള്ളവ എഴുതുക (Other work)" style="margin-top:8px;display:none">
+      <button type="button" class="btn sa-open noprint" style="margin-top:10px" data-sa-open><svg class="ic"><use href="#i-bell"/></svg><span>🚨 സ്ക്വാഡ് അലർട്ട് <small>Squad alert – WhatsApp</small></span></button></div>
       <div id="fMassWrap" class="mwwrap" style="display:none"><label class="f">📍 ചെയ്ത സ്ഥലം <span class="en">(Place where done)</span></label><input type="text" id="fMassPlace" maxlength="160" placeholder="ഉദാ: KSRTC ബസ് സ്റ്റാൻഡും പരിസരവും">
       <div class="row mwloc"><div><label class="f">വാർഡ് <span class="en">(Ward)</span></label><input type="text" id="fMassWard" maxlength="80" list="wardList" placeholder="ഉദാ: വാർഡ് 5"></div><div><label class="f">ഏരിയ <span class="en">(Area)</span></label><input type="text" id="fMassArea" maxlength="80" list="areaList" placeholder="ഉദാ: സൗത്ത്"></div></div>
       <label class="f">💪⭐ ശുചീകരണ പ്രവർത്തനങ്ങൾ (മാസ് / സ്പെഷ്യൽ വർക്ക്) – ചെയ്ത ജോലികൾ <span class="en">(Mass / special works done – one common list, tick all that apply)</span></label>
@@ -331,6 +335,45 @@
   <section id="v-notif" class="view"><div class="pagehead"><div><div class="eyebrow">അറിയിപ്പുകൾ · Notifications</div><h2 class="ph-title">അറിയിപ്പുകൾ <span class="en">(Notifications)</span></h2></div><button class="btn sec sm" id="nAllRead" style="flex:0 0 auto"><svg class="ic sm"><use href="#i-check2"/></svg>എല്ലാം വായിച്ചു</button></div><div id="nList"></div></section>
 
   <!-- SETTINGS / ADMIN -->
+  <!-- SQUAD ALERT (night patrol) – works without sign-in, data stays on this phone -->
+  <section id="v-alert" class="view">
+    <div class="pagehead noprint"><div><div class="eyebrow">നൈറ്റ് പട്രോളിംഗ് · Night patrol</div><h2 class="ph-title">🚨 സ്ക്വാഡ് അലർട്ട് <span class="en">(Squad alert)</span></h2></div></div>
+    <div class="card sa-card">
+      <label class="f">പെട്ടെന്നുള്ള സന്ദേശം <span class="en">(Quick message – optional)</span></label>
+      <div class="sa-tpl" id="saTpl"></div>
+      <label class="f" for="saText">സന്ദേശം എഴുതുക <span class="en">(Type any alert)</span></label>
+      <textarea id="saText" rows="2" maxlength="300" lang="ml" placeholder="ഇവിടെ എന്ത് അലർട്ടും എഴുതാം…"></textarea>
+      <div class="sa-meta" id="saMeta"></div>
+      <details class="more" id="saWhoWrap"><summary>👤 പേര് / സർക്കിൾ <span class="en">(Sender – shown in message)</span></summary>
+        <div class="row wrap" style="margin-top:8px"><input type="text" id="saWho" maxlength="60" lang="ml" placeholder="നിങ്ങളുടെ പേര്" autocomplete="off"><input type="text" id="saCirc" maxlength="80" lang="ml" placeholder="സർക്കിൾ" autocomplete="off"></div></details>
+      <label class="f">അയയ്ക്കുന്ന സന്ദേശം <span class="en">(Exactly what is sent)</span></label>
+      <pre class="sa-pre" id="saPre"></pre>
+      <div class="sa-actions">
+        <button type="button" class="btn big sa-share" id="saShare"><svg class="ic"><use href="#i-share"/></svg><span>WhatsApp-ൽ പങ്കിടുക <small>Share – tick all members at once</small></span></button>
+        <div class="row wrap"><button type="button" class="btn out" id="saCopy"><svg class="ic"><use href="#i-copy"/></svg>കോപ്പി <span class="en">(Copy)</span></button><button type="button" class="btn out" id="saNew"><svg class="ic"><use href="#i-refresh"/></svg>പുതിയ അലർട്ട് <span class="en">(New)</span></button></div>
+      </div>
+    </div>
+    <div class="card sa-card" id="saListCard">
+      <h2><span class="hic"><svg class="ic"><use href="#i-users"/></svg></span>ഇന്നത്തെ സ്ക്വാഡ് <span class="en">(Tonight's squad)</span> <span class="cnt" id="saProg"></span></h2>
+      <div class="sa-add">
+        <input type="text" id="saName" maxlength="40" lang="ml" placeholder="പേര് (വേണമെങ്കിൽ)" autocomplete="off" enterkeyhint="next">
+        <input type="tel" id="saNum" inputmode="numeric" maxlength="60" placeholder="മൊബൈൽ നമ്പർ" autocomplete="off" enterkeyhint="done">
+        <button type="button" class="btn" id="saAdd" aria-label="Add"><svg class="ic"><use href="#i-plus"/></svg><span>ചേർക്കുക</span></button>
+      </div>
+      <div class="row wrap" style="margin-top:6px"><button type="button" class="btn out sm" id="saPick" style="display:none"><svg class="ic sm"><use href="#i-phone"/></svg>കോൺടാക്ടിൽ നിന്ന് <span class="en">(Contacts)</span></button><button type="button" class="btn out sm" id="saCancel" style="display:none"><svg class="ic sm"><use href="#i-x"/></svg>റദ്ദാക്കുക</button></div>
+      <div class="sa-recent" id="saRecent"></div>
+      <button type="button" class="btn big wa" id="saNext" style="margin-top:10px"><svg class="ic"><use href="#i-send"/></svg><span id="saNextTxt">അടുത്തയാൾ <small>Next member</small></span></button>
+      <div id="saList" class="sa-list"></div>
+      <div class="row wrap" style="margin-top:10px"><button type="button" class="btn out sm" id="saReset"><svg class="ic sm"><use href="#i-undo"/></svg>✓ മായ്ക്കുക <span class="en">(Reset ticks)</span></button><button type="button" class="btn danger sm" id="saClear"><svg class="ic sm"><use href="#i-trash"/></svg>പുതിയ ഡ്യൂട്ടി – ലിസ്റ്റ് മായ്ക്കുക <span class="en">(New duty)</span></button></div>
+    </div>
+    <details class="card more" id="saTplWrap"><summary><svg class="ic sm"><use href="#i-edit"/></svg> സന്ദേശങ്ങൾ മാറ്റുക <span class="en">(Edit quick messages)</span></summary>
+      <p class="hint" style="margin:8px 0 6px">ഒരു വരിയിൽ ഒരു സന്ദേശം. <span class="en">(One per line – up to 12.)</span></p>
+      <textarea id="saTplEdit" rows="6" maxlength="1500" lang="ml"></textarea>
+      <div class="row wrap" style="margin-top:8px"><button type="button" class="btn out sm" id="saTplReset"><svg class="ic sm"><use href="#i-undo"/></svg>സാധാരണ <span class="en">(Defaults)</span></button><button type="button" class="btn sm" id="saTplSave"><svg class="ic sm"><use href="#i-save"/></svg>സേവ് <span class="en">(Save)</span></button></div></details>
+    <details class="card more" id="saLogWrap"><summary>അയച്ച അലർട്ടുകൾ <span class="en">(Recent – this phone only)</span> <span class="cnt" id="saLogN"></span></summary><div id="saLog" class="sa-log"></div><button type="button" class="btn out sm" id="saLogClr" style="margin-top:8px"><svg class="ic sm"><use href="#i-trash"/></svg>ലോഗ് മായ്ക്കുക <span class="en">(Clear)</span></button></details>
+    <div class="row noprint"><button class="btn out" id="saBack"><svg class="ic"><use href="#i-left"/></svg>തിരികെ <span class="en">(Back)</span></button></div>
+  </section>
+
   <section id="v-set" class="view">
     <div class="pagehead"><div><div class="eyebrow">ക്രമീകരണം · Settings</div><h2 class="ph-title">ക്രമീകരണം <span class="en">(Settings)</span></h2></div></div>
     <div class="card"><h2><span class="hic"><svg class="ic"><use href="#i-user"/></svg></span>എൻ്റെ വിവരം <span class="en">(My profile)</span></h2>
@@ -442,6 +485,7 @@
   <div class="row" style="margin-top:10px"><a class="btn out sm" id="qrOpen" target="_blank" rel="noopener"><svg class="ic sm"><use href="#i-ext"/></svg>തുറക്കുക (Open)</a><button class="btn out sm" id="qrClose"><svg class="ic sm"><use href="#i-x"/></svg>അടയ്ക്കുക</button></div></div></div>
 <script src="qrcode.js"></script>
 <script src="firebase-config.js"></script>
+<script src="alert.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
