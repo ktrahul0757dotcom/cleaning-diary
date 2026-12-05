@@ -1253,3 +1253,26 @@ body.rp-open{overflow:hidden}
 /* v70: edit-mode Cancel + Save must fit 340–360px */
 .savebar #saveBtn{min-width:0;flex:1 1 auto}
 @media (max-width:400px){.savebar #saveBtn .en{display:none}.savebar .btn{padding-left:12px;padding-right:12px}}
+
+/* v71 multiple routes */
+#v-route [hidden]{display:none!important}
+.rt-rhead .rt-rh-t{display:flex;flex-direction:column;gap:2px}
+.rt-rhead .rt-rh-t b{font-size:16px;overflow-wrap:anywhere}
+.rt-rhead .rt-rh-t small{color:var(--muted);font-weight:700}
+.rt-rrow .rt-open{background:none;border:0;text-align:left;padding:4px 2px;min-height:48px;cursor:pointer;color:var(--text);font:inherit}
+.rt-rrow .rt-open b{font-size:15px;overflow-wrap:anywhere}
+.rp-routes{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0 8px;margin:0 -2px}
+.rp-routes::-webkit-scrollbar{display:none}
+.rp-routes[hidden]{display:none}
+.rp-chip{flex:0 0 auto;max-width:210px;min-height:44px;padding:4px 12px;border-radius:22px;border:1.5px solid var(--line,#d5ddd8);background:var(--surface,#fff);color:var(--text);font-weight:800;font-size:13px;line-height:1.15;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;box-sizing:border-box}
+.rp-chip small{font-weight:600;font-size:10.5px;color:var(--muted)}
+.rp-chip .rp-cn{max-width:186px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.rp-chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.rp-chip.on small{color:#e6f3ec}
+.rp-o-r{color:var(--brand);font-weight:800}
+.rp-more{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:10px 12px;min-height:48px;border:1.5px dashed var(--brand);border-radius:12px;background:var(--brand-50,#e7f4ee);color:var(--brand);font-weight:800;font-size:13.5px;text-align:left;cursor:pointer}
+.rp-more small{display:block;font-weight:600;color:var(--muted)}
+.rp-cap .rp-rn{font-size:10px;font-weight:600;color:#555;line-height:1.25;margin-top:1px}
+.rp-cap .rp-c2{font-weight:600}
+.rp-cap .nw{white-space:nowrap}
+.rs-h{margin-top:8px!important}

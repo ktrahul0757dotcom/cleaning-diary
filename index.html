@@ -384,9 +384,20 @@
   </section>
 
   <section id="v-route" class="view">
-    <div class="pagehead"><div><div class="eyebrow">ക്രമീകരണം · Settings</div><h2 class="ph-title">സ്ഥിരം റൂട്ട് / സ്ഥലങ്ങൾ <span class="en">(My route places)</span></h2></div><button class="btn sec sm" type="button" id="rtBack" style="flex:0 0 auto">← തിരികെ <span class="en">(Back)</span></button></div>
+    <div class="pagehead"><div><div class="eyebrow">ക്രമീകരണം · Settings</div><h2 class="ph-title">സ്ഥിരം റൂട്ടുകൾ <span class="en">(My fixed routes)</span></h2></div><button class="btn sec sm" type="button" id="rtBack" style="flex:0 0 auto">← തിരികെ <span class="en">(Back)</span></button></div>
     <p class="hint" id="rtSync" style="margin:0 2px 8px"></p>
-    <div class="card"><h2 id="rtFormH">➕ സ്ഥലം ചേർക്കുക <span class="en">(Add a place)</span></h2>
+    <div id="rtRoutesPanel">
+      <div class="card"><h2 id="rtrH">➕ പുതിയ റൂട്ട് <span class="en">(New route)</span></h2>
+        <label class="f" for="rtrName">റൂട്ടിന്റെ പേര് <span class="en">(Route name)</span></label><input type="text" id="rtrName" maxlength="60" lang="ml" placeholder="ഉദാ: കോടതി കോംപ്ലക്സിന് ചുറ്റുമുള്ള ഭാഗങ്ങൾ">
+        <div class="row" style="margin-top:12px"><button class="btn out" type="button" id="rtrCancel" hidden>റദ്ദാക്കുക</button><button class="btn block" type="button" id="rtrSave">➕ റൂട്ട് ചേർക്കുക <span class="en">(Add route)</span></button></div>
+      </div>
+      <div class="card"><div class="pl-head"><b>എന്റെ റൂട്ടുകൾ <span class="en">(My routes)</span></b> <span class="cnt" id="rtrCount"></span></div>
+        <p class="hint" style="margin:2px 0 6px">റൂട്ട് തൊട്ടാൽ സ്ഥലങ്ങൾ തുറക്കും (tap a route to edit its places) · ▲▼ ക്രമം (reorder) · ✏️ പേര് മാറ്റുക (rename) · 🗑 നീക്കുക (delete)</p>
+        <div id="rtRoutesList" class="rt-list"></div><span id="rtTitleSub" hidden></span></div>
+    </div>
+    <div id="rtEditPanel" hidden>
+      <div class="card rt-rhead"><div class="rt-rh-t"><small>റൂട്ട് <span class="en">(Route)</span></small><b id="rtEditName"></b></div><div class="row wrap" style="margin-top:8px;gap:6px"><button class="btn out sm" type="button" id="rtToRoutes">☰ എല്ലാ റൂട്ടുകളും <span class="en">(All routes)</span></button><button class="btn out sm" type="button" id="rtRename">✏️ പേര് മാറ്റുക <span class="en">(Rename)</span></button></div></div>
+          <div class="card"><h2 id="rtFormH">➕ സ്ഥലം ചേർക്കുക <span class="en">(Add a place)</span></h2>
       <label class="f" for="rtName">സ്ഥലത്തിന്റെ പേര് <span class="en">(Place name)</span></label><input type="text" id="rtName" maxlength="80" lang="ml" placeholder="ഉദാ: സ്റ്റാച്യു ജംഗ്ഷൻ – സെക്രട്ടേറിയറ്റ് ഗേറ്റ്">
       <label class="f" for="rtType">തരം / ഗ്രൂപ്പ് <span class="en">(Type / group)</span></label><select id="rtType"></select><input type="text" id="rtTypeOther" maxlength="40" lang="ml" placeholder="ഉദാ: മാർക്കറ്റ് (Market)" hidden style="margin-top:6px">
       <div class="row" style="margin-top:12px"><button class="btn out" type="button" id="rtCancel" hidden>റദ്ദാക്കുക</button><button class="btn block" type="button" id="rtSave">➕ ചേർക്കുക <span class="en">(Add place)</span></button></div>
@@ -396,10 +407,12 @@
       <label class="f" for="rtBulkType">എല്ലാത്തിനും തരം <span class="en">(Type for all)</span></label><select id="rtBulkType"></select><input type="text" id="rtBulkTypeOther" maxlength="40" lang="ml" hidden style="margin-top:6px" placeholder="തരം ടൈപ്പ് ചെയ്യുക (Type name)">
       <button class="btn block" type="button" id="rtBulkAdd" style="margin-top:10px">📋 എല്ലാം ചേർക്കുക <span class="en">(Add all)</span></button>
     </details>
-    <div class="card"><div class="pl-head"><b>എന്റെ റൂട്ട് <span class="en">(My route)</span></b> <span class="cnt" id="rtCount"></span></div>
+    <div class="card"><div class="pl-head"><b>ഈ റൂട്ടിലെ സ്ഥലങ്ങൾ <span class="en">(Places in this route)</span></b> <span class="cnt" id="rtCount"></span></div>
       <input type="search" id="rtFilter" placeholder="🔎 തിരയുക (Search)" style="margin:6px 0">
       <p class="hint" style="margin:2px 0 6px">▲▼ ക്രമം (reorder) · ✏️ തിരുത്തുക (edit) · 🗑 നീക്കുക (delete)</p>
       <div id="rtList" class="rt-list"></div></div>
+  
+    </div>
   </section>
   <section id="v-set" class="view">
     <div class="pagehead"><div><div class="eyebrow">ക്രമീകരണം · Settings</div><h2 class="ph-title">ക്രമീകരണം <span class="en">(Settings)</span></h2></div></div>
@@ -418,10 +431,10 @@
       <div class="row wrap" style="margin-top:8px"><button class="btn out sm" type="button" id="sSigUp"><svg class="ic sm"><use href="#i-image"/></svg>ഫോട്ടോ ചേർക്കുക <span class="en">(Upload)</span></button><button class="btn out sm" type="button" id="sSigClr"><svg class="ic sm"><use href="#i-refresh"/></svg>മായ്ക്കുക <span class="en">(Clear)</span></button></div>
       <div class="row" style="margin-top:14px"><button class="btn" id="sSave"><svg class="ic"><use href="#i-save"/></svg>സേവ്</button><button class="btn out" data-act="logout"><svg class="ic"><use href="#i-logout"/></svg>ലോഗൗട്ട്</button></div>
     </div>
-    <div class="card" id="rtCard" style="display:none"><h2><span class="hic"><svg class="ic"><use href="#i-pin"/></svg></span>സ്ഥിരം റൂട്ട് / സ്ഥലങ്ങൾ <span class="en">(My fixed route – places)</span></h2>
-      <p class="hint" style="margin:0 0 4px">ഫോട്ടോയുടെ താഴെ ടൈപ്പ് ചെയ്യാതെ സ്ഥലം തിരഞ്ഞെടുക്കാൻ നിങ്ങളുടെ റൂട്ടിലെ സ്ഥലങ്ങൾ ഇവിടെ ചേർക്കുക. <span class="en">(Add your route's places once; pick them under each photo.)</span></p>
+    <div class="card" id="rtCard" style="display:none"><h2><span class="hic"><svg class="ic"><use href="#i-pin"/></svg></span>സ്ഥിരം റൂട്ടുകൾ / സ്ഥലങ്ങൾ <span class="en">(My fixed routes – places)</span></h2>
+      <p class="hint" style="margin:0 0 4px">കോടതി പരിസരം പോലെ ഓരോ റൂട്ടും പേരിട്ട് സ്ഥലങ്ങൾ ഒരിക്കൽ ചേർക്കുക (3 എണ്ണം മുതൽ 10 വരെ റൂട്ടുകൾ). ഫോട്ടോയുടെ താഴെ ടൈപ്പ് ചെയ്യാതെ സ്ഥലം തിരഞ്ഞെടുക്കാം. <span class="en">(Create named routes with their places once – up to 10 routes – then pick a place under each photo.)</span></p>
       <p class="pill-note" id="rtCardInfo"></p>
-      <button class="btn block" type="button" id="rtOpen"><svg class="ic"><use href="#i-pin"/></svg>റൂട്ട് ലിസ്റ്റ് തുറക്കുക <span class="en">(Open route list)</span></button>
+      <button class="btn block" type="button" id="rtOpen"><svg class="ic"><use href="#i-pin"/></svg>റൂട്ടുകൾ തുറക്കുക <span class="en">(Open my routes)</span></button>
     </div>
     <div class="card" id="placesCard" style="display:none"><h2><span class="hic"><svg class="ic"><use href="#i-pin"/></svg></span>സ്ഥലങ്ങൾ / റോഡുകൾ <span class="en">(Manage places / roads)</span></h2>
       <label class="f">സ്ഥലം / റോഡ് <span class="en">(Place / road – this is what appears in the entry form list)</span></label>
@@ -513,9 +526,10 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="rp-sheet" id="rpSheet" hidden role="dialog" aria-modal="true" aria-labelledby="rpTitle"><div class="rp-panel">
   <div class="rp-top"><div><b id="rpTitle">📍 സ്ഥലം തിരഞ്ഞെടുക്കുക</b><div class="rp-subt" id="rpSub"></div></div><button type="button" class="rp-x" id="rpClose" aria-label="Close">✕</button></div>
+  <div class="rp-routes" id="rpRoutes" role="group" aria-label="Routes" hidden></div>
   <input type="search" id="rpSearch" placeholder="🔎 സ്ഥലം തിരയുക (Search place)" autocomplete="off">
   <div class="rp-sort" id="rpSort" role="group" aria-label="Sort"><button type="button" data-sort="stale">⏳ പഴയത് ആദ്യം <small>Oldest visit</small></button><button type="button" data-sort="az">🔤 A–Z <small>Name</small></button><button type="button" data-sort="type">🗂️ തരം <small>By type</small></button></div>
-  <div class="rp-tools"><button type="button" class="rp-tb" id="rpFree">✍️ എഴുതുക <small>Type</small></button><button type="button" class="rp-tb" id="rpClear" hidden>✕ മാറ്റുക <small>No place</small></button><button type="button" class="rp-tb" id="rpEdit">⚙️ റൂട്ട് <small>Edit route</small></button></div>
+  <div class="rp-tools"><button type="button" class="rp-tb" id="rpFree">✍️ എഴുതുക <small>Type</small></button><button type="button" class="rp-tb" id="rpClear" hidden>✕ മാറ്റുക <small>No place</small></button><button type="button" class="rp-tb" id="rpEdit">⚙️ റൂട്ടുകൾ <small>Edit routes</small></button></div>
   <div class="rp-list" id="rpList"></div></div></div>
 <div class="modal" id="modal"><div class="box"><p id="mMsg"></p><div class="row"><button class="btn out" id="mNo">റദ്ദാക്കുക</button><button class="btn" id="mYes">ശരി</button></div></div></div>
 <div class="modal" id="qrModal"><div class="box"><canvas id="qrCanvas"></canvas><div class="linkbox" id="qrLink"></div>

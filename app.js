@@ -1,4 +1,4 @@
-const APP_VER='v70';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v71';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -892,53 +892,95 @@ const RT_MAX=200,RT_NAME_MAX=80,RT_TYPE_MAX=40;
 const RT_TYPES=['മെയിൻ റോഡ്','സ്ഥാപനങ്ങളുടെ മുന്നിൽ','റെസിഡൻസ് ലൈൻ'];
 const RT_TYPE_EN={'മെയിൻ റോഡ്':'Main road','സ്ഥാപനങ്ങളുടെ മുന്നിൽ':'In front of institutions','റെസിഡൻസ് ലൈൻ':'Residence lane'};
 const RT_DAYS=[['തിങ്കൾ','Mon'],['ചൊവ്വ','Tue'],['ബുധൻ','Wed'],['വ്യാഴം','Thu'],['വെള്ളി','Fri'],['ശനി','Sat'],['ഞായർ','Sun']];
-let route=[],rtDirty=false,rtEditId='',rtReturn='v-set',rvIdx=null,rvMonths=null,rtLoaded=false;
+let route=[],rtRoutes=[],rtRidMap=new Map(),rtCurId='',rtDirty=false,rtEditId='',rtReturn='v-set',rtDirect=false,rtRnEdit='',rvIdx=null,rvMonths=null,rtLoaded=false;
+const RT_ROUTES_MAX=10,RT_RNAME_MAX=60,RT_TOTAL_MAX=1000;
 const rtKey=k=>'rt.'+k+'.'+(me&&me.uid||'x');
 function rtNorm(p){if(!p||typeof p!=='object')return null;const n=String(p.n||'').trim().slice(0,RT_NAME_MAX);if(!n)return null;
   const lv=/^\d{4}-\d{2}-\d{2}$/.test(p.lv||'')?p.lv:'';return {id:String(p.id||rtNewId()).slice(0,24),n,t:String(p.t||'').trim().slice(0,RT_TYPE_MAX)||RT_TYPES[0],...(lv?{lv}:{})}}
 function rtNewId(){return 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function rtDow(s){const d=new Date((s||today())+'T12:00:00').getDay();return d===0?7:d}
 function rtWeekStart(s){return addDays(s,1-rtDow(s))}
+function rtNewRid(){return 'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function rtDefName(i){return 'സ്ഥിരം റൂട്ട് '+i}
+/* v70 doc = {places:[…]} → one route; v71 doc = {routes:[{id,name,places}],last}. Place ids stay unique across routes. */
+function rtNormRoutes(d){let rs=[];
+  if(d&&Array.isArray(d.routes))rs=d.routes.map((r,i)=>r&&typeof r==='object'?{id:String(r.id||rtNewRid()).slice(0,24),name:String(r.name||'').trim().slice(0,RT_RNAME_MAX)||rtDefName(i+1),places:(Array.isArray(r.places)?r.places:[]).map(rtNorm).filter(Boolean)}:null).filter(Boolean);
+  else if(d&&Array.isArray(d.places))rs=[{id:'rt1',name:rtDefName(1),places:d.places.map(rtNorm).filter(Boolean)}];
+  const seenR=new Set(),seenP=new Set();rs=rs.slice(0,RT_ROUTES_MAX);
+  rs.forEach(r=>{if(seenR.has(r.id))r.id=rtNewRid();seenR.add(r.id);r.places=r.places.slice(0,RT_MAX).filter(p=>{if(seenP.has(p.id))p.id=rtNewId();seenP.add(p.id);return true})});
+  return rs}
+function rtRebuild(){route=rtRoutes.flatMap(r=>r.places);rtRidMap=new Map();rtRoutes.forEach(r=>r.places.forEach(p=>rtRidMap.set(p.id,r)));if(!rtRoutes.some(r=>r.id===rtCurId))rtCurId=(rtRoutes[0]||{}).id||''}
+function rtRouteOf(pid){return rtRidMap.get(pid)||null}
+function rtCur(){return rtRoutes.find(r=>r.id===rtCurId)||rtRoutes[0]||null}
+function rtLast(){try{return localStorage.getItem(rtKey('last'))||''}catch(e){return ''}}
+function rtSetLast(id){try{localStorage.setItem(rtKey('last'),id||'')}catch(e){}}
 function rtTypeOrder(list){const seen=[...RT_TYPES];(list||[]).forEach(p=>{if(p&&p.t&&!seen.includes(p.t))seen.push(p.t)});return seen}
 function rtTypeLabel(t){return RT_TYPE_EN[t]?`${t} (${RT_TYPE_EN[t]})`:t}
-function rtById(id){return route.find(p=>p.id===id)||null}
-function rtLoadLocal(){try{const j=JSON.parse(localStorage.getItem(rtKey('places'))||'null');if(j&&Array.isArray(j.places)){route=j.places.map(rtNorm).filter(Boolean);rtDirty=!!j.dirty}else{route=[];rtDirty=false}}catch(e){route=[]}}
-function rtSaveLocal(){try{localStorage.setItem(rtKey('places'),JSON.stringify({places:route,dirty:rtDirty,at:Date.now()}))}catch(e){}}
+function rtById(id){return rtRidMap.has(id)?rtRidMap.get(id).places.find(p=>p.id===id)||null:null}
+function rtLoadLocal(){rtRoutes=[];rtDirty=false;try{let j=JSON.parse(localStorage.getItem(rtKey('routes'))||'null');
+    if(j&&Array.isArray(j.routes)){rtRoutes=rtNormRoutes(j);rtDirty=!!j.dirty}
+    else{j=JSON.parse(localStorage.getItem(rtKey('places'))||'null');if(j&&Array.isArray(j.places)){rtRoutes=rtNormRoutes({places:j.places});rtDirty=!!j.dirty}}}catch(e){}rtRebuild()}
+function rtSaveLocal(){try{localStorage.setItem(rtKey('routes'),JSON.stringify({routes:rtRoutes,dirty:rtDirty,at:Date.now()}))}catch(e){}}
 async function routeLoad(){rtLoadLocal();rvLoadIdx();rtLoaded=me.uid;refreshRtChrome();
   try{const s=await getDoc(doc(db,'users',me.uid,'prefs','route'));
     if(rtDirty){await rtPush();return}
-    if(s.exists()){const d=s.data();route=(Array.isArray(d.places)?d.places:[]).map(rtNorm).filter(Boolean);rtSaveLocal();refreshRtChrome()}}catch(e){console.warn('routeLoad',e&&e.code)}}
-function rtPush(){rtDirty=true;rtSaveLocal();refreshRtChrome();
-  const p=setDoc(doc(db,'users',me.uid,'prefs','route'),{places:route.slice(0,RT_MAX),updatedAt:serverTimestamp()});
+    if(s.exists()){rtRoutes=rtNormRoutes(s.data());rtRebuild();rtSaveLocal();refreshRtChrome()}}catch(e){console.warn('routeLoad',e&&e.code)}}
+function rtPush(){rtDirty=true;rtRebuild();rtSaveLocal();refreshRtChrome();
+  const p=setDoc(doc(db,'users',me.uid,'prefs','route'),{v:2,routes:rtRoutes.slice(0,RT_ROUTES_MAX).map(r=>({id:r.id,name:r.name,places:r.places.slice(0,RT_MAX)})),last:rtLast(),updatedAt:serverTimestamp()});
   return p.then(()=>{rtDirty=false;rtSaveLocal();refreshRtChrome()}).catch(e=>{console.warn('rtPush',e);toast('⚠️ റൂട്ട് ക്ലൗഡിൽ സേവ് ആയില്ല (Route not saved to cloud): '+(e.code||e.message),5000)})}
-function refreshRtChrome(){const n=route.length;const ci=$('#rtCardInfo');if(ci)ci.textContent=n?`${n} സ്ഥലങ്ങൾ (places) ${rtDirty?'· ⏳ സിങ്ക് ബാക്കി (sync pending)':'· ☁️ സേവ് ആയി (saved)'}`:'ഇതുവരെ സ്ഥലങ്ങൾ ഇല്ല (No places yet) – ഫോട്ടോയുടെ താഴെ സ്ഥലം തിരഞ്ഞെടുക്കാൻ ഇവിടെ ചേർക്കുക.';
+function refreshRtChrome(){const n=route.length,k=rtRoutes.length;const ci=$('#rtCardInfo');if(ci)ci.textContent=n||k?`${k} റൂട്ട് (routes) · ${n} സ്ഥലങ്ങൾ (places) ${rtDirty?'· ⏳ സിങ്ക് ബാക്കി (sync pending)':'· ☁️ സേവ് ആയി (saved)'}`:'ഇതുവരെ റൂട്ടുകൾ ഇല്ല (No routes yet) – കോടതി പരിസരം പോലെ ഓരോ റൂട്ടും പേരിട്ട് ഇവിടെ ചേർക്കുക.';
   const sy=$('#rtSync');if(sy)sy.textContent=rtDirty?'⏳ ഓഫ്‌ലൈൻ – നെറ്റ് വരുമ്പോൾ സിങ്ക് ആകും (Offline – will sync)':'☁️ സേവ് ആയി (Saved)';
-  const w=$('#fRsWrap');if(w)w.hidden=!n;if($('#v-route')&&$('#v-route').classList.contains('active'))renderRouteList()}
+  const w=$('#fRsWrap');if(w)w.hidden=!n;if($('#v-route')&&$('#v-route').classList.contains('active'))renderRtScreen()}
 /* ---- settings screen ---- */
 function rtTypeOptions(sel){const ts=rtTypeOrder(route);const s=$(sel);if(!s)return;const v=s.value;s.innerHTML=ts.map(t=>`<option value="${esc(t)}">${esc(rtTypeLabel(t))}</option>`).join('')+`<option value="__other">➕ മറ്റുള്ളവ – ടൈപ്പ് ചെയ്യുക (Other – type)</option>`;if(v&&[...s.options].some(o=>o.value===v))s.value=v}
 function rtTypeFrom(sel,other){const v=$(sel).value;return v==='__other'?$(other).value.trim().slice(0,RT_TYPE_MAX):v}
-function openRoute(from){rtReturn=from||'v-set';rtTypeOptions('#rtType');rtTypeOptions('#rtBulkType');rtCancelEdit();renderRouteList();show('v-route')}
+function rtMode(){return $('#rtEditPanel').hidden?'list':'edit'}
+function openRoute(from,rid){rtReturn=from||'v-set';rtDirect=!!rid;if(rid&&rtRoutes.some(r=>r.id===rid)){rtCurId=rid;showRtEdit()}else showRtList();show('v-route')}
+function showRtList(){$('#rtRoutesPanel').hidden=false;$('#rtEditPanel').hidden=true;rtRnCancel();renderRtScreen();window.scrollTo(0,0)}
+function showRtEdit(){if(!rtCur())return showRtList();$('#rtRoutesPanel').hidden=true;$('#rtEditPanel').hidden=false;rtTypeOptions('#rtType');rtTypeOptions('#rtBulkType');rtCancelEdit();renderRtScreen();window.scrollTo(0,0)}
+function renderRtScreen(){if(!$('#rtRoutesPanel'))return;if(rtMode()==='list')renderRoutesPanel();else renderRouteList()}
+/* routes list */
+function renderRoutesPanel(){const box=$('#rtRoutesList');$('#rtrCount').textContent=`${rtRoutes.length} / ${RT_ROUTES_MAX}`;$('#rtTitleSub').textContent='';
+  if(!rtRoutes.length){box.innerHTML='<p class="hint">ഇതുവരെ റൂട്ടുകൾ ഇല്ല. മുകളിൽ ഒരു പേര് നൽകി ചേർക്കുക. (No routes yet – name one above and add it.)</p>';return}
+  box.innerHTML=rtRoutes.map((r,i)=>`<div class="rt-row rt-rrow" data-rid="${r.id}"><button type="button" class="rt-main rt-open" data-rtopen="${r.id}"><b>🛣️ ${esc(r.name)}</b><small>${r.places.length} സ്ഥലങ്ങൾ (places) · തുറക്കാൻ തൊടുക (tap to open) ›</small></button><div class="rt-acts"><button type="button" class="rt-ib" data-rrmv="-1" data-id="${r.id}" aria-label="Move route up"${i?'':' disabled'}>▲</button><button type="button" class="rt-ib" data-rrmv="1" data-id="${r.id}" aria-label="Move route down"${i<rtRoutes.length-1?'':' disabled'}>▼</button><button type="button" class="rt-ib" data-rrren="${r.id}" aria-label="Rename route">✏️</button><button type="button" class="rt-ib del" data-rrdel="${r.id}" aria-label="Delete route">🗑</button></div></div>`).join('')}
+function rtRnCancel(){rtRnEdit='';if(!$('#rtrName'))return;$('#rtrName').value='';$('#rtrSave').innerHTML='➕ റൂട്ട് ചേർക്കുക <span class="en">(Add route)</span>';$('#rtrCancel').hidden=true;$('#rtrH').innerHTML='➕ പുതിയ റൂട്ട് <span class="en">(New route)</span>'}
+function rtRnStart(id){const r=rtRoutes.find(x=>x.id===id);if(!r)return;showRtList();rtRnEdit=id;$('#rtrName').value=r.name;$('#rtrSave').innerHTML='💾 പേര് സേവ് ചെയ്യുക <span class="en">(Save name)</span>';$('#rtrCancel').hidden=false;$('#rtrH').innerHTML='✏️ റൂട്ടിന്റെ പേര് മാറ്റുക <span class="en">(Rename route)</span>';$('#rtrName').scrollIntoView({block:'center'});$('#rtrName').focus()}
+function rtRnSave(){const n=$('#rtrName').value.trim().slice(0,RT_RNAME_MAX);if(!n){toast('റൂട്ടിന്റെ പേര് നൽകുക (Enter a route name)');$('#rtrName').focus();return}
+  if(rtRoutes.some(r=>r.id!==rtRnEdit&&r.name.toLowerCase()===n.toLowerCase())){toast('ഈ പേരിൽ റൂട്ട് ഉണ്ട് (A route with this name exists)');return}
+  if(rtRnEdit){const r=rtRoutes.find(x=>x.id===rtRnEdit);if(r)r.name=n;rtRnCancel();rtPush();renderRoutesPanel();toast('✅ പേര് മാറ്റി (Renamed)');return}
+  if(rtRoutes.length>=RT_ROUTES_MAX){toast(`പരമാവധി ${RT_ROUTES_MAX} റൂട്ടുകൾ (Max ${RT_ROUTES_MAX} routes)`);return}
+  const r={id:rtNewRid(),name:n,places:[]};rtRoutes.push(r);rtCurId=r.id;rtRnCancel();rtPush();toast('✅ റൂട്ട് ചേർത്തു – ഇനി സ്ഥലങ്ങൾ ചേർക്കുക (Route added – now add places)',3500);showRtEdit()}
+function rtRouteMove(id,dir){const i=rtRoutes.findIndex(r=>r.id===id),j=i+dir;if(i<0||j<0||j>=rtRoutes.length)return;[rtRoutes[i],rtRoutes[j]]=[rtRoutes[j],rtRoutes[i]];rtPush();renderRoutesPanel();const b=$(`#rtRoutesList [data-rrmv="${dir}"][data-id="${id}"]`);if(b)b.focus()}
+async function rtRouteDelete(id){const r=rtRoutes.find(x=>x.id===id);if(!r)return;
+  if(!await ask(`🗑️ «${r.name}» റൂട്ടും അതിലെ ${r.places.length} സ്ഥലങ്ങളും നീക്കണോ? (Delete this route and its places?)\nപഴയ എൻട്രികളിലെ ഫോട്ടോ ടാഗുകൾ മാറില്ല (Old entries keep their place names).`,{yes:'നീക്കുക',danger:true}))return;
+  rtRoutes=rtRoutes.filter(x=>x.id!==id);if(rtLast()===id)rtSetLast('');if(rtRnEdit===id)rtRnCancel();rtPush();renderRoutesPanel()}
+/* place editor (current route) */
 function rtCancelEdit(){rtEditId='';if(!$('#rtName'))return;$('#rtName').value='';$('#rtType').selectedIndex=0;$('#rtTypeOther').value='';$('#rtTypeOther').hidden=true;$('#rtSave').innerHTML='➕ ചേർക്കുക <span class="en">(Add place)</span>';$('#rtCancel').hidden=true;$('#rtFormH').innerHTML='➕ സ്ഥലം ചേർക്കുക <span class="en">(Add a place)</span>'}
 function rtStartEdit(id){const p=rtById(id);if(!p)return;rtEditId=id;rtTypeOptions('#rtType');$('#rtName').value=p.n;if([...$('#rtType').options].some(o=>o.value===p.t))$('#rtType').value=p.t;else{$('#rtType').value='__other';$('#rtTypeOther').value=p.t}$('#rtTypeOther').hidden=$('#rtType').value!=='__other';$('#rtSave').innerHTML='💾 മാറ്റം സേവ് ചെയ്യുക <span class="en">(Save change)</span>';$('#rtCancel').hidden=false;$('#rtFormH').innerHTML='✏️ തിരുത്തുന്നു <span class="en">(Editing)</span>';$('#rtName').scrollIntoView({block:'center'});$('#rtName').focus()}
-function rtSaveOne(){const n=$('#rtName').value.trim().slice(0,RT_NAME_MAX);if(!n){toast('സ്ഥലത്തിന്റെ പേര് നൽകുക (Enter a place name)');$('#rtName').focus();return}
+function rtSaveOne(){const R=rtCur();if(!R)return;const n=$('#rtName').value.trim().slice(0,RT_NAME_MAX);if(!n){toast('സ്ഥലത്തിന്റെ പേര് നൽകുക (Enter a place name)');$('#rtName').focus();return}
   const t=rtTypeFrom('#rtType','#rtTypeOther');if(!t){toast('തരം ടൈപ്പ് ചെയ്യുക (Type the group name)');$('#rtTypeOther').focus();return}
   if(rtEditId){const p=rtById(rtEditId);if(p){p.n=n;p.t=t}}
-  else{if(route.length>=RT_MAX){toast(`പരമാവധി ${RT_MAX} സ്ഥലങ്ങൾ (Max ${RT_MAX} places)`);return}
-    if(route.some(p=>p.n.toLowerCase()===n.toLowerCase()&&p.t===t)){toast('ഈ സ്ഥലം ഇതിനകം ലിസ്റ്റിലുണ്ട് (Already in the list)');return}
-    route.push(rtNorm({id:rtNewId(),n,t}))}
-  const wasEdit=!!rtEditId;rtCancelEdit();rtTypeOptions('#rtType');rtTypeOptions('#rtBulkType');$('#rtType').value=t;rtPush();renderRouteList();toast(wasEdit?'✅ തിരുത്തി (Updated)':'✅ ചേർത്തു (Added)')}
-function rtBulkAdd(){const lines=$('#rtBulk').value.split(/\r?\n/).map(s=>s.trim().slice(0,RT_NAME_MAX)).filter(Boolean);if(!lines.length){toast('ഓരോ വരിയിലും ഒരു സ്ഥലം (One place per line)');return}
+  else{if(R.places.length>=RT_MAX||route.length>=RT_TOTAL_MAX){toast(`പരമാവധി ${RT_MAX} സ്ഥലങ്ങൾ ഒരു റൂട്ടിൽ (Max ${RT_MAX} places per route)`);return}
+    if(R.places.some(p=>p.n.toLowerCase()===n.toLowerCase()&&p.t===t)){toast('ഈ സ്ഥലം ഇതിനകം ഈ റൂട്ടിലുണ്ട് (Already in this route)');return}
+    R.places.push(rtNorm({id:rtNewId(),n,t}))}
+  const wasEdit=!!rtEditId;rtCancelEdit();rtPush();rtTypeOptions('#rtType');rtTypeOptions('#rtBulkType');$('#rtType').value=t;renderRouteList();toast(wasEdit?'✅ തിരുത്തി (Updated)':'✅ ചേർത്തു (Added)')}
+function rtBulkAdd(){const R=rtCur();if(!R)return;const lines=$('#rtBulk').value.split(/\r?\n/).map(s=>s.trim().slice(0,RT_NAME_MAX)).filter(Boolean);if(!lines.length){toast('ഓരോ വരിയിലും ഒരു സ്ഥലം (One place per line)');return}
   const t=rtTypeFrom('#rtBulkType','#rtBulkTypeOther');if(!t){toast('തരം ടൈപ്പ് ചെയ്യുക (Type the group name)');return}
-  const have=new Set(route.map(p=>p.t+'|'+p.n.toLowerCase()));let add=0,skip=0;
-  for(const n of lines){const k=t+'|'+n.toLowerCase();if(have.has(k)||route.length>=RT_MAX){skip++;continue}have.add(k);route.push(rtNorm({id:rtNewId(),n,t}));add++}
-  $('#rtBulk').value='';rtTypeOptions('#rtType');rtTypeOptions('#rtBulkType');rtPush();renderRouteList();toast(`✅ ${add} സ്ഥലങ്ങൾ ചേർത്തു (added)${skip?` · ${skip} ഒഴിവാക്കി (skipped – duplicate/limit)`:''}`,4000)}
-function rtMove(id,dir){const i=route.findIndex(p=>p.id===id),j=i+dir;if(i<0||j<0||j>=route.length)return;[route[i],route[j]]=[route[j],route[i]];rtPush();renderRouteList();const b=$(`#rtList [data-rtmv="${dir}"][data-id="${id}"]`);if(b)b.focus()}
-async function rtDelete(id){const p=rtById(id);if(!p)return;if(!await ask(`🗑️ «${p.n}» റൂട്ടിൽ നിന്ന് നീക്കണോ? (Remove from route?)\nപഴയ എൻട്രികളിൽ പേര് നിലനിൽക്കും (Old entries keep the name).`,{yes:'നീക്കുക',danger:true}))return;route=route.filter(x=>x.id!==id);if(rtEditId===id)rtCancelEdit();rtPush();renderRouteList()}
-function renderRouteList(){const box=$('#rtList');if(!box)return;const q=($('#rtFilter')&&$('#rtFilter').value||'').trim().toLowerCase();$('#rtCount').textContent=`${route.length} / ${RT_MAX}`;
-  if(!route.length){box.innerHTML='<p class="hint">ഇതുവരെ സ്ഥലങ്ങൾ ഇല്ല. മുകളിൽ ചേർക്കുക അല്ലെങ്കിൽ ഒരുമിച്ച് പേസ്റ്റ് ചെയ്യുക. (No places yet – add above or bulk paste.)</p>';return}
-  box.innerHTML=route.map((p,i)=>{if(q&&!(p.n.toLowerCase().includes(q)||p.t.toLowerCase().includes(q)))return '';return `<div class="rt-row"><div class="rt-main"><b>${i+1}. ${esc(p.n)}</b><small>${esc(p.t)} · ${esc(rvLastText(p.id,today(),''))}</small></div><div class="rt-acts"><button type="button" class="rt-ib" data-rtmv="-1" data-id="${p.id}" aria-label="Move up"${i?'':' disabled'}>▲</button><button type="button" class="rt-ib" data-rtmv="1" data-id="${p.id}" aria-label="Move down"${i<route.length-1?'':' disabled'}>▼</button><button type="button" class="rt-ib" data-rted="${p.id}" aria-label="Edit">✏️</button><button type="button" class="rt-ib del" data-rtdel="${p.id}" aria-label="Delete">🗑</button></div></div>`}).join('')||'<p class="hint">ഒന്നും കണ്ടില്ല (No match)</p>'}
+  const have=new Set(R.places.map(p=>p.t+'|'+p.n.toLowerCase()));let add=0,skip=0;
+  for(const n of lines){const k=t+'|'+n.toLowerCase();if(have.has(k)||R.places.length>=RT_MAX||route.length+add>=RT_TOTAL_MAX){skip++;continue}have.add(k);R.places.push(rtNorm({id:rtNewId(),n,t}));add++}
+  $('#rtBulk').value='';rtPush();rtTypeOptions('#rtType');rtTypeOptions('#rtBulkType');renderRouteList();toast(`✅ ${add} സ്ഥലങ്ങൾ ചേർത്തു (added)${skip?` · ${skip} ഒഴിവാക്കി (skipped – duplicate/limit)`:''}`,4000)}
+function rtMove(id,dir){const R=rtCur();if(!R)return;const a=R.places,i=a.findIndex(p=>p.id===id),j=i+dir;if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];rtPush();renderRouteList();const b=$(`#rtList [data-rtmv="${dir}"][data-id="${id}"]`);if(b)b.focus()}
+async function rtDelete(id){const R=rtCur(),p=rtById(id);if(!R||!p)return;if(!await ask(`🗑️ «${p.n}» റൂട്ടിൽ നിന്ന് നീക്കണോ? (Remove from route?)\nപഴയ എൻട്രികളിൽ പേര് നിലനിൽക്കും (Old entries keep the name).`,{yes:'നീക്കുക',danger:true}))return;R.places=R.places.filter(x=>x.id!==id);if(rtEditId===id)rtCancelEdit();rtPush();renderRouteList()}
+function renderRouteList(){const box=$('#rtList');if(!box)return;const R=rtCur();if(!R){showRtList();return}const L=R.places;const q=($('#rtFilter')&&$('#rtFilter').value||'').trim().toLowerCase();
+  $('#rtCount').textContent=`${L.length} / ${RT_MAX}`;$('#rtEditName').textContent=R.name;
+  if(!L.length){box.innerHTML='<p class="hint">ഇതുവരെ സ്ഥലങ്ങൾ ഇല്ല. മുകളിൽ ചേർക്കുക അല്ലെങ്കിൽ ഒരുമിച്ച് പേസ്റ്റ് ചെയ്യുക. (No places yet – add above or bulk paste.)</p>';return}
+  box.innerHTML=L.map((p,i)=>{if(q&&!(p.n.toLowerCase().includes(q)||p.t.toLowerCase().includes(q)))return '';return `<div class="rt-row"><div class="rt-main"><b>${i+1}. ${esc(p.n)}</b><small>${esc(p.t)} · ${esc(rvLastText(p.id,today(),''))}</small></div><div class="rt-acts"><button type="button" class="rt-ib" data-rtmv="-1" data-id="${p.id}" aria-label="Move up"${i?'':' disabled'}>▲</button><button type="button" class="rt-ib" data-rtmv="1" data-id="${p.id}" aria-label="Move down"${i<L.length-1?'':' disabled'}>▼</button><button type="button" class="rt-ib" data-rted="${p.id}" aria-label="Edit">✏️</button><button type="button" class="rt-ib del" data-rtdel="${p.id}" aria-label="Delete">🗑</button></div></div>`}).join('')||'<p class="hint">ഒന്നും കണ്ടില്ല (No match)</p>'}
+function rtBack(){if(rtMode()==='edit'&&!rtDirect){showRtList();return}show(rtReturn||'v-set')}
 function initRouteUi(){if(!$('#v-route'))return;
-  $('#rtOpen').onclick=()=>openRoute('v-set');$('#rtBack').onclick=()=>show(rtReturn||'v-set');$('#rtSave').onclick=rtSaveOne;$('#rtCancel').onclick=rtCancelEdit;$('#rtBulkAdd').onclick=rtBulkAdd;
+  $('#rtOpen').onclick=()=>openRoute('v-set');$('#rtBack').onclick=rtBack;$('#rtSave').onclick=rtSaveOne;$('#rtCancel').onclick=rtCancelEdit;$('#rtBulkAdd').onclick=rtBulkAdd;
+  $('#rtrSave').onclick=rtRnSave;$('#rtrCancel').onclick=rtRnCancel;$('#rtrName').onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();rtRnSave()}};
+  $('#rtRename').onclick=()=>{const R=rtCur();if(R)rtRnStart(R.id)};$('#rtToRoutes').onclick=()=>{rtDirect=false;showRtList()};
+  $('#rtRoutesList').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;if(d.rtopen){rtCurId=d.rtopen;rtDirect=false;showRtEdit()}else if(d.rrmv)rtRouteMove(d.id,+d.rrmv);else if(d.rrren)rtRnStart(d.rrren);else if(d.rrdel)rtRouteDelete(d.rrdel)};
   $('#rtType').onchange=()=>{$('#rtTypeOther').hidden=$('#rtType').value!=='__other';if(!$('#rtTypeOther').hidden)$('#rtTypeOther').focus()};
   $('#rtBulkType').onchange=()=>{$('#rtBulkTypeOther').hidden=$('#rtBulkType').value!=='__other';if(!$('#rtBulkTypeOther').hidden)$('#rtBulkTypeOther').focus()};
   $('#rtFilter').oninput=renderRouteList;
@@ -994,29 +1036,37 @@ function rpPlaceName(pid){const p=rtById(pid);if(p)return p.n;const s=editing&&e
 function rpRowHTML(p){const nm=p.rp?rpPlaceName(p.rp):'';const c=p.rp?formRvCounts(p.rp):null;
   return `<div class="rp-row"><button type="button" class="rp-btn${nm?' on':''}" data-rp="${p.id}"><span class="rp-pin">📍</span><span class="rp-nm">${nm?esc(nm):'സ്ഥലം തിരഞ്ഞെടുക്കുക <small>(Pick place)</small>'}</span><span class="rp-car">▾</span></button>${nm?`<div class="rp-cnt" data-rpc="${p.id}">${esc(rpCountText(c))}</div>`:''}</div>`}
 function rpRefreshCounts(){if(!$('#v-new'))return;$$('#v-new .rp-cnt').forEach(el=>{const p=curPhotos.find(x=>x.id===el.dataset.rpc);if(p&&p.rp)el.textContent=rpCountText(formRvCounts(p.rp))});const sh=$('#rpSheet');if(sh&&!sh.hidden)renderRpList()}
-let rpFor='';
-function openRpSheet(photoId){rpFor=photoId;const sh=$('#rpSheet');$('#rpSearch').value='';const d=formDate();$('#rpSub').textContent=`${fmtDate(d)} · ${RT_DAYS[rtDow(d)-1][0]} (${RT_DAYS[rtDow(d)-1][1]})`;renderRpList();sh.hidden=false;document.body.classList.add('rp-open');void rvEnsureFor(d);setTimeout(()=>{if(route.length>8)$('#rpSearch').focus({preventScroll:true})},60)}
+let rpFor='',rpRoute='*';
+function rpInitRoute(photoId){const p=curPhotos.find(x=>x.id===photoId);const r0=p&&p.rp&&rtRouteOf(p.rp);if(r0)return r0.id;const l=rtLast();if(l&&rtRoutes.some(r=>r.id===l))return l;return rtRoutes.length===1?rtRoutes[0].id:'*'}
+function renderRpChips(){const box=$('#rpRoutes');if(!box)return;if(rtRoutes.length<2){box.hidden=true;box.innerHTML='';return}box.hidden=false;
+  box.innerHTML=`<button type="button" class="rp-chip${rpRoute==='*'?' on':''}" data-rrid="*" aria-pressed="${rpRoute==='*'}">എല്ലാ റൂട്ടുകളും <small>All · ${route.length}</small></button>`+rtRoutes.map(r=>`<button type="button" class="rp-chip${rpRoute===r.id?' on':''}" data-rrid="${r.id}" aria-pressed="${rpRoute===r.id}"><span class="rp-cn">${esc(r.name)}</span><small>${r.places.length}</small></button>`).join('')}
+function openRpSheet(photoId){rpFor=photoId;rpRoute=rpInitRoute(photoId);const sh=$('#rpSheet');$('#rpSearch').value='';const d=formDate();$('#rpSub').textContent=`${fmtDate(d)} · ${RT_DAYS[rtDow(d)-1][0]} (${RT_DAYS[rtDow(d)-1][1]})`;renderRpChips();renderRpList();sh.hidden=false;document.body.classList.add('rp-open');void rvEnsureFor(d);setTimeout(()=>{if(route.length>8)$('#rpSearch').focus({preventScroll:true})},60);const on=$('#rpRoutes .rp-chip.on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'})}
 function closeRpSheet(){$('#rpSheet').hidden=true;document.body.classList.remove('rp-open');rpFor=''}
 function renderRpList(){const box=$('#rpList');const q=$('#rpSearch').value.trim().toLowerCase();const d=formDate();const cur=(curPhotos.find(x=>x.id===rpFor)||{}).rp||'';
-  if(!route.length){box.innerHTML=`<div class="rp-empty"><p>നിങ്ങളുടെ സ്ഥിരം റൂട്ടിൽ ഇതുവരെ സ്ഥലങ്ങൾ ഇല്ല.<br><small>(Your fixed route has no places yet.)</small></p><button type="button" class="btn" data-rpgo="1">⚙️ റൂട്ട് ലിസ്റ്റ് ഉണ്ടാക്കുക <span class="en">(Create route list)</span></button></div>`;return}
-  const match=p=>!q||p.n.toLowerCase().includes(q)||p.t.toLowerCase().includes(q);
-  const row=(p,lv)=>{const c=formRvCounts(p.id);return `<button type="button" class="rp-opt${p.id===cur?' sel':''}" data-pid="${p.id}"><span class="rp-o-n">${p.id===cur?'✓ ':''}${esc(p.n)}</span><span class="rp-o-l${lv?'':' nv'}">${esc(lastVisitText(lv,d))}</span><span class="rp-o-s">${esc(p.t)} · ${esc(rpCountText(c))}</span></button>`};
+  if(!route.length){box.innerHTML=`<div class="rp-empty"><p>നിങ്ങളുടെ സ്ഥിരം റൂട്ടുകളിൽ ഇതുവരെ സ്ഥലങ്ങൾ ഇല്ല.<br><small>(Your fixed routes have no places yet.)</small></p><button type="button" class="btn" data-rpgo="1">⚙️ റൂട്ടുകൾ ഉണ്ടാക്കുക <span class="en">(Create routes)</span></button></div>`;$('#rpClear').hidden=!cur;return}
+  if(rpRoute!=='*'&&!rtRoutes.some(r=>r.id===rpRoute))rpRoute='*';const all=rpRoute==='*';
+  const match=p=>{if(!q)return true;const r=rtRouteOf(p.id);return p.n.toLowerCase().includes(q)||p.t.toLowerCase().includes(q)||!!(r&&r.name.toLowerCase().includes(q))};
+  const row=(p,lv)=>{const c=formRvCounts(p.id),rn=all&&rtRoutes.length>1&&rtRouteOf(p.id);return `<button type="button" class="rp-opt${p.id===cur?' sel':''}" data-pid="${p.id}"><span class="rp-o-n">${p.id===cur?'✓ ':''}${esc(p.n)}</span><span class="rp-o-l${lv?'':' nv'}">${esc(lastVisitText(lv,d))}</span><span class="rp-o-s">${rn?`<b class="rp-o-r">🛣️ ${esc(rn.name)}</b> · `:''}${esc(p.t)} · ${esc(rpCountText(c))}</span></button>`};
   const ex=editing&&editing.id,others=curPhotos.filter(x=>x.id!==rpFor&&!x.removed&&!isTeamKind(x.kind)&&x.rp).map(x=>x.rp);
-  const L=route.filter(match).map((p,i)=>({p,i,lv:rvLast(p.id,d,ex,others.includes(p.id))}));const mode=rpSortMode();
+  const base=all?route:(rtRoutes.find(r=>r.id===rpRoute)||{places:[]}).places;
+  const L=base.filter(match).map((p,i)=>({p,i,lv:rvLast(p.id,d,ex,others.includes(p.id))}));const mode=rpSortMode();
   $$('#rpSort button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sort===mode)));
   let h='';
   if(mode==='az'){L.sort((a,b)=>a.p.n.localeCompare(b.p.n,'ml'));h=L.map(x=>row(x.p,x.lv)).join('')}
-  else if(mode==='type'){for(const t of rtTypeOrder(route)){const g=L.filter(x=>x.p.t===t);if(g.length)h+=`<div class="rp-gh">${esc(rtTypeLabel(t))} · ${g.length}</div>`+g.map(x=>row(x.p,x.lv)).join('')}}
+  else if(mode==='type'){const groups=all&&rtRoutes.length>1?rtRoutes:[{name:'',places:base}];
+    for(const R of groups){const RL=L.filter(x=>R.places.includes(x.p));for(const t of rtTypeOrder(RL.map(x=>x.p))){const g=RL.filter(x=>x.p.t===t);if(g.length)h+=`<div class="rp-gh">${R.name?'🛣️ '+esc(R.name)+' · ':''}${esc(rtTypeLabel(t))} · ${g.length}</div>`+g.map(x=>row(x.p,x.lv)).join('')}}}
   else{const stale=(a,b)=>(a.lv||'')<(b.lv||'')?-1:(a.lv||'')>(b.lv||'')?1:a.i-b.i;const nv=L.filter(x=>!x.lv),vv=L.filter(x=>x.lv).sort(stale);
     if(nv.length)h+=`<div class="rp-gh today">🆕 ഇതുവരെ പോയിട്ടില്ല <span class="en">(Never visited)</span> · ${nv.length}</div>`+nv.map(x=>row(x.p,x.lv)).join('');
     if(vv.length)h+=`<div class="rp-gh">⏳ ഏറ്റവും പഴയ സന്ദർശനം ആദ്യം <span class="en">(Longest since last visit first)</span> · ${vv.length}</div>`+vv.map(x=>row(x.p,x.lv)).join('')}
+  if(q&&!all){const n=route.filter(p=>match(p)&&!base.includes(p)).length;if(n)h+=`<button type="button" class="rp-more" data-rpall="1">🔎 മറ്റ് റൂട്ടുകളിൽ ${n} ഫലം കൂടി – എല്ലാ റൂട്ടുകളിലും തിരയുക <small>(${n} more in other routes – search all routes)</small></button>`}
   box.innerHTML=h||'<p class="hint" style="padding:10px">ഒന്നും കണ്ടില്ല (No match) – ഫ്രീ ടെക്സ്റ്റ് ആയി എഴുതാം.</p>';$('#rpClear').hidden=!cur}
 function rpSortMode(){const m=localStorage.getItem('rt.sort')||'stale';return ['stale','az','type'].includes(m)?m:'stale'}
-function rpPick(pid){const p=curPhotos.find(x=>x.id===rpFor);if(!p)return closeRpSheet();p.rp=pid||'';closeRpSheet();renderFormPhotos();persistDraft();void rvEnsureFor(formDate())}
+function rpPick(pid){const p=curPhotos.find(x=>x.id===rpFor);if(!p)return closeRpSheet();p.rp=pid||'';{const r=pid&&rtRouteOf(pid);if(r)rtSetLast(r.id)}closeRpSheet();renderFormPhotos();persistDraft();void rvEnsureFor(formDate())}
 function initRpSheet(){const sh=$('#rpSheet');if(!sh)return;
   $('#rpSearch').oninput=renderRpList;$('#rpSort').onclick=ev=>{const b=ev.target.closest('button[data-sort]');if(!b)return;try{localStorage.setItem('rt.sort',b.dataset.sort)}catch(e){}renderRpList()};$('#rpClose').onclick=closeRpSheet;sh.onclick=ev=>{if(ev.target===sh)closeRpSheet()};
-  $('#rpList').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.pid)rpPick(b.dataset.pid);else if(b.dataset.rpgo){closeRpSheet();openRoute('v-new')}};
-  $('#rpClear').onclick=()=>rpPick('');$('#rpEdit').onclick=()=>{closeRpSheet();openRoute('v-new')};
+  $('#rpList').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.pid)rpPick(b.dataset.pid);else if(b.dataset.rpall){rpRoute='*';renderRpChips();renderRpList()}else if(b.dataset.rpgo){closeRpSheet();openRoute('v-new')}};
+  $('#rpRoutes').onclick=ev=>{const b=ev.target.closest('button[data-rrid]');if(!b)return;rpRoute=b.dataset.rrid;if(rpRoute!=='*')rtSetLast(rpRoute);renderRpChips();renderRpList();$('#rpList').scrollTop=0};
+  $('#rpClear').onclick=()=>rpPick('');$('#rpEdit').onclick=()=>{const rid=rpRoute!=='*'?rpRoute:'';closeRpSheet();openRoute('v-new',rid)};
   $('#rpFree').onclick=()=>{const id=rpFor;closeRpSheet();const t=$(`#v-new textarea.phnote[data-id="${id}"]`);if(t){t.scrollIntoView({block:'center'});t.focus()}};
   document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!sh.hidden)closeRpSheet()});
   $('#v-new').addEventListener('click',ev=>{const b=ev.target.closest('.rp-btn');if(b)openRpSheet(b.dataset.rp)});
@@ -1025,18 +1075,25 @@ function initRpSheet(){const sh=$('#rpSheet');if(!sh)return;
 /* ---- save snapshot ---- */
 function rpSnapshotFromForm(entryDate){const live=curPhotos.filter(p=>!p.removed&&!isTeamKind(p.kind)&&p.rp);const phPlaces={};live.forEach(p=>{phPlaces[p.id]=p.rp});
   const rpv=[...new Set(live.map(p=>p.rp))];const ex=editing&&editing.id;const rpStats={};
-  rpv.forEach(pid=>{const pl=rtById(pid);const old=editing&&editing.rpStats&&editing.rpStats[pid];const c=rvCounts(pid,entryDate,ex,true);rpStats[pid]={n:pl?pl.n:(old&&old.n||''),t:pl?pl.t:(old&&old.t||''),w:c.w,m:c.m}});
+  rpv.forEach(pid=>{const pl=rtById(pid);const old=editing&&editing.rpStats&&editing.rpStats[pid];const c=rvCounts(pid,entryDate,ex,true);const rr=rtRouteOf(pid);rpStats[pid]={n:pl?pl.n:(old&&old.n||''),t:pl?pl.t:(old&&old.t||''),r:rr?rr.name:(old&&old.r||''),w:c.w,m:c.m}});
   const show=!!($('#fRsShow')&&$('#fRsShow').checked&&route.length);
-  const routeSum=show?{show:true,rows:route.slice(0,RT_MAX).map(pl=>{const on=rpv.includes(pl.id),c=rvCounts(pl.id,entryDate,ex,on);return {n:pl.n,t:pl.t,lv:rvLast(pl.id,entryDate,ex,on),w:c.w,m:c.m}})}:{show:false};
+  /* v71: only routes that have a tagged photo in this entry (all routes if none is tagged); rows capped to keep the entry doc small */
+  const tagged=rtRoutes.filter(R=>R.places.some(p=>rpv.includes(p.id)));const use=tagged.length?tagged:rtRoutes;let budget=400;const groups=[];
+  if(show)for(const R of use){const rows=[];for(const pl of R.places){if(budget<=0)break;budget--;const on=rpv.includes(pl.id),c=rvCounts(pl.id,entryDate,ex,on);rows.push({n:pl.n,t:pl.t,lv:rvLast(pl.id,entryDate,ex,on),w:c.w,m:c.m})}if(rows.length)groups.push({n:R.name,rows})}
+  const routeSum=show?{show:true,routes:groups}:{show:false};
   return {phPlaces,rpv,rpStats,routeSum}}
 /* ---- PDF / report ---- */
 function rpCapHTML(p,e){const pid=p&&p.id&&e&&e.phPlaces&&e.phPlaces[p.id];const s=pid&&e.rpStats&&e.rpStats[pid];if(!s||!s.n)return '';
-  return `<div class="rp-cap"><b>📍 ${esc(s.n)}</b><span> · ഈ ആഴ്ച ${+s.w||0} തവണ · ഈ മാസം ${+s.m||0} തവണ</span></div>`}
-function routeSummaryHTML(e){const r=e&&e.routeSum;if(!r||!r.show||!Array.isArray(r.rows)||!r.rows.length)return '';const rows=r.rows;
-  const done=rows.filter(x=>x.lv===e.date).length;
+  const rn=s.r&&String(s.r).length<=40?`<div class="rp-rn">🛣️ ${esc(s.r)}</div>`:'';
+  return `<div class="rp-cap"><b>📍 ${esc(s.n)}</b>${rn}<div class="rp-c2"><span class="nw">ഈ ആഴ്ച ${+s.w||0} തവണ</span> · <span class="nw">ഈ മാസം ${+s.m||0} തവണ</span></div></div>`}
+function routeSummaryHTML(e){const r=e&&e.routeSum;if(!r||!r.show)return '';
+  const groups=(Array.isArray(r.routes)?r.routes:(Array.isArray(r.rows)?[{n:'',rows:r.rows}]:[])).filter(g=>g&&Array.isArray(g.rows)&&g.rows.length);if(!groups.length)return '';
+  const all=groups.flatMap(g=>g.rows),done=all.filter(x=>x.lv===e.date).length;
   const lvCell=lv=>{if(!lv)return '<span class="rs-nv">ഇതുവരെ ഇല്ല</span>';const n=rtDaysBetween(lv,e.date);return n<=0?'<b>ഇന്ന് ✓</b>':`${esc(fmtDate(lv))} <i>(${n} ദിവസം മുമ്പ്)</i>`};
-  const body=rtTypeOrder(rows).map(t=>rows.filter(x=>x.t===t).map((x,i)=>`<tr class="${x.lv===e.date?'done':''}"><td class="rs-ty">${esc(t)}</td><td>${esc(x.n)}</td><td>${lvCell(x.lv)}</td><td class="c">${+x.w||0}</td><td class="c">${+x.m||0}</td></tr>`).join('')).join('');
-  return `<div class="rs-pdf"><div class="rp-sub rs-title">🛣️ റൂട്ട് സംഗ്രഹം <i>Route summary</i> – ${esc(fmtDate(e.date))}</div><p class="rs-note">ഇന്ന് പോയത് (Visited today): <b>${done}</b> / ${rows.length} · ആഴ്ച = തിങ്കൾ–ഞായർ (Mon–Sun) · മാസം = ഈ തീയതി വരെ (month to date)</p><table class="rs-tbl"><thead><tr><th>തരം <i>Type</i></th><th>സ്ഥലം <i>Place</i></th><th>അവസാനം പോയത് <i>Last visit</i></th><th>ഈ ആഴ്ച <i>Week</i></th><th>ഈ മാസം <i>Month</i></th></tr></thead><tbody>${body}</tbody></table></div>`}
+  const head='<thead><tr><th>തരം <i>Type</i></th><th>സ്ഥലം <i>Place</i></th><th>അവസാനം പോയത് <i>Last visit</i></th><th>ഈ ആഴ്ച <i>Week</i></th><th>ഈ മാസം <i>Month</i></th></tr></thead>';
+  const blocks=groups.map(g=>{const body=rtTypeOrder(g.rows).map(t=>g.rows.filter(x=>x.t===t).map(x=>`<tr class="${x.lv===e.date?'done':''}"><td class="rs-ty">${esc(t)}</td><td>${esc(x.n)}</td><td>${lvCell(x.lv)}</td><td class="c">${+x.w||0}</td><td class="c">${+x.m||0}</td></tr>`).join('')).join('');
+    return (g.n?`<div class="rp-sub rs-h">🛣️ ${esc(g.n)} · ${g.rows.length}</div>`:'')+`<table class="rs-tbl">${head}<tbody>${body}</tbody></table>`}).join('');
+  return `<div class="rs-pdf"><div class="rp-sub rs-title">🛣️ റൂട്ട് സംഗ്രഹം <i>Route summary</i> – ${esc(fmtDate(e.date))}</div><p class="rs-note">ഇന്ന് പോയത് (Visited today): <b>${done}</b> / ${all.length} · ആഴ്ച = തിങ്കൾ–ഞായർ (Mon–Sun) · മാസം = ഈ തീയതി വരെ (month to date)</p>${blocks}</div>`}
 
 function formSnapshot(){return{at:Date.now(),date:$('#fDate')&&$('#fDate').value,time:$('#fTime')&&$('#fTime').value,place:$('#fPlace')&&$('#fPlace').value,notes:$('#fNotes')&&$('#fNotes').value,circle:$('#fCircle')&&$('#fCircle').value,teamMode,
   photos:curPhotos.filter(p=>!p.removed).map(p=>({id:p.id,kind:p.kind,cat:phCatOf(p)||'',inline:p.inline||p.src,thumb:p.thumb||'',note:p.note||'',name:p.name||'',ts:p.ts,rp:p.rp||'',isNew:p.isNew!==false})),rsShow:!!($('#fRsShow')&&$('#fRsShow').checked)}}
@@ -1725,16 +1782,16 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
   containRasterImgs(sheet);
   // split blocks taller than a page: group their children into page-sized chunks, each wrapped in a shallow copy of the parent
   const LIM=PAGE_H*0.98, FIT=0.92;
-  const hd=c=>c.classList.contains('rp-sub')||c.classList.contains('ba-cat-h')||c.classList.contains('ewt-h')||c.classList.contains('rv-h')||c.classList.contains('rv-sub')||/^H[1-4]$/.test(c.tagName);const isHead=el=>hd(el)||(el.children.length>0&&el.children.length<=2&&[...el.children].every(hd));
+  const hd=c=>c.classList.contains('rp-sub')||c.classList.contains('ba-cat-h')||c.classList.contains('ewt-h')||c.classList.contains('rv-h')||c.classList.contains('rv-sub')||c.classList.contains('rs-note')||/^H[1-4]$/.test(c.tagName);const isHead=el=>hd(el)||(el.children.length>0&&el.children.length<=2&&[...el.children].every(hd));
   const outerH=el=>{const cs=getComputedStyle(el);return el.getBoundingClientRect().height+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0)};
   const spanH=(a,b)=>!a||!b?0:(b.offsetTop+b.offsetHeight)-a.offsetTop;
-  const splitTable=table=>{if(table.offsetHeight<=LIM||!table.rows||table.rows.length<3)return [table];
+  const splitTable=(table,lim)=>{lim=lim||LIM;if(table.offsetHeight<=LIM||!table.rows||table.rows.length<3)return [table];
     const rows=[...table.rows];const headRows=[],bodyRows=[];
     rows.forEach((r,i)=>{if(r.parentElement&&r.parentElement.tagName==='THEAD'||i===0&&[...r.cells].every(c=>c.tagName==='TH'))headRows.push(r);else bodyRows.push(r)});
     if(!bodyRows.length)return [table];
     const headH=headRows.reduce((n,r)=>n+outerH(r),0),shell=Math.max(0,table.offsetHeight-rows.reduce((n,r)=>n+outerH(r),0));
     const chunks=[];let cur=[],acc=shell+headH;
-    for(const r of bodyRows){const h=outerH(r);if(cur.length&&acc+h>LIM){chunks.push(cur);cur=[r];acc=shell+headH+h}else{cur.push(r);acc+=h}}
+    for(const r of bodyRows){const h=outerH(r);if(cur.length&&acc+h>lim){chunks.push(cur);cur=[r];acc=shell+headH+h}else{cur.push(r);acc+=h}}
     if(cur.length)chunks.push(cur);if(chunks.length<=1)return [table];
     return chunks.map(ch=>{const w=table.cloneNode(false);
       if(headRows.length){const hdEl=document.createElement('thead');headRows.forEach(r=>hdEl.appendChild(r.cloneNode(true)));w.appendChild(hdEl)}
@@ -1744,7 +1801,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
     if(el.offsetHeight<=LIM||!el.children.length||/^(IMG|FIGURE|UL)$/.test(el.tagName))return [el];
     const kids=[...el.children].map(k=>({k,h:outerH(k)}));if(getComputedStyle(el).display==='grid'){const gap=parseFloat(getComputedStyle(el).rowGap)||0;let row=null;for(const x of kids){if(row&&Math.abs(x.k.offsetTop-row.k.offsetTop)<2){row.h=Math.max(row.h,x.h+gap);x.h=0}else{x.h+=gap;row=x}}}const shellPad=el.offsetHeight-kids.reduce((n,x)=>n+x.h,0);
     const chunks=[];let cur=[],acc=Math.max(0,shellPad);
-    for(const x of kids){if(x.h>LIM){if(cur.length){chunks.push(cur);cur=[];acc=Math.max(0,shellPad)}split(x.k).forEach(piece=>chunks.push([piece]));continue}
+    for(const x of kids){if(x.h>LIM){const carry=[];if(x.k.tagName==='TABLE')while(cur.length&&isHead(cur[cur.length-1]))carry.unshift(cur.pop());if(cur.length){chunks.push(cur)}cur=[];acc=Math.max(0,shellPad);const cH=carry.reduce((n,c)=>n+outerH(c),0);const parts=x.k.tagName==='TABLE'&&carry.length?splitTable(x.k,Math.max(LIM*0.5,LIM-cH)):split(x.k);parts.forEach((piece,pi)=>chunks.push(pi===0&&carry.length?[...carry,piece]:[piece]));continue}
       if(acc+x.h>LIM&&cur.length){const carry=[];while(cur.length&&isHead(cur[cur.length-1]))carry.unshift(cur.pop());if(cur.length)chunks.push(cur);cur=carry;acc=Math.max(0,shellPad)+carry.reduce((n,c)=>n+outerH(c),0)}cur.push(x.k);acc+=x.h}
     if(cur.length)chunks.push(cur);
     return chunks.map(ch=>{const w=el.cloneNode(false);ch.forEach(n=>w.appendChild(n));return w})};
@@ -2214,7 +2271,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
   }).catch(()=>{})}
 window.__show=show;window.__ask=ask;window.__saCtx=()=>({name:me?(meDoc?.name||me.displayName||''):'',circle:me?(($('#fCircle')&&$('#fCircle').value)||JD_CIRCLE_DEFAULT):''});
 initRouteUi();
-window.__app={APP_VER,route:()=>route,setRoute:r=>{route=r.map(rtNorm).filter(Boolean);rtSaveLocal();refreshRtChrome()},rtPush,routeLoad,rvCounts,rvIdx:()=>rvIdx,rvEnsureFor,rvIngest,rpSnapshotFromForm,rpCapHTML,routeSummaryHTML,openRpSheet,openRoute,rtWeekStart,rtDow,curPhotosRef:()=>curPhotos,rvOrd,formOrd,refreshFormOrd,ordHTML,rvLast,editEntry,PH_CAT_ORDER,phCatOf,inferredPhotoCat,workPhotoCat,catHeadingHTML,photoKindPacksHTML,squadAlertsHTML,saSnapshotFromForm,nightOfficersHTML,noSnapshotFromForm,noNormMob,noPretty,noItem,fillNoForm,clearNoForm,noRowsFromForm,noRemember,noRecent,saWindow,saMaskNum,saBodyOf,saCleanName,renderFormSa,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,packPhotoRows,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc,setDoc,deleteDoc,query,where}};
+window.__app={APP_VER,route:()=>route,routes:()=>rtRoutes,setRoutes:r=>{rtRoutes=rtNormRoutes({routes:r});rtRebuild();rtSaveLocal();refreshRtChrome()},rtNormRoutes,rtRouteOf,rpPlaceName,rtPush,routeLoad,rvCounts,rvIdx:()=>rvIdx,rvEnsureFor,rvIngest,rpSnapshotFromForm,rpCapHTML,routeSummaryHTML,openRpSheet,openRoute,rtWeekStart,rtDow,curPhotosRef:()=>curPhotos,rvOrd,formOrd,refreshFormOrd,ordHTML,rvLast,editEntry,PH_CAT_ORDER,phCatOf,inferredPhotoCat,workPhotoCat,catHeadingHTML,photoKindPacksHTML,squadAlertsHTML,saSnapshotFromForm,nightOfficersHTML,noSnapshotFromForm,noNormMob,noPretty,noItem,fillNoForm,clearNoForm,noRowsFromForm,noRemember,noRecent,saWindow,saMaskNum,saBodyOf,saCleanName,renderFormSa,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,packPhotoRows,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,fs:{getDocs,getDoc,collection,doc,updateDoc,setDoc,deleteDoc,query,where}};
 (function initDock(){syncDock();if(window.ResizeObserver){const d=$('#bottomDock');if(d)new ResizeObserver(syncDock).observe(d)}
   addEventListener('resize',syncDock);addEventListener('orientationchange',()=>setTimeout(syncDock,80));
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncDock).catch(()=>{});
