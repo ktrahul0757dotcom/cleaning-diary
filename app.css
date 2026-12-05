@@ -1134,3 +1134,16 @@ body.pf #printSheet .sa-pdf-h,body.pf #printSheet .sa-pdf-tbl thead{break-after:
 body.pf #printSheet .no-pdf,body.pf #printSheet .no-pdf-h,body.pf #printSheet .no-pdf-tbl thead,body.pf #printSheet .no-pdf-tbl tr{break-inside:avoid;page-break-inside:avoid}
 body.pf #printSheet .no-pdf-h,body.pf #printSheet .no-pdf-tbl thead{break-after:avoid;page-break-after:avoid}
 @media print{.no-form{display:none!important}}
+
+/* v69: work photos grouped by category on the form and in the PDF */
+.phcat{margin:0 0 14px;padding:10px;border:1.5px solid var(--line);border-radius:16px;background:var(--surface);min-width:0}
+.phcat-h{margin:0 0 8px;font-weight:800;line-height:1.35}
+.phcat .phgroup{margin:0 0 8px}
+.ba-cat{margin:8px 0 10px;break-inside:auto;page-break-inside:auto}
+.ba-cat-h{font-weight:800;font-size:15px;margin:10px 0 6px;color:var(--text);border-bottom:1.5px solid currentColor;padding:0 0 3px;line-height:1.35;break-after:avoid;page-break-after:avoid;break-inside:avoid;page-break-inside:avoid}
+.ba-cat-h i{font-style:normal;font-weight:600;font-size:13px;color:var(--muted)}
+.ba-cat-h + .ba-pack{break-before:avoid;page-break-before:avoid}
+.fsheet .ba-cat-h,.pdfpage .ba-cat-h{font-size:15.5px!important;color:#1e3a5f;border-bottom:1.5px solid #1e3a5f;margin:12px 0 6px;padding:0 0 3px}
+.fsheet .ba-cat-h i,.pdfpage .ba-cat-h i{color:#1a1a1a!important;font-size:13px!important}
+body.pf #printSheet .ba-cat-h{break-after:avoid;page-break-after:avoid;break-inside:avoid;page-break-inside:avoid}
+body.pf #printSheet .ba-cat-h + .ba-pack{break-before:avoid;page-break-before:avoid}
