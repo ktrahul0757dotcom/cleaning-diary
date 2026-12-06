@@ -236,6 +236,11 @@
           <div class="photos" id="phTeamSingle"></div>
         </div>
       </div>
+      <div class="lv-form" id="fLeaveWrap" hidden>
+        <div class="lv-h">ലീവ് / പകരം / കവർ <span class="en">(Leave / cover)</span></div>
+        <p class="hint">ഇന്ന് ലീവിലുള്ളവരെ ടിക്ക് ചെയ്ത് പകരം, ഇല്ല, അല്ലെങ്കിൽ അയൽ റൂട്ട് കവർ തിരഞ്ഞെടുക്കുക. <span class="en">(Tick who is on leave, then choose a replacement, none, or cover from a neighbouring route.)</span></p>
+        <div id="fLeaveList"></div>
+      </div>
       <div class="rg-form" id="fRgWrap" hidden>
         <label class="sa-tog"><input type="checkbox" id="fRgShow" checked><span>🛣️ സ്ഥിരം റൂട്ടിലെ എല്ലാ സ്ഥലങ്ങളും PDF-ൽ കാണിക്കുക <small class="en">(Show every route place in the PDF – on by default)</small></span></label>
         <div id="fRgBody"></div>
@@ -446,9 +451,9 @@
       </details>
     </div>
     <div class="card" id="wkCard" style="display:none"><h2>👷 സ്ഥിരം ജോലിക്കാർ <span class="en">(Default workers)</span></h2>
-      <p class="hint" style="margin:0 0 8px">റോളുകളും പേരുകളും ഇവിടെ സേവ് ചെയ്യുക. ടിക്ക് ചെയ്ത പേരുകൾ ഓരോ പുതിയ ഫോട്ടോയിലും മുൻകൂട്ടി ചേരും. ഓരോ ഫോട്ടോയിലും മാറ്റാം. <span class="en">(Save roles and names. Ticked names are pre-filled on every new photo; you can change them per photo.)</span></p>
+      <p class="hint" style="margin:0 0 8px">സ്വീപ്പർ / മാലിന്യം വാരിയത് തുടങ്ങിയ ലേബലുകളിൽ പേരുകൾ ഇവിടെ സേവ് ചെയ്യുക. ടിക്ക് ചെയ്ത പേരുകൾ ഓരോ പുതിയ ഫോട്ടോയിലും മുൻകൂട്ടി ചേരും. ഓരോ ഫോട്ടോയിലും മാറ്റാം. <span class="en">(Save names under each heading. Ticked names are pre-filled on every new photo; you can change them per photo.)</span></p>
       <div id="wkCrewList"></div>
-      <div class="row wrap" style="margin-top:10px;gap:8px"><input type="text" id="wkNewRole" lang="ml" maxlength="40" placeholder="പുതിയ റോൾ (New role)" style="flex:1;min-width:140px"><button class="btn out" type="button" id="wkAddRole">➕ റോൾ ചേർക്കുക <span class="en">(Add role)</span></button></div>
+      <div class="row wrap" style="margin-top:10px;gap:8px"><input type="text" id="wkNewRole" lang="ml" maxlength="40" placeholder="പുതിയ ജോലി (New job)" style="flex:1;min-width:140px"><button class="btn out" type="button" id="wkAddRole">➕ ജോലി ചേർക്കുക <span class="en">(Add job)</span></button></div>
     </div>
     <div class="card" id="placesCard" style="display:none"><h2><span class="hic"><svg class="ic"><use href="#i-pin"/></svg></span>സ്ഥലങ്ങൾ / റോഡുകൾ <span class="en">(Manage places / roads)</span></h2>
       <label class="f">സ്ഥലം / റോഡ് <span class="en">(Place / road – this is what appears in the entry form list)</span></label>

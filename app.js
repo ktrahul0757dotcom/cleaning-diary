@@ -1,4 +1,4 @@
-const APP_VER='v79';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v80';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -771,13 +771,158 @@ function wkNormCrew(list){const out=[],seen=new Set();
       ns.push({n,on:!!(it&&typeof it==='object'&&it.on)});
     });out.push({r,n:ns})});
   return out.length?out:wkEmptyCrew()}
-function wkPrefill(){return wkNormCrew(wkCrew).map(x=>({r:x.r,n:x.n.filter(i=>i.on).map(i=>i.n)})).filter(x=>x.n.length)}
+function wkPrefill(){const off=new Set(lvNorm(wkLeave).map(x=>lvKey(x.r,x.n)));return wkNormCrew(wkCrew).map(x=>({r:x.r,n:x.n.filter(i=>i.on&&!off.has(lvKey(x.r,i.n))).map(i=>i.n)})).filter(x=>x.n.length)}
+const WK_SUBS_MAX=20,WK_FROM_MAX=16,OBS_MAX=3,OBS_LEN=240;
+const OBS_CHIPS=['ഇരുവശത്തും വാഹനങ്ങൾ പാർക്ക് ചെയ്തിരുന്നതിനാൽ പൂർണ്ണമായി സ്വീപ്പ് ചെയ്യാൻ കഴിഞ്ഞില്ല','മഴയും വെള്ളക്കെട്ടും കാരണം ഭാഗികമായി മാത്രം ചെയ്തു'];
+let wkLeave=[],wkSubs=[],wkFroms=[],wkObs=[];
+function lvKey(r,n){return wkCleanRole(r)+'\t'+wkCleanName(n)}
+function lvNames(v){const a=Array.isArray(v)?v:(v?String(v).split(/[,،;]/):[]),out=[];
+  a.forEach(n=>{n=wkCleanName(typeof n==='string'?n:(n&&n.n)||'');if(n&&!out.includes(n)&&out.length<8)out.push(n)});return out}
+function lvNorm(list){const out=[],seen=new Set();
+  (Array.isArray(list)?list:[]).forEach(x=>{if(!x||typeof x!=='object')return;
+    const r=wkCleanRole(x.r),n=wkCleanName(x.n);if(!r||!n)return;const id=lvKey(r,n);if(seen.has(id)||out.length>=12)return;seen.add(id);
+    const subs=lvNames(x.subs!=null?x.subs:x.sub),nbr=lvNames(x.nbr||x.cover||x.nb);
+    const from=String(x.from||x.area||x.rt||'').replace(/\s+/g,' ').trim().slice(0,80);
+    const at=String(x.at||x.time||'').replace(/\s+/g,' ').trim().slice(0,24);
+    let k=x.k||x.kind||'';
+    if(k!=='sub'&&k!=='none'&&k!=='nbr'){if(x.none&&!subs.length)k='none';else if(nbr.length||from||at)k='nbr';else if(subs.length)k='sub';else k=''}
+    const rec={r,n,k,subs:k==='sub'?subs:[],nbr:k==='nbr'?nbr:[],from:k==='nbr'?from:'',at:k==='nbr'?at:'',none:k==='none'};
+    if(k==='sub')rec.sub=subs.join(', ');
+    out.push(rec)});
+  return out}
+function obsNorm(list){const out=[],seen=new Set();
+  (Array.isArray(list)?list:[]).forEach(x=>{const t=String(x&&(x.t||x.note)||'').replace(/\s+/g,' ').trim().slice(0,OBS_LEN);if(!t||out.length>=OBS_MAX)return;
+    const p=String(x&&(x.p||x.place)||'').trim().slice(0,40);const k=t+'\t'+p;if(seen.has(k))return;seen.add(k);out.push(p?{t,p}:{t})});
+  return out}
+function lvCrewPeople(){const out=[],seen=new Set();
+  wkNormCrew(wkCrew).forEach(x=>(x.n||[]).forEach(it=>{const n=wkCleanName(it&&it.n);if(!n)return;const k=lvKey(x.r,n);if(seen.has(k))return;seen.add(k);out.push({r:x.r,n})}));
+  return out}
+function lvSubNames(){const out=[],seen=new Set();
+  lvNorm(wkLeave).forEach(x=>[...(x.subs||[]),...(x.nbr||[])].forEach(n=>{const k=x.r+'\t'+n;if(seen.has(k))return;seen.add(k);out.push({r:x.r,n})}));
+  return out}
+function lvOnLeave(r,n){const k=lvKey(r,n);return lvNorm(wkLeave).some(x=>lvKey(x.r,x.n)===k)}
+function lvRemember(n){n=wkCleanName(n);if(!n)return;wkSubs=wkSubs.filter(x=>x!==n);wkSubs.unshift(n);wkSubs=wkSubs.slice(0,WK_SUBS_MAX);
+  wkNames=wkNames.filter(x=>x!==n);wkNames.unshift(n);wkNames=wkNames.slice(0,WK_MRU_MAX);wkSaveLocal()}
+function lvRememberFrom(s){s=String(s||'').replace(/\s+/g,' ').trim().slice(0,80);if(!s)return;wkFroms=wkFroms.filter(x=>x!==s);wkFroms.unshift(s);wkFroms=wkFroms.slice(0,WK_FROM_MAX);wkSaveLocal()}
+function lvSnapshotFromForm(){return {wkLeave:lvNorm(wkLeave),wkObs:obsNorm(wkObs)}}
+function lvPickNames(except){const skip=new Set((except||[]).map(wkCleanName).filter(Boolean));
+  const out=[];const add=n=>{n=wkCleanName(n);if(!n||skip.has(n)||out.includes(n))return;out.push(n)};
+  wkSubs.forEach(add);wkNames.forEach(add);return out.slice(0,12)}
+function lvPlaces(){const ids=typeof rgIds==='function'?rgIds():[];const out=[];
+  (typeof rtRoutes!=='undefined'?rtRoutes:[]).forEach(r=>{if(ids.length&&!ids.includes(r.id))return;(r.places||[]).forEach(p=>{if(p&&p.id)out.push({i:p.id,n:p.n||p.id,rn:r.name||''})})});
+  return out}
+function obsPlaceName(e,pid){if(!pid)return '';
+  const g=e&&e.routeGrid,rs=g&&Array.isArray(g.routes)?g.routes:[];
+  for(const R of rs){const hit=(R.p||R.places||[]).find(x=>x&&(x.i||x.id)===pid);if(hit)return hit.n||pid}
+  const pl=(typeof rtRoutes!=='undefined'?rtRoutes:[]).flatMap(r=>r.places||[]).find(x=>x.id===pid);
+  return (pl&&pl.n)||pid}
+function obsForPlace(e,pid){return obsNorm(e&&e.wkObs).filter(o=>o.p===pid)}
+function obsCaption(e,pid){const L=obsForPlace(e,pid);return L.length?L.map(o=>`<span class="rg-obs">തടസ്സം: ${esc(o.t)}</span>`).join(''):''}
+function lvPills(key,arr,kind){return (arr||[]).map(n=>`<span class="lv-pill">${esc(n)}<button type="button" data-lvx="${esc(key)}" data-lvk="${kind}" data-n="${esc(n)}" aria-label="നീക്കം ചെയ്യുക">×</button></span>`).join('')}
+function lvRender(){const wrap=$('#fLeaveWrap'),box=$('#fLeaveList');if(!wrap||!box)return;
+  const people=lvCrewPeople();const extra=lvNorm(wkLeave).filter(x=>!people.some(p=>lvKey(p.r,p.n)===lvKey(x.r,x.n)));
+  const rows=people.concat(extra);const cur=new Map(lvNorm(wkLeave).map(x=>[lvKey(x.r,x.n),x]));
+  wrap.hidden=false;
+  const peopleH=rows.length?rows.map(p=>{const rec=cur.get(lvKey(p.r,p.n));const on=!!rec;const k=rec&&rec.k||'';
+    const key=lvKey(p.r,p.n);
+    const opts=on?`<div class="lv-opts">
+        <label class="lv-opt${k==='sub'?' on':''}"><input type="radio" name="lvk-${esc(key)}" data-lvkind="${esc(key)}" value="sub" ${k==='sub'?'checked':''}><span><b>പകരം ആളെ വിട്ടു</b> <span class="en">(Sent a replacement)</span></span></label>
+        ${k==='sub'?`<div class="lv-pad">
+          <div class="lv-chips">${lvPickNames([p.n,...(rec.subs||[])]).map(n=>`<button type="button" class="lv-chip" data-lvadd="${esc(key)}" data-lvk="sub" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+          <div class="lv-pills">${lvPills(key,rec.subs,'sub')}</div>
+          <input type="text" class="lv-in" lang="ml" maxlength="${WK_NAME_MAX}" placeholder="പേര് ചേർക്കുക (Add name)" aria-label="പകരം ആളുടെ പേര്" enterkeyhint="done" data-lvaddin="${esc(key)}" data-lvk="sub">
+        </div>`:''}
+        <label class="lv-opt${k==='none'?' on':''}"><input type="radio" name="lvk-${esc(key)}" data-lvkind="${esc(key)}" value="none" ${k==='none'?'checked':''}><span><b>പകരം ആരെയും വിട്ടില്ല</b> <span class="en">(No replacement)</span></span></label>
+        <label class="lv-opt${k==='nbr'?' on':''}"><input type="radio" name="lvk-${esc(key)}" data-lvkind="${esc(key)}" value="nbr" ${k==='nbr'?'checked':''}><span><b>തൊട്ടടുത്ത റൂട്ടിലെ ജോലിക്കാർ സ്വന്തം ജോലി കഴിഞ്ഞ് ചെയ്തു</b> <span class="en">(Covered by a neighbouring route after their own duty)</span></span></label>
+        ${k==='nbr'?`<div class="lv-pad">
+          <div class="lv-subh">പേരുകൾ <span class="en">(Names)</span></div>
+          <div class="lv-chips">${lvPickNames([p.n,...(rec.nbr||[])]).map(n=>`<button type="button" class="lv-chip" data-lvadd="${esc(key)}" data-lvk="nbr" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+          <div class="lv-pills">${lvPills(key,rec.nbr,'nbr')}</div>
+          <input type="text" class="lv-in" lang="ml" maxlength="${WK_NAME_MAX}" placeholder="പേര് ചേർക്കുക (Add name)" enterkeyhint="done" data-lvaddin="${esc(key)}" data-lvk="nbr">
+          <div class="lv-subh">ഏത് റൂട്ട് / ഭാഗം <span class="en">(Which route / area)</span></div>
+          <div class="lv-chips">${(wkFroms||[]).filter(s=>s!==rec.from).slice(0,8).map(s=>`<button type="button" class="lv-chip" data-lvfromchip="${esc(key)}" data-n="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+          <input type="text" class="lv-in" lang="ml" maxlength="80" placeholder="ഉദാ. സെക്രട്ടേറിയറ്റ് റോഡ്" data-lvfrom="${esc(key)}" value="${esc(rec.from||'')}">
+          <div class="lv-subh">ഏകദേശം സമയം <span class="en">(Approximate time)</span></div>
+          <input type="text" class="lv-in" lang="ml" maxlength="24" placeholder="ഉദാ. 10:30" inputmode="numeric" data-lvat="${esc(key)}" value="${esc(rec.at||'')}">
+        </div>`:''}
+      </div>`:'';
+    return `<div class="lv-item${on?' open':''}" data-lvkey="${esc(key)}">
+      <label class="lv-row"><input type="checkbox" data-lvtog="${esc(key)}" ${on?'checked':''}><span class="lv-who"><b>${esc(p.n)}</b><small>${esc(wkRoleLabel(p.r))}</small></span></label>
+      ${opts}
+    </div>`}).join(''):'<p class="hint">സ്ഥിരം ജോലിക്കാരില്ല. ക്രമീകരണത്തിൽ പേരുകൾ ചേർക്കുക.</p>';
+  const notes=obsNorm(wkObs);const places=lvPlaces();
+  const obsH=`<div class="obs-box">
+    <div class="lv-h obs-h">തടസ്സം / കുറിപ്പ് <span class="en">(Obstruction / note – optional)</span></div>
+    ${notes.map((o,i)=>{const pn=o.p?((places.find(x=>x.i===o.p)||{}).n||o.p):'';return `<div class="obs-row"><p>${esc(o.t)}${pn?` <small>· ${esc(pn)}</small>`:''}</p><button type="button" class="lv-x" data-obsx="${i}" aria-label="നീക്കം ചെയ്യുക">×</button></div>`}).join('')}
+    ${notes.length<OBS_MAX?`<div class="lv-chips">${OBS_CHIPS.map(t=>`<button type="button" class="lv-chip obs-chip" data-obschip="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      <textarea class="lv-in obs-ta" id="obsText" lang="ml" maxlength="${OBS_LEN}" rows="2" placeholder="കുറിപ്പ് എഴുതുക (Write a note)"></textarea>
+      ${places.length?`<label class="obs-pl"><span>സ്ഥലം (ഐച്ഛികം) <span class="en">(Place, optional)</span></span>
+        <select id="obsPlace"><option value="">—</option>${places.map(p=>`<option value="${esc(p.i)}">${esc(p.n)}${p.rn?' · '+esc(p.rn):''}</option>`).join('')}</select></label>`:''}
+      <button type="button" class="btn out sm" id="obsAdd">➕ കുറിപ്പ് ചേർക്കുക <span class="en">(Add note)</span></button>`:''}
+  </div>`;
+  box.innerHTML=peopleH+obsH}
+function lvGet(key){return wkLeave.find(x=>lvKey(x.r,x.n)===key)}
+function lvSet(key,patch){const [r,n]=String(key||'').split('\t');if(!r||!n)return;
+  const k=lvKey(r,n);let rec=wkLeave.find(x=>lvKey(x.r,x.n)===k);
+  if(patch===false){wkLeave=wkLeave.filter(x=>lvKey(x.r,x.n)!==k);lvRender();persistDraft();return}
+  if(!rec){rec={r,n,k:'',subs:[],nbr:[],from:'',at:'',none:false};wkLeave=wkLeave.concat([rec])}
+  if(patch&&typeof patch==='object'){
+    if(patch.k){rec.k=patch.k;rec.none=rec.k==='none';if(rec.k!=='sub')rec.subs=[];if(rec.k!=='nbr'){rec.nbr=[];rec.from='';rec.at=''}}
+    if('subs' in patch){rec.subs=lvNames(patch.subs);rec.k='sub';rec.none=false}
+    if('add' in patch){const list=patch.as==='nbr'?'nbr':'subs';rec.k=patch.as==='nbr'?'nbr':'sub';rec.none=false;rec[list]=lvNames((rec[list]||[]).concat([patch.add]));if(patch.add)lvRemember(patch.add)}
+    if('rm' in patch){const list=patch.as==='nbr'?'nbr':'subs';rec[list]=(rec[list]||[]).filter(x=>x!==patch.rm)}
+    if('from' in patch){rec.from=String(patch.from||'').replace(/\s+/g,' ').trim().slice(0,80);rec.k='nbr';rec.none=false;if(rec.from)lvRememberFrom(rec.from)}
+    if('at' in patch){rec.at=String(patch.at||'').replace(/\s+/g,' ').trim().slice(0,24);rec.k='nbr';rec.none=false}
+    if(patch.none||patch.k==='none'){rec.k='none';rec.none=true;rec.subs=[];rec.nbr=[];rec.from='';rec.at='';rec.sub=''}
+  }
+  wkLeave=lvNorm(wkLeave);lvRender();persistDraft()}
+function obsAdd(t,p){t=String(t||'').replace(/\s+/g,' ').trim().slice(0,OBS_LEN);if(!t)return;const pl=String(p||'').trim().slice(0,40);
+  wkObs=obsNorm(wkObs.concat([pl?{t,p:pl}:{t}]));lvRender();persistDraft()}
+function initLvUi(){if(initLvUi.ok)return;const wrap=$('#fLeaveWrap');if(!wrap)return;initLvUi.ok=1;
+  wrap.addEventListener('change',ev=>{
+    const tog=ev.target.closest&&ev.target.closest('[data-lvtog]');if(tog){lvSet(tog.dataset.lvtog,tog.checked?{}:false);return}
+    const kind=ev.target.closest&&ev.target.closest('[data-lvkind]');if(kind&&ev.target.value){lvSet(kind.dataset.lvkind,{k:ev.target.value});return}
+  });
+  wrap.addEventListener('click',ev=>{
+    const chip=ev.target.closest&&ev.target.closest('[data-lvadd]');if(chip){lvSet(chip.dataset.lvadd,{add:chip.dataset.n,as:chip.dataset.lvk});return}
+    const x=ev.target.closest&&ev.target.closest('[data-lvx]');if(x){lvSet(x.dataset.lvx,{rm:x.dataset.n,as:x.dataset.lvk});return}
+    const fc=ev.target.closest&&ev.target.closest('[data-lvfromchip]');if(fc){lvSet(fc.dataset.lvfromchip,{from:fc.dataset.n});return}
+    const oc=ev.target.closest&&ev.target.closest('[data-obschip]');if(oc){const ta=$('#obsText');if(ta)ta.value=oc.dataset.obschip;return}
+    const ox=ev.target.closest&&ev.target.closest('[data-obsx]');if(ox){wkObs=obsNorm(wkObs).filter((_,i)=>i!==+ox.dataset.obsx);lvRender();persistDraft();return}
+    if(ev.target.closest&&ev.target.closest('#obsAdd')){obsAdd(($('#obsText')||{}).value,($('#obsPlace')||{}).value);return}
+  });
+  wrap.addEventListener('keydown',ev=>{
+    if(ev.key!=='Enter'||ev.shiftKey)return;
+    const inp=ev.target.closest&&ev.target.closest('[data-lvaddin]');
+    if(inp){ev.preventDefault();const n=wkCleanName(inp.value);if(n)lvSet(inp.dataset.lvaddin,{add:n,as:inp.dataset.lvk});return}
+    if(ev.target&&ev.target.id==='obsText'){ev.preventDefault();obsAdd(ev.target.value,($('#obsPlace')||{}).value)}
+  });
+  wrap.addEventListener('focusout',ev=>{
+    const f=ev.target.closest&&ev.target.closest('[data-lvfrom]');
+    if(f){const rec=lvGet(f.dataset.lvfrom);if((rec&&rec.from||'')!==f.value)lvSet(f.dataset.lvfrom,{from:f.value});return}
+    const tm=ev.target.closest&&ev.target.closest('[data-lvat]');
+    if(tm){const rec=lvGet(tm.dataset.lvat);if((rec&&rec.at||'')!==tm.value)lvSet(tm.dataset.lvat,{at:tm.value})}
+  })}
+function lvPDFHTML(e){const L=lvNorm(e&&e.wkLeave),O=obsNorm(e&&e.wkObs);if(!L.length&&!O.length)return '';
+  const row=x=>{
+    if(x.k==='nbr'){const who=(x.nbr||[]).join(', ')||'—';const bits=[who?`<b>${esc(who)}</b>`:'',x.from?esc(x.from):'',x.at?`~${esc(x.at)}`:''].filter(Boolean).join(' · ');
+      return `<div class="lv-pdf-r"><span class="lv-pdf-who"><b>${esc(x.n)}</b> <i>${esc(wkRoleLabel(x.r))}</i></span><span class="lv-pdf-s">തൊട്ടടുത്ത റൂട്ട് <i>Neighbour cover</i>: ${bits}</span></div>`}
+    if(x.k==='sub'||(x.subs&&x.subs.length)||x.sub){const who=(x.subs&&x.subs.length?x.subs.join(', '):x.sub)||'—';
+      return `<div class="lv-pdf-r"><span class="lv-pdf-who"><b>${esc(x.n)}</b> <i>${esc(wkRoleLabel(x.r))}</i></span><span class="lv-pdf-s">പകരം ആളെ വിട്ടു: <b>${esc(who)}</b> <i>Replacement</i></span></div>`}
+    return `<div class="lv-pdf-r"><span class="lv-pdf-who"><b>${esc(x.n)}</b> <i>${esc(wkRoleLabel(x.r))}</i></span><span class="lv-pdf-s">പകരം ആരെയും വിട്ടില്ല <i>No replacement</i></span></div>`};
+  const notes=O.length?`<div class="obs-pdf"><div class="lv-pdf-h">തടസ്സം / കുറിപ്പ് <i>Obstruction / note</i></div>${O.map(o=>`<div class="lv-pdf-r"><span>${esc(o.t)}</span>${o.p?`<i class="obs-pln">${esc(obsPlaceName(e,o.p))}</i>`:''}</div>`).join('')}</div>`:'';
+  const head=L.length?`<div class="lv-pdf-h">ലീവ് / പകരം / കവർ <i>Leave / cover</i> · ${L.length}</div>${L.map(row).join('')}`:'';
+  return `<div class="lv-pdf">${head}${notes}</div>`}
+
+
 function wkMarkedCount(){return wkPrefill().reduce((n,x)=>n+x.n.length,0)}
-function wkLoadLocal(){swLoadTitlesLocal();rgLoadTxtLocal();wkNames=[];wkRoles=[];wkCrew=wkEmptyCrew();wkDirty=false;try{const j=JSON.parse(localStorage.getItem(wkKey('mru'))||'null');
+function wkLoadLocal(){swLoadTitlesLocal();rgLoadTxtLocal();wkNames=[];wkRoles=[];wkCrew=wkEmptyCrew();wkSubs=[];wkFroms=[];wkDirty=false;try{const j=JSON.parse(localStorage.getItem(wkKey('mru'))||'null');
   if(j){wkNames=(j.names||[]).map(wkCleanName).filter(Boolean).slice(0,WK_MRU_MAX);
     wkRoles=(j.roles||[]).map(wkCleanRole).filter(Boolean).filter(r=>!WK_PRESET.includes(r)).slice(0,WK_CROLE_MAX);
+    wkSubs=(j.subs||[]).map(wkCleanName).filter(Boolean).slice(0,WK_SUBS_MAX);
+    wkFroms=(j.froms||[]).map(s=>String(s||'').replace(/\s+/g,' ').trim().slice(0,80)).filter(Boolean).slice(0,WK_FROM_MAX);
     if(j.crew)wkCrew=wkNormCrew(j.crew);wkDirty=!!j.dirty}}catch(e){}}
-function wkSaveLocal(){try{localStorage.setItem(wkKey('mru'),JSON.stringify({names:wkNames,roles:wkRoles,crew:wkCrew,dirty:wkDirty,at:Date.now()}))}catch(e){}}
+function wkSaveLocal(){try{localStorage.setItem(wkKey('mru'),JSON.stringify({names:wkNames,roles:wkRoles,crew:wkCrew,subs:wkSubs,froms:wkFroms,dirty:wkDirty,at:Date.now()}))}catch(e){}}
 async function wkLoad(){wkLoadLocal();wkLoaded=me&&me.uid||'';
   try{const s=await getDoc(doc(db,'users',me.uid,'prefs','wk'));
     if(wkDirty){await wkPush();return}
@@ -805,11 +950,11 @@ function wkCommitPending(){let n=0;
   });return n}
 function wkPinName(role,name,on){const r=wkCleanRole(role),n=wkCleanName(name);if(!r||!n)return;
   wkCrew=wkNormCrew(wkCrew);let rec=wkCrew.find(x=>x.r===r);
-  if(!rec){if(wkCrew.length>=20)return toast('⚠️ പരമാവധി റോളുകൾ (Role limit)');rec={r,n:[]};wkCrew.push(rec)}
+  if(!rec){if(wkCrew.length>=20)return toast('⚠️ പരമാവധി ജോലികൾ (Limit reached)');rec={r,n:[]};wkCrew.push(rec)}
   let it=rec.n.find(x=>x.n===n);if(!it){if(rec.n.length>=16)return toast('⚠️ പരമാവധി പേരുകൾ (Name limit)');it={n,on:on!==false};rec.n.push(it)}
   else if(on!=null)it.on=!!on;if(!WK_PRESET.includes(r)){wkRoles=wkRoles.filter(x=>x!==r);wkRoles.unshift(r);wkRoles=wkRoles.slice(0,WK_CROLE_MAX)}
   wkRemember([{r,n:[n]}]);wkDirty=true;wkSaveLocal();void wkPush();if(typeof renderWkCrew==='function')renderWkCrew()}
-function wkPinRole(role){const r=wkCleanRole(role);if(!r)return;wkCrew=wkNormCrew(wkCrew);if(!wkCrew.some(x=>x.r===r)){if(wkCrew.length>=20)return toast('⚠️ പരമാവധി റോളുകൾ (Role limit)');wkCrew.push({r,n:[]})}
+function wkPinRole(role){const r=wkCleanRole(role);if(!r)return;wkCrew=wkNormCrew(wkCrew);if(!wkCrew.some(x=>x.r===r)){if(wkCrew.length>=20)return toast('⚠️ പരമാവധി ജോലികൾ (Limit reached)');wkCrew.push({r,n:[]})}
   if(!WK_PRESET.includes(r)){wkRoles=wkRoles.filter(x=>x!==r);wkRoles.unshift(r);wkRoles=wkRoles.slice(0,WK_CROLE_MAX)}
   wkDirty=true;wkSaveLocal();void wkPush();renderWkCrew();toast('⭐ സ്ഥിരമാക്കി (Saved as default)')}
 function wkApplyDefaultsToEntry(){const def=wkPrefill();if(!def.length)return toast('⚠️ സ്ഥിരം പേരുകളില്ല. ക്രമീകരണത്തിൽ ടിക്ക് ചെയ്യുക. (No default names marked – tick them in Settings)');
@@ -893,6 +1038,7 @@ function wkBlockHTML(p){
   const crole=wkRoles.filter(r=>!roles.includes(r)).slice(0,6);
   const prev=wkPrevOf(p.id),sameP=wkSamePlace(p),sameC=wkSameCat(p),sameR=wkSameRoute(p);
   const chipBtns=(meN?`<button type="button" class="wk-chip me" data-wkme="${p.id}">ഞാൻ <small>(Me)</small></button>`:'')
+    +lvSubNames().filter(s=>!used.has(s.n)).map(s=>`<button type="button" class="wk-chip sub" data-wkchip="${p.id}" data-n="${esc(s.n)}" data-r="${esc(s.r)}">പകരം · ${esc(s.n)}</button>`).join('')
     +chips.map(n=>`<button type="button" class="wk-chip" data-wkchip="${p.id}" data-n="${esc(n)}">${esc(n)}</button>`).join('')
     +crole.map(r=>`<button type="button" class="wk-chip role" data-wkcrole="${p.id}" data-r="${esc(r)}">➕ ${esc(r)}</button>`).join('');
   const roleRows=roles.map(r=>{const rec=cur.find(x=>x.r===r);const names=rec?rec.n:[];const custom=!wkNormCrew(wkCrew).some(x=>x.r===r)&&!WK_PRESET.includes(r);
@@ -900,12 +1046,12 @@ function wkBlockHTML(p){
     const tog=defs.map(it=>`<button type="button" class="wk-tog${names.includes(it.n)?' on':''}" data-wktog="${p.id}" data-r="${esc(r)}" data-n="${esc(it.n)}">${esc(it.n)}</button>`).join('');
     const extra=names.filter(n=>!defs.some(it=>it.n===n));
     const pills=extra.map(n=>`<span class="wk-pill">${esc(n)}<button type="button" data-wkrn="${p.id}" data-r="${esc(r)}" data-n="${esc(n)}" aria-label="remove">×</button><button type="button" class="wk-star" data-wkstarn="${p.id}" data-r="${esc(r)}" data-n="${esc(n)}" aria-label="save as default">⭐</button></span>`).join('');
-    const rx=custom?`<button type="button" class="wk-rx" data-wkrr="${p.id}" data-r="${esc(r)}" aria-label="remove role">×</button>`:'';
+    const rx=custom?`<button type="button" class="wk-rx" data-wkrr="${p.id}" data-r="${esc(r)}" aria-label="നീക്കം ചെയ്യുക">×</button>`:'';
     const star=`<button type="button" class="wk-star" data-wkstarr="${p.id}" data-r="${esc(r)}" title="സ്ഥിരമാക്കുക">⭐ സ്ഥിരമാക്കുക</button>`;
     return `<div class="wk-role" data-r="${esc(r)}"><div class="wk-rl"><span>${esc(wkRoleLabel(r))}</span>${star}${rx}</div><div class="wk-ns">${tog}${pills}<input type="text" class="wk-in" lang="ml" maxlength="${WK_NAME_MAX}" placeholder="പേര്" aria-label="പേര് (Name)" enterkeyhint="done" data-wkid="${p.id}" data-r="${esc(r)}"></div></div>`}).join('');
-  const addOpen=p.wkAdding?`<div class="wk-ns" style="margin-top:6px"><input type="text" class="wk-rolein" lang="ml" maxlength="${WK_ROLE_MAX}" placeholder="റോളിന്റെ പേര്" aria-label="റോളിന്റെ പേര് (Role name)" enterkeyhint="done" data-wknew="${p.id}"></div>`:'';
+  const addOpen=p.wkAdding?`<div class="wk-ns" style="margin-top:6px"><input type="text" class="wk-rolein" lang="ml" maxlength="${WK_ROLE_MAX}" placeholder="ജോലിയുടെ പേര്" aria-label="ജോലിയുടെ പേര് (Job name)" enterkeyhint="done" data-wknew="${p.id}"></div>`:'';
   const acts=`<div class="wk-acts">`
-    +`<button type="button" data-wkaddrole="${p.id}">➕ റോൾ ചേർക്കുക <small>(Add role)</small></button>`
+    +`<button type="button" data-wkaddrole="${p.id}">➕ ജോലി ചേർക്കുക <small>(Add job)</small></button>`
     +(prev&&wkHas(prev.wk)?`<button type="button" data-wkprev="${p.id}">മുമ്പത്തെ ഫോട്ടോയിലെ പേരുകൾ <small>(Copy previous photo)</small></button>`:'')
     +(sameP.length?`<button type="button" data-wkplace="${p.id}">ഈ സ്ഥലത്തെ എല്ലാ ഫോട്ടോകളിലും <small>(Apply to same place)</small></button>`:'')
     +(sameC.length?`<button type="button" data-wkcat="${p.id}">ഈ വിഭാഗത്തിലെ എല്ലാ ഫോട്ടോകളിലും <small>(Apply to same category)</small></button>`:'')
@@ -925,16 +1071,16 @@ async function wkCopyTo(src,targets,askMsg){const list=wkOf(src);if(!list.length
 function wkCommitIn(inp){const id=inp.dataset.wkid,r=inp.dataset.r,n=inp.value;const p=curPhotos.find(x=>x.id===id);if(!p)return;
   const clean=wkCleanName(n);if(!clean)return;wkFocus={id,r};
   if(wkAddName(p,r,clean)){inp.value='';if(p.wkDrafts)p.wkDrafts=p.wkDrafts.filter(x=>x!==r);wkRemember([{r,n:[clean]}]);wkRefresh(id)}
-  else toast('⚠️ ഈ റോളിൽ പേര് ചേർക്കാനായില്ല (Could not add that name to this role)')}
+  else toast('⚠️ ഈ ജോലിയിൽ പേര് ചേർക്കാനായില്ല (Could not add that name)')}
 function wkSyncApplyBtn(){const b=$('#wkApplyDef');if(!b)return;const show=can.work()&&wkMarkedCount()>0&&wkWorkLive().length>0;b.hidden=!show}
 function renderWkCrew(){const box=$('#wkCrewList');if(!box)return;wkCrew=wkNormCrew(wkCrew);
   box.innerHTML=wkCrew.map((role,i)=>`<div class="wk-def" data-i="${i}">
-    <div class="wk-def-h"><input type="text" class="wk-def-role" lang="ml" maxlength="${WK_ROLE_MAX}" value="${esc(role.r)}" data-crewrole="${i}" aria-label="Role">
-      <button type="button" class="btn out sm" data-crewdel="${i}" aria-label="delete role">🗑</button></div>
+    <div class="wk-def-h"><input type="text" class="wk-def-role" lang="ml" maxlength="${WK_ROLE_MAX}" value="${esc(role.r)}" data-crewrole="${i}" aria-label="ജോലി">
+      <button type="button" class="btn out sm" data-crewdel="${i}" aria-label="നീക്കം ചെയ്യുക">🗑</button></div>
     <div class="wk-def-ns">${role.n.map((it,j)=>`<label class="wk-def-chip${it.on?' on':''}"><input type="checkbox" data-crewon="${i}" data-j="${j}" ${it.on?'checked':''}><span>${esc(it.n)}</span><button type="button" data-crewnx="${i}" data-j="${j}" aria-label="remove">×</button></label>`).join('')}
       <input type="text" class="wk-def-in" lang="ml" maxlength="${WK_NAME_MAX}" placeholder="പേര് ചേർക്കുക (Add name)" data-crewadd="${i}" enterkeyhint="done"></div>
-  </div>`).join('')||'<p class="hint">റോളുകളില്ല</p>';
-  wkSyncApplyBtn()}
+  </div>`).join('')||'<p class="hint">ഒന്നുമില്ല</p>';
+  wkSyncApplyBtn();if(typeof lvRender==='function')lvRender()}
 function initWkCrewUi(){if(initWkCrewUi.ok)return;initWkCrewUi.ok=1;
   const save=()=>{wkDirty=true;wkSaveLocal();void wkPush();renderWkCrew()};
   const root=$('#wkCard');if(!root)return;
@@ -974,7 +1120,7 @@ function initWkUi(){if(initWkUi.ok||!$('#v-new'))return;initWkUi.ok=1;initWkCrew
       ||(prev&&prev.dataset.wkprev)||(pl&&pl.dataset.wkplace)||(cat&&cat.dataset.wkcat)||(rt&&rt.dataset.wkroute)||(cr&&cr.dataset.wkcrole)||(plus&&plus.dataset.wkadd)||(tog&&tog.dataset.wktog)||(stN&&stN.dataset.wkstarn)||(stR&&stR.dataset.wkstarr);
     if(!id)return;const p=curPhotos.find(x=>x.id===id);if(!p)return;
     if(meB){const n=wkMeName();if(!n)return toast('⚠️ നിങ്ങളുടെ പേര് കിട്ടിയില്ല (Your name is missing)');const r=wkDefaultRole(p);if(wkAddName(p,r,n)){wkRemember([{r,n:[n]}]);wkFocus={id,r};wkRefresh(id)}else toast('⚠️ പേര് ചേർക്കാനായില്ല (Could not add the name)');return}
-    if(chip){const n=chip.dataset.n,r=wkDefaultRole(p);if(wkAddName(p,r,n)){wkRemember([{r,n:[n]}]);wkFocus={id,r};wkRefresh(id)}else toast('⚠️ പേര് ചേർക്കാനായില്ല (Could not add the name)');return}
+    if(chip){const n=chip.dataset.n,r=wkCleanRole(chip.dataset.r)||wkDefaultRole(p);if(wkAddName(p,r,n)){wkRemember([{r,n:[n]}]);wkFocus={id,r};wkRefresh(id)}else toast('⚠️ പേര് ചേർക്കാനായില്ല (Could not add the name)');return}
     if(cr){const r=wkCleanRole(cr.dataset.r);if(!r)return;p.wkDrafts=Array.from(new Set([...(p.wkDrafts||[]),r]));wkFocus={id,r};wkRefresh(id);return}
     if(rn){wkRemoveName(p,rn.dataset.r,rn.dataset.n);wkRefresh(id);return}
     if(rr){p.wk=wkOf(p).filter(x=>x.r!==rr.dataset.r);p.wkDrafts=(p.wkDrafts||[]).filter(x=>x!==rr.dataset.r);wkRefresh(id);return}
@@ -994,8 +1140,8 @@ function initWkUi(){if(initWkUi.ok||!$('#v-new'))return;initWkUi.ok=1;initWkCrew
     if(ev.target.classList.contains('wk-in')){ev.preventDefault();wkCommitIn(ev.target);return}
     if(ev.target.classList.contains('wk-rolein')){ev.preventDefault();const id=ev.target.dataset.wknew,r=wkCleanRole(ev.target.value);const p=curPhotos.find(x=>x.id===id);if(!p)return;
       if(!r)return toast('⚠️ റോളിന്റെ പേര് എഴുതുക (Enter a role name)');
-      if(WK_PRESET.includes(r)||wkOf(p).some(x=>x.r===r)||(p.wkDrafts||[]).includes(r)){toast('⚠️ ഈ റോൾ ഉണ്ട് (That role is already on the photo)');return}
-      if(WK_PRESET.length+wkOf(p).length+(p.wkDrafts||[]).length>=WK_ROLES_MAX)return toast('⚠️ പരമാവധി '+WK_ROLES_MAX+' റോൾ (Maximum '+WK_ROLES_MAX+' roles)');
+      if(WK_PRESET.includes(r)||wkOf(p).some(x=>x.r===r)||(p.wkDrafts||[]).includes(r)){toast('⚠️ ഇത് ഇതിനകം ഉണ്ട് (Already added)');return}
+      if(WK_PRESET.length+wkOf(p).length+(p.wkDrafts||[]).length>=WK_ROLES_MAX)return toast('⚠️ പരമാവധി '+WK_ROLES_MAX+' ജോലി (Maximum '+WK_ROLES_MAX+')');
       p.wkDrafts=[...(p.wkDrafts||[]),r];p.wkAdding=false;wkRoles=wkRoles.filter(x=>x!==r);wkRoles.unshift(r);wkRoles=wkRoles.slice(0,WK_CROLE_MAX);wkDirty=true;wkSaveLocal();void wkPush();
       wkFocus={id,r};wkRefresh(id)}});
   $('#v-new').addEventListener('focusin',ev=>{if(ev.target.classList&&ev.target.classList.contains('wk-in'))wkFocus={id:ev.target.dataset.wkid,r:ev.target.dataset.r}});
@@ -1009,7 +1155,7 @@ function initWkUi(){if(initWkUi.ok||!$('#v-new'))return;initWkUi.ok=1;initWkCrew
     if(!id)return;const p=curPhotos.find(x=>x.id===id);if(!p)return;
     ev.stopPropagation();
     if(meB){const n=wkMeName();if(!n)return toast('⚠️ നിങ്ങളുടെ പേര് കിട്ടിയില്ല (Your name is missing)');const r=wkDefaultRole(p);if(wkAddName(p,r,n)){wkRemember([{r,n:[n]}]);wkFocus={id,r};wkRefresh(id)}else toast('⚠️ പേര് ചേർക്കാനായില്ല (Could not add the name)');return}
-    if(chip){const n=chip.dataset.n,r=wkDefaultRole(p);if(wkAddName(p,r,n)){wkRemember([{r,n:[n]}]);wkFocus={id,r};wkRefresh(id)}else toast('⚠️ പേര് ചേർക്കാനായില്ല (Could not add the name)');return}
+    if(chip){const n=chip.dataset.n,r=wkCleanRole(chip.dataset.r)||wkDefaultRole(p);if(wkAddName(p,r,n)){wkRemember([{r,n:[n]}]);wkFocus={id,r};wkRefresh(id)}else toast('⚠️ പേര് ചേർക്കാനായില്ല (Could not add the name)');return}
     if(cr){const r=wkCleanRole(cr.dataset.r);if(!r)return;p.wkDrafts=Array.from(new Set([...(p.wkDrafts||[]),r]));wkFocus={id,r};wkRefresh(id);return}
     if(rn){wkRemoveName(p,rn.dataset.r,rn.dataset.n);wkRefresh(id);return}
     if(rr){p.wk=wkOf(p).filter(x=>x.r!==rr.dataset.r);p.wkDrafts=(p.wkDrafts||[]).filter(x=>x!==rr.dataset.r);wkRefresh(id);return}
@@ -1037,7 +1183,7 @@ function initWkUi(){if(initWkUi.ok||!$('#v-new'))return;initWkUi.ok=1;initWkCrew
     if(ev.target.classList.contains('wk-in')){ev.preventDefault();wkCommitIn(ev.target);return}
     if(ev.target.classList.contains('wk-rolein')){ev.preventDefault();const id=ev.target.dataset.wknew,r=wkCleanRole(ev.target.value);const p=curPhotos.find(x=>x.id===id);if(!p)return;
       if(!r)return toast('⚠️ റോളിന്റെ പേര് എഴുതുക (Enter a role name)');
-      if(WK_PRESET.includes(r)||wkOf(p).some(x=>x.r===r)||(p.wkDrafts||[]).includes(r)){toast('⚠️ ഈ റോൾ ഉണ്ട് (That role is already on the photo)');return}
+      if(WK_PRESET.includes(r)||wkOf(p).some(x=>x.r===r)||(p.wkDrafts||[]).includes(r)){toast('⚠️ ഇത് ഇതിനകം ഉണ്ട് (Already added)');return}
       p.wkDrafts=[...(p.wkDrafts||[]),r];p.wkAdding=false;wkFocus={id,r};wkRefresh(id)}
   })}
 
@@ -1149,7 +1295,7 @@ function swBlockHTML(e,work,used,item,placeNames){
   const n=Math.max(be.length,af.length);let rows='';
   for(let i=0;i<n;i++){const b=be[i],a=af[i];
     rows+=`<div class="ba-row pair sw-pair">${baFrame(b||null,e,'മുമ്പ്','Before',false)}${baFrame(a||null,e,'ശേഷം','After',false)}</div>`}
-  if(!rows)rows=`<p class="hint">ഫോട്ടോ ഇല്ല <span class="en">(No photos yet)</span></p>`;
+  if(!rows)return '';
   const pn=(item.p||[]).map(id=>placeNames[id]||'').filter(Boolean).join(', ');
   return `<div class="sw-sec"><div class="sw-head">${esc(item.t||'പ്രത്യേക ജോലി')}${item.d?' <span class="sw-done">✓ ചെയ്തു</span>':''}</div>${pn?`<div class="sw-pln">${esc(pn)}</div>`:''}<div class="ba-pack sw-pack">${rows}</div></div>`}
 function swStatusHTML(e,photos){const L=e&&Array.isArray(e.swItems)?e.swItems:[];if(!L.length)return '';
@@ -1165,7 +1311,7 @@ function rgWkApplyRoute(rid){const R=rtRoutes.find(r=>r.id===rid);if(!R)return;
   const ph=wkWorkLive().filter(p=>!p.sw&&p.rp&&ids.has(p.rp));
   const src=ph.find(p=>wkHas(p.wk));if(!src)return toast('⚠️ പേരുകളില്ല (No names to copy)');
   return wkCopyTo(src,ph.filter(p=>p.id!==src.id),'ഈ റൂട്ടിലെ മറ്റ് ഫോട്ടോകളിൽ മറ്റ് പേരുകളുണ്ട്. മാറ്റണോ? (Other attendance photos on this route have different names. Replace them?)')}
-function initRgUi(){if(initRgUi.ok)return;initRgUi.ok=1;const w=$('#fRgWrap');
+function initRgUi(){if(initRgUi.ok)return;initRgUi.ok=1;initLvUi();const w=$('#fRgWrap');
   if(w){w.addEventListener('toggle',ev=>{const d=ev.target.closest&&ev.target.closest('details.rg-pendbox');if(!d)return;const id=d.dataset.rgpend;if(!id)return;if(d.open)rgPendOpen.add(id);else rgPendOpen.delete(id)},true);
     w.addEventListener('change',ev=>{if(ev.target.id==='fRgShow'){rgOn=ev.target.checked;rgRender();persistDraft()}});
     w.addEventListener('click',ev=>{
@@ -1216,12 +1362,12 @@ function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new 
     const shared=!!(phCells.length&&phCells.every(x=>wkHas(x.p.wk)&&wkSig(x.p.wk)===wkSig(phCells[0].p.wk)));
     const sharedWk=shared?phCells[0].p.wk:null;
     const cells=built.map(x=>{
-      if(!x.p)return `<figure class="rg-cell rg-no"><div class="rg-box rg-card">${RG_SVG_NO}<p>${esc(tN)}</p></div><figcaption><b>${esc(x.pl.n)}</b><span class="rg-miss">ഹാജരായില്ല</span></figcaption></figure>`;
+      if(!x.p)return `<figure class="rg-cell rg-no"><div class="rg-box rg-card">${RG_SVG_NO}<p>${esc(tN)}</p></div><figcaption><b>${esc(x.pl.n)}</b><span class="rg-miss">ഹാജരായില്ല</span>${obsCaption(e,x.pl.i)}</figcaption></figure>`;
       const more=x.badgeN>1?`<span class="rg-badge">+${x.badgeN-1}</span>`:'';
       const wt=!shared&&wkHas(x.p.wk)?wkCellText(x.p.wk):'';
       const when=(()=>{const t=+(x.p.ts||0);if(!t)return '';const d=new Date(t);if(isNaN(d))return '';const p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`})();
       const src=phFullSrc(x.p);
-      return `<figure class="rg-cell rg-ph"><div class="rg-box"><img src="${src}" alt=""><span class="rg-ok">✓ അറ്റൻഡ്</span>${when?`<time class="rg-when">${esc(when)}</time>`:''}${more}</div><figcaption>${x.st||`<b>${esc(x.pl.n)}</b>`}${x.cat?`<span class="rg-k">${esc(x.cat)}</span>`:''}${wt?`<span class="rg-w">${esc(wt)}</span>`:''}${x.nt?`<span class="rg-n">${esc(x.nt)}</span>`:''}</figcaption></figure>`});
+      return `<figure class="rg-cell rg-ph"><div class="rg-box"><img src="${src}" alt=""><span class="rg-ok">✓ അറ്റൻഡ്</span>${when?`<time class="rg-when">${esc(when)}</time>`:''}${more}</div><figcaption>${x.st||`<b>${esc(x.pl.n)}</b>`}${x.cat?`<span class="rg-k">${esc(x.cat)}</span>`:''}${wt?`<span class="rg-w">${esc(wt)}</span>`:''}${x.nt?`<span class="rg-n">${esc(x.nt)}</span>`:''}${obsCaption(e,x.pl.i)}</figcaption></figure>`});
     work.filter(p=>p.sw&&ids.has(pp[p.id])).forEach(p=>used.add(p));
     const names={};places.forEach(pl=>names[pl.i]=pl.n);
     const swH=(Array.isArray(e.swItems)?e.swItems:[]).filter(it=>it&&it.r===R.id).map(it=>swBlockHTML(e,work,used,it,names)).join('');
@@ -1605,8 +1751,88 @@ function routeSummaryHTML(e){const r=e&&e.routeSum;if(!r||!r.show)return '';
     return (g.n?`<div class="rp-sub rs-h">🛣️ ${esc(g.n)} · ${g.rows.length}</div>`:'')+`<table class="rs-tbl">${head}<tbody>${body}</tbody></table>`}).join('');
   return `<div class="rs-pdf"><div class="rp-sub rs-title">🛣️ റൂട്ട് സംഗ്രഹം <i>Route summary</i> – ${esc(fmtDate(e.date))}</div><p class="rs-note">ഇന്ന് പോയത് (Visited today): <b>${done}</b> / ${all.length} · ആഴ്ച = തിങ്കൾ–ഞായർ (Mon–Sun) · മാസം = ഈ തീയതി വരെ (month to date)</p>${blocks}</div>`}
 
+function rsEvenSizes(n,pages){n=+n||0;pages=Math.max(1,+pages||1);if(n<=0)return [];
+  if(n<pages)pages=n;const base=Math.floor(n/pages),extra=n%pages,out=Array(pages).fill(base);
+  for(let i=0;i<extra;i++)out[i]++;return out.filter(x=>x>0)}
+function rsPrintMetrics(orient){const mm=96/25.4;return orient==='landscape'?{w:Math.round(277*mm),h:Math.round(184*mm)}:{w:Math.round(190*mm),h:Math.round(271*mm)}}
+function hoistRsPdf(root){if(!root)return;const list=[...root.querySelectorAll('.rs-pdf')].filter(el=>!el.closest('.rs-print'));if(!list.length)return;
+  let last=null;list.forEach(el=>{if(el.parentElement===root){last=el;return}
+    let a=el,p=el.parentElement;while(p&&p!==root){a=p;p=p.parentElement}if(p!==root)return;(last||a).after(el);last=el})}
+function balanceRouteSummary(root,pageH,widthPx){if(!root||!pageH)return;
+  const boxes=[...root.querySelectorAll('.rs-pdf')].filter(b=>!b.dataset.rsBalanced&&!b.closest('.rs-print'));if(!boxes.length)return;
+  const w=widthPx||Math.round(root.getBoundingClientRect().width)||794;
+  const outerH=el=>{if(!el)return 0;const cs=getComputedStyle(el);return el.getBoundingClientRect().height+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0)};
+  const collect=box=>{
+    const title=box.querySelector(':scope > .rs-title');
+    const note=box.querySelector(':scope > .rs-note');
+    const groups=[];let curH=null;
+    [...box.children].forEach(k=>{
+      if(k.classList.contains('rs-title')||k.classList.contains('rs-note'))return;
+      if(k.classList.contains('rs-h')){curH=k;return}
+      if(k.tagName==='TABLE'&&k.classList.contains('rs-tbl')){
+        const headRows=k.tHead?[...k.tHead.rows]:[...k.rows].filter(r=>[...r.cells].every(c=>c.tagName==='TH'));
+        const bodyRows=k.tBodies&&k.tBodies[0]?[...k.tBodies[0].rows]:[...k.rows].filter(r=>!headRows.includes(r));
+        groups.push({h:curH,table:k,head:headRows,body:bodyRows});curH=null}});
+    return {title,note,groups,stream:groups.flatMap((g,gi)=>g.body.map((row,ix)=>({gi,row,ix})))};
+  };
+  const planFor=box=>{
+    const host=document.createElement('div');host.className=((root.className||'')+' fsheet').trim();
+    host.style.cssText=`position:absolute;left:-14000px;top:0;width:${w}px;background:#fff;box-sizing:border-box;`;
+    const clone=box.cloneNode(true);host.appendChild(clone);document.body.appendChild(host);
+    try{
+      const c=collect(clone);if(!c.stream.length)return {sizes:[c.stream.length]};
+      const titleH=c.title?outerH(c.title):0,noteH=c.note?outerH(c.note):0;
+      const padCs=getComputedStyle(clone);const pad=(parseFloat(padCs.paddingTop)||0)+(parseFloat(padCs.paddingBottom)||0)+(parseFloat(padCs.marginTop)||0)+(parseFloat(padCs.marginBottom)||0);
+      const headH=Math.max(0,...c.groups.map(g=>g.head.reduce((n,r)=>n+outerH(r),0)));
+      const grpH=Math.max(0,...c.groups.map(g=>g.h?outerH(g.h):0));
+      const rowHs=c.stream.map(x=>Math.max(1,outerH(x.row)));
+      const maxRow=Math.max(1,...rowHs),slack=10;
+      const budFirst=Math.max(maxRow,pageH-(pad+titleH+noteH+grpH+headH+slack));
+      const budCont=Math.max(maxRow,pageH-(pad+titleH+grpH+headH+slack));
+      const needed=(()=>{let pages=1,used=0;for(const h of rowHs){const bud=pages===1?budFirst:budCont;if(used>0&&used+h>bud){pages++;used=h}else used+=h}return pages})();
+      const fits=sizes=>{let i=0;for(let p=0;p<sizes.length;p++){const sum=rowHs.slice(i,i+sizes[p]).reduce((a,b)=>a+b,0);if(sum>(p===0?budFirst:budCont)+1)return false;i+=sizes[p]}return true};
+      let pages=needed,sizes=rsEvenSizes(c.stream.length,pages);
+      while(!fits(sizes)&&pages<c.stream.length){pages++;sizes=rsEvenSizes(c.stream.length,pages)}
+      return {sizes,rowHs,budFirst,budCont};
+    }finally{host.remove()}
+  };
+  boxes.forEach(box=>{
+    const plan=planFor(box);
+    const src=collect(box);
+    if(!src.stream.length||!plan.sizes||plan.sizes.length<=1){box.dataset.rsBalanced='1';return}
+    const mkTitle=cont=>{const t=src.title?src.title.cloneNode(true):document.createElement('div');if(!src.title)t.className='rp-sub rs-title';if(cont){t.classList.add('rs-cont');if(!/തുടരുന്നു|\(continued\)/i.test(t.textContent||''))t.insertAdjacentHTML('beforeend',' · തുടരുന്നു <i>(continued)</i>')}return t};
+    const chunks=[];let idx=0;
+    for(let pi=0;pi<plan.sizes.length;pi++){
+      const part=src.stream.slice(idx,idx+plan.sizes[pi]);idx+=plan.sizes[pi];
+      const wrap=box.cloneNode(false);wrap.classList.add('rs-chunk');wrap.dataset.rsBalanced='1';
+      wrap.appendChild(mkTitle(pi>0));if(pi===0&&src.note)wrap.appendChild(src.note.cloneNode(true));
+      let lastGi=-1,tb=null;
+      for(const item of part){
+        const g=src.groups[item.gi];
+        if(item.gi!==lastGi){lastGi=item.gi;
+          if(g.h){const hh=g.h.cloneNode(true);if(item.ix>0&&!/തുടരുന്നു/.test(hh.textContent||''))hh.insertAdjacentHTML('beforeend',' · തുടരുന്നു <i>(continued)</i>');wrap.appendChild(hh)}
+          const tbl=g.table.cloneNode(false);
+          if(g.head.length){const hd=document.createElement('thead');g.head.forEach(r=>hd.appendChild(r.cloneNode(true)));tbl.appendChild(hd)}
+          tb=document.createElement('tbody');tbl.appendChild(tb);wrap.appendChild(tbl)}
+        tb.appendChild(item.row)}
+      chunks.push(wrap)}
+    box.replaceWith(...chunks)});
+}
+function wrapRsPrint(root,cls){const nodes=[...root.querySelectorAll('.rs-pdf')].filter(n=>!n.closest('.rs-print'));if(!nodes.length)return null;
+  const w=document.createElement('div');w.className='rs-print '+cls;nodes[0].before(w);nodes.forEach(n=>w.appendChild(n));return w}
+function layoutPrintRouteSummary(root,orient){if(!root)return;
+  root.querySelectorAll('.rs-print').forEach(w=>{while(w.firstChild)w.parentNode.insertBefore(w.firstChild,w);w.remove()});
+  if(!root._rsStash)root._rsStash=[...root.querySelectorAll('.rs-pdf')].map(n=>n.cloneNode(true));
+  else{const cur=[...root.querySelectorAll('.rs-pdf')];if(cur.length){const frag=document.createDocumentFragment();root._rsStash.forEach(n=>frag.appendChild(n.cloneNode(true)));cur[0].replaceWith(frag);cur.slice(1).forEach(n=>n.remove())}}
+  const apply=o=>{hoistRsPdf(root);const m=rsPrintMetrics(o);balanceRouteSummary(root,m.h,m.w)};
+  if(orient==='portrait'||orient==='landscape'){apply(orient);return}
+  apply('portrait');const port=wrapRsPrint(root,'rs-print-port');
+  if(root._rsStash&&root._rsStash.length){let last=port;root._rsStash.forEach(n=>{const c=n.cloneNode(true);(last||root).after(c);last=c})}
+  apply('landscape');wrapRsPrint(root,'rs-print-land')}
+
+
 function formSnapshot(){return{at:Date.now(),date:$('#fDate')&&$('#fDate').value,time:$('#fTime')&&$('#fTime').value,place:$('#fPlace')&&$('#fPlace').value,notes:$('#fNotes')&&$('#fNotes').value,circle:$('#fCircle')&&$('#fCircle').value,teamMode,
-  photos:curPhotos.filter(p=>!p.removed).map(p=>({id:p.id,kind:p.kind,cat:phCatOf(p)||'',inline:p.inline||p.src,thumb:p.thumb||'',note:p.note||'',name:p.name||'',ts:p.ts,rp:p.rp||'',sw:p.sw||'',wk:wkClone(p.wk),isNew:p.isNew!==false})),rsShow:!!($('#fRsShow')&&$('#fRsShow').checked),rgOn,rgSel,swItems:swSnapshotFromForm().swItems}}
+  photos:curPhotos.filter(p=>!p.removed).map(p=>({id:p.id,kind:p.kind,cat:phCatOf(p)||'',inline:p.inline||p.src,thumb:p.thumb||'',note:p.note||'',name:p.name||'',ts:p.ts,rp:p.rp||'',sw:p.sw||'',wk:wkClone(p.wk),isNew:p.isNew!==false})),rsShow:!!($('#fRsShow')&&$('#fRsShow').checked),rgOn,rgSel,swItems:swSnapshotFromForm().swItems,wkLeave:lvNorm(wkLeave),wkObs:obsNorm(wkObs)}}
 function photoDraftSig(live){return live.map(p=>p.id+':'+(p.inline||p.src||'').length+':'+(p.thumb||'').length+':'+(p.isNew?1:0)).join('|')}
 function persistDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{void persistDraftNow()},700)}
 async function persistDraftNow(){if(typeof wkCommitPending==='function')wkCommitPending();const live=curPhotos.filter(p=>!p.removed);if(!live.length)return;const snap=formSnapshot();const sig=photoDraftSig(live);
@@ -1615,11 +1841,11 @@ async function persistDraftNow(){if(typeof wkCommitPending==='function')wkCommit
   else draftPhotoSig=sig;
   return draftPut(snap)}
 async function restoreDraft(){try{const d=await draftGet();if(!d||!Array.isArray(d.photos)||!d.photos.length)return false;if(Date.now()-(d.at||0)>3*864e5){await draftClear();return false}if(curPhotos.some(p=>!p.removed))return false;
-  if(d.date)$('#fDate').value=d.date;if(d.time)$('#fTime').value=d.time;if(d.place&&$('#fPlace'))$('#fPlace').value=d.place;if(d.notes)$('#fNotes').value=d.notes;if(d.circle&&$('#fCircle'))$('#fCircle').value=d.circle;if($('#fRsShow'))$('#fRsShow').checked=!!d.rsShow;rgOn=d.rgOn!==false;rgSel=Array.isArray(d.rgSel)?d.rgSel:null;if(Array.isArray(d.swItems))swLoadFromEntry({swItems:d.swItems});
+  if(d.date)$('#fDate').value=d.date;if(d.time)$('#fTime').value=d.time;if(d.place&&$('#fPlace'))$('#fPlace').value=d.place;if(d.notes)$('#fNotes').value=d.notes;if(d.circle&&$('#fCircle'))$('#fCircle').value=d.circle;if($('#fRsShow'))$('#fRsShow').checked=!!d.rsShow;rgOn=d.rgOn!==false;rgSel=Array.isArray(d.rgSel)?d.rgSel:null;if(Array.isArray(d.swItems))swLoadFromEntry({swItems:d.swItems});wkLeave=lvNorm(d.wkLeave);wkObs=obsNorm(d.wkObs);if(typeof lvRender==='function')lvRender();
   curPhotos=d.photos.map(p=>{const inline=p.inline||p.src;return {...p,inline,thumb:p.thumb||'',src:p.thumb||inline,isNew:p.isNew!==false,removed:false,blob:undefined}});setTeamMode(d.teamMode||inferTeamMode(curPhotos));draftPhotoSig=photoDraftSig(curPhotos.filter(p=>!p.removed));renderFormPhotos();toast('💾 സേവ് ആകാത്ത ഫോട്ടോകൾ തിരിച്ചുവെച്ചു (Restored unsaved photos)',5000);return true}catch(e){console.warn('restoreDraft',e);return false}}
 function photoWriteData(p){const n=phNoteOf(p),nm=teamNameOf(p),w=wkNorm(p.wk);if(!p.url&&!p.inline)throw Object.assign(new Error('photo has no data'),{code:'failed-precondition'});
   return {kind:p.kind,ts:p.ts||Date.now(),by:me.uid,...(p.url?{url:p.url,path:p.path}:{data:p.inline}),...(n?{note:n}:{}),...(nm?{name:nm}:{}),...(w.length?{wk:w}:{}),...(phCatOf(p)?{cat:phCatOf(p)}:{}),...(p.sw?{sw:String(p.sw).slice(0,24)}:{})}}
-function resetForm(){editing=null;curPhotos=[];rgOn=true;rgSel=null;swItems=[];draftPhotoSig='';gps=null;if($('#fRsShow'))$('#fRsShow').checked=false;if($('#fSaShow')){$('#fSaShow').checked=false;$('#fSaShow').dataset.ready=''}$('#fDate').value=today();$('#fTime').value=nowTime();if($('#fCircle'))$('#fCircle').value=JD_CIRCLE_DEFAULT;{const ap=activePlaces();$('#fPlace').value=ap.length===1?ap[0].id:''}
+function resetForm(){editing=null;curPhotos=[];rgOn=true;rgSel=null;swItems=[];wkLeave=[];wkObs=[];if(typeof lvRender==='function')lvRender();draftPhotoSig='';gps=null;if($('#fRsShow'))$('#fRsShow').checked=false;if($('#fSaShow')){$('#fSaShow').checked=false;$('#fSaShow').dataset.ready=''}$('#fDate').value=today();$('#fTime').value=nowTime();if($('#fCircle'))$('#fCircle').value=JD_CIRCLE_DEFAULT;{const ap=activePlaces();$('#fPlace').value=ap.length===1?ap[0].id:''}
   $$('#fWork input').forEach(i=>{i.checked=false;i.closest('.chip').classList.remove('on')});$('#fWorkOther').value='';$('#fWorkOther').style.display='none';renderDailyChips();
   ['#fWorkers','#fWaste','#fNotes','#fMassOther','#fMassPlace','#fMassWard','#fMassArea','#fCrewOther'].forEach(s=>$(s).value='');$('#fWorkers').dataset.manual='';$$('#fCrew input').forEach(i=>i.checked=false);renderCrewChips();$('#fDaily').checked=true;$('#fMass').checked=false;$('#fSpecial').checked=false;if($('#fNight'))$('#fNight').checked=false;if($('#fNightOther')){$('#fNightOther').value='';$('#fNightOther').style.display='none'}if($('#fNightWork')){$$('#fNightWork input').forEach(i=>{i.checked=false;const l=i.closest('.chip');if(l)l.classList.remove('on')});renderNightChips();}$('#fType').value='';$$('#fMassWork input').forEach(i=>i.checked=false);renderMassChips();syncMassForm();$('#fWasteUnit').selectedIndex=0;setTeamMode('group');renderFormPhotos();renderGPS();clearNoForm();renderFormSa();refreshFormOrd();
   $('#formTitle').innerHTML='📝 പുതിയ ജോലി <span class="en">(New Work Entry)</span>';$('#cancelEdit').style.display='none';resetFormReview()}
@@ -1627,7 +1853,7 @@ $('#cancelEdit').onclick=()=>{resetForm();show('v-dash')};
 async function editEntry(e){resetForm();editing=e;if(e.placeId&&!isActivePlace(places.find(p=>p.id===e.placeId)))renderPlaces();$('#fDate').value=e.date;resetFormReview();$('#fTime').value=e.time||'';if($('#fCircle'))$('#fCircle').value=circleName(e.circle);$('#fPlace').value=e.placeId||'';
   renderDailyChips();$$('#fWork input').forEach(i=>{i.checked=(e.works||[]).includes(i.value);i.closest('.chip').classList.toggle('on',i.checked)});$('#fWorkOther').value=e.workOther||'';$('#fWorkOther').style.display=(e.works||[]).includes('other')?'block':'none';
   $('#fWorkers').value=e.workers??'';$('#fWaste').value=e.waste??'';if(e.wasteUnit)$('#fWasteUnit').value=e.wasteUnit;$('#fNotes').value=e.notes||'';gps=e.gps||null;renderGPS();
-  {const g=e.routeGrid;rgOn=g?!!g.show:true;rgSel=g&&g.show&&Array.isArray(g.routes)?g.routes.map(r=>r.id):null;swLoadFromEntry(e)}
+  {const g=e.routeGrid;rgOn=g?!!g.show:true;rgSel=g&&g.show&&Array.isArray(g.routes)?g.routes.map(r=>r.id):null;swLoadFromEntry(e);wkLeave=lvNorm(e.wkLeave);wkObs=obsNorm(e.wkObs);if(typeof lvRender==='function')lvRender()}
   const ps=await getDocs(collection(db,'entries',e.id,'photos'));curPhotos=ps.docs.map(d=>{const x=d.data();return {id:d.id,...x,isNew:false,inline:x.data,src:x.url||x.data,note:x.note||'',note0:phNoteOf(x),name:x.name||'',name0:teamNameOf(x),ts:+x.ts||x.ts,ts0:+x.ts||0,rp:(e.phPlaces&&e.phPlaces[d.id])||'',sw:x.sw||'',wk:wkNorm(x.wk),wk0:wkNorm(x.wk)}});setTeamMode(inferTeamMode(curPhotos,e));renderFormPhotos();
   void (async()=>{for(const p of curPhotos){if(p.thumb||!(p.src||p.inline))continue;try{const im=await loadImage(p.src||p.inline);const c=scaleCanvas(im,240);p.thumb=c.toDataURL('image/jpeg',0.6);c.width=c.height=0;p.src=p.thumb}catch(e){}}renderFormPhotos()})();
   renderCrewChips();$$('#fCrew input').forEach(i=>{i.checked=(e.crew||[]).includes(i.value);i.closest('.mwc').classList.toggle('on',i.checked)});$('#fCrewOther').value=e.crewOther||'';{const n=crewCount(),namesOnly=formCrewNames().length,stored=e.workers,manual=stored!=null&&stored!==namesOnly&&stored!==n;$('#fWorkers').dataset.manual=manual?'1':'';$('#fWorkers').value=manual?stored:(n||'');$('#fCrewN').textContent=n?`✓ ${n} പേര് (names)`:''}
@@ -1659,7 +1885,7 @@ let saveBusy=false;$('#saveBtn').onclick=async()=>{if(saveBusy)return;if(typeof 
     else if(thumbP&&thumbP.id!==editing?.thumbId){try{thumb=(await toCanvasBlob(await loadImage(thumbP.src),240,0.6)).c.toDataURL('image/jpeg',0.6)}catch(e){}}
     const data={date:$('#fDate').value||today(),time:$('#fTime').value,placeId:pl.id,placeName:pl.name,area:pl.area||'',ward:pl.ward||'',circle:circleName($('#fCircle')&&$('#fCircle').value),works,workLabels:works.filter(w=>w!=='other').map(id=>dailyById(id)?.ml||id),workOther:daily?$('#fWorkOther').value.trim():'',cats:[...(daily?['daily']:[]),...(night?['night']:[]),...mKind],mass,massWorks:mIds,massLabels:mIds.map(id=>massById(id)?.ml||id),massOther:mOther,oneOff,massKind:mKind,massPlace:mPlace,massWard:mWard,massArea:mArea,nightWorks:nWorks,nightLabels:nWorks.filter(w=>w!=='other').map(id=>nightById(id)?.ml||id),nightOther:nWorks.includes('other')||nOther?nOther:'',crew:cIds,crewNames:cIds.map((id,i)=>crewById(id)?.name||(editing?.crewNames||[])[(editing?.crew||[]).indexOf(id)]||id),crewOther:$('#fCrewOther').value.trim().slice(0,500),
       workers:$('#fWorkers').value===''?null:+$('#fWorkers').value,waste:$('#fWaste').value===''?null:+$('#fWaste').value,wasteUnit:$('#fWasteUnit').value,notes:$('#fNotes').value.trim(),gps:gps||null,
-      photoCount:workLive.length,hasBefore:workLive.some(p=>p.kind==='before'),hasAfter:workLive.some(p=>p.kind==='after'),hasPresent:workLive.some(p=>p.kind==='present'),teamMode,teamPhotoCount:teamPhotosOf(live).length,thumb,thumbId:thumbP?.id||'',updatedAt:serverTimestamp(),date:entryDate,squadAlerts:saSnapshotFromForm(),...noSnapshotFromForm(),...rpSnapshotFromForm(entryDate) ,...rgSnapshotFromForm(),...swSnapshotFromForm()};Object.assign(data,ordSnapshotFromForm(entryDate,data.cats||[]));
+      photoCount:workLive.length,hasBefore:workLive.some(p=>p.kind==='before'),hasAfter:workLive.some(p=>p.kind==='after'),hasPresent:workLive.some(p=>p.kind==='present'),teamMode,teamPhotoCount:teamPhotosOf(live).length,thumb,thumbId:thumbP?.id||'',updatedAt:serverTimestamp(),date:entryDate,squadAlerts:saSnapshotFromForm(),...noSnapshotFromForm(),...rpSnapshotFromForm(entryDate) ,...rgSnapshotFromForm(),...swSnapshotFromForm(),...lvSnapshotFromForm()};Object.assign(data,ordSnapshotFromForm(entryDate,data.cats||[]));
     if(editing&&hasStoredType(editing)){data.placeType=editing.placeType||'';data.placeTypeOther=editing.placeTypeOther||''}
     ensureCircleInList(data.circle);
     persistDraft();
@@ -1699,7 +1925,7 @@ function entryHTML(e,photos,remarks,withPhotos=true,pairPhotos=false){const rows
   const gpsRow=e.gps?`<tr><td>🛰️ GPS</td><td><a href="https://maps.google.com/?q=${e.gps.lat},${e.gps.lng}" target="_blank" rel="noopener">${e.gps.lat.toFixed(5)}, ${e.gps.lng.toFixed(5)}</a></td></tr>`:'';
   const grid=k=>{const a=photos.filter(p=>p.kind===k);return a.length?`<div class="rp-sub">${phCap(k)}</div>${wkPackHTML(a)}<div class="rp-ph">${a.map(p=>`<figure><img data-ph="${esc(p.id||'')}" alt="" decoding="async" data-cap="${phCap(k)}">${rpCapHTML(p,e)}${wkPackHTML(a)?'':wkCapHTML(p)}${phNoteHTML(p)}</figure>`).join('')}</div>`:''};
   return `<div class="rp-e card"><div class="rp-sub" style="font-size:16px">📅 ${fmtDate(e.date)} · ${esc(e.placeName)} ${kindBadge(e)} ${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">സ്കോർ ${e.score}</span>`:''}</div><table>${rows.map(x=>`<tr><td>${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('')}${gpsRow}</table>${e.mass?massBlockHTML(e):''}
-    ${nightOfficersHTML(e)}${withPhotos?(pairPhotos?photoFramesHTML(e,photos):teamBlockHTML(e,photos)+PH_ORDER.map(grid).join('')):''}${pairPhotos?'':rgStatusHTML(e,photos)+swStatusHTML(e,photos)}${routeSummaryHTML(e)}${squadAlertsHTML(e)}${remarks?remarksHTML(remarks):''}</div>`}
+    ${nightOfficersHTML(e)}${lvPDFHTML(e)}${withPhotos?(pairPhotos?photoFramesHTML(e,photos):teamBlockHTML(e,photos)+PH_ORDER.map(grid).join('')):''}${pairPhotos?'':rgStatusHTML(e,photos)+swStatusHTML(e,photos)}${routeSummaryHTML(e)}${squadAlertsHTML(e)}${remarks?remarksHTML(remarks):''}</div>`}
 async function loadFieldRemarks(opts={}){if(!can.remark())return [];
   try{const col=collection(db,'officerField');const jobs=[];
     if(opts.entryId)jobs.push(getDocs(query(col,where('entryId','==',opts.entryId))));
@@ -1975,6 +2201,7 @@ function entryPdfHTML(e,photos,remarks,fieldRs){
   return REPORT_HEAD(`🧾 ജോലി റിപ്പോർട്ട് (Work entry) – ${fmtDate(e.date)}${e.time?' · '+esc(e.time):''}`,[e])+`</div>
   ${e.mass?`<div style="margin:6px 0">${kindBadge(e)}</div>`:''}
   <table class="rp-tbl" style="margin:8px 0"><tbody>${rows.map(r=>`<tr><td style="width:36%">${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>
+  ${lvPDFHTML(e)}
   ${entryWorkTypesHTML(e)}
   ${nightOfficersHTML(e)}
   ${photoFramesHTML(e,ph,{rg:true})}
@@ -2024,7 +2251,7 @@ async function openPdfForPrint(r){
   const url=URL.createObjectURL(r.blob);
   try{const a=document.createElement('a');a.href=url;a.download=r.name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
   setTimeout(()=>URL.revokeObjectURL(url),180000);return r}
-async function preparePrintSheet(html,meta){
+async function preparePrintSheet(html,meta,orient){
   let ps=$('#printSheet');if(!ps){ps=document.createElement('div');ps.id='printSheet';document.body.appendChild(ps)}
   ps.className='fsheet';ps.innerHTML=formalHTML(html,meta);
   {const rv=ps.querySelector(':scope>.rvwrap'),end=ps.querySelector(':scope>.endwrap'),sg=ps.querySelector(':scope>.sigblk');if(rv&&end)end.before(rv);else if(rv&&sg)sg.before(rv)}
@@ -2042,6 +2269,7 @@ async function preparePrintSheet(html,meta){
   await Promise.all([...ps.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
   packPhotoRows(ps);
   document.body.classList.add('pf');
+  layoutPrintRouteSummary(ps,(typeof orient==='string'&&orient)||(meta&&meta.printOrient)||'portrait');
   return ps}
 async function printFormal(html,meta){
   await preparePrintSheet(html,meta);
@@ -2327,6 +2555,8 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
   packPhotoRows(sheet);
   containRasterImgs(sheet);
   coverRasterImgs(sheet);
+  hoistRsPdf(sheet);
+  balanceRouteSummary(sheet,PAGE_H,W);
   // split blocks taller than a page: group their children into page-sized chunks, each wrapped in a shallow copy of the parent
   const LIM=PAGE_H*0.98, FIT=0.92;
   const hd=c=>c.classList.contains('rp-sub')||c.classList.contains('ba-cat-h')||c.classList.contains('ewt-h')||c.classList.contains('rv-h')||c.classList.contains('rv-sub')||c.classList.contains('rs-note')||c.classList.contains('rg-head')||c.classList.contains('sw-head')||c.classList.contains('wk-pack')||c.classList.contains('wk-crewbox')||c.classList.contains('rg-banner')||/^H[1-4]$/.test(c.tagName);const isHead=el=>hd(el)||(el.children.length>0&&el.children.length<=2&&[...el.children].every(hd));
@@ -2344,7 +2574,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
       if(headRows.length){const hdEl=document.createElement('thead');headRows.forEach(r=>hdEl.appendChild(r.cloneNode(true)));w.appendChild(hdEl)}
       const tb=document.createElement('tbody');ch.forEach(r=>tb.appendChild(r));w.appendChild(tb);return w})};
   const split=el=>{if(el.tagName==='TABLE')return splitTable(el);
-    if(el.classList&&(el.classList.contains('endwrap')||el.classList.contains('endfoot')||el.classList.contains('pdfmotto')||el.classList.contains('sigblk')||el.classList.contains('qrwrap')||el.classList.contains('mwbox')||el.classList.contains('teamblk')||el.classList.contains('ewt-block')||el.classList.contains('ewt-wrap')||el.classList.contains('rm-block')||el.classList.contains('ba-row')||el.classList.contains('ba-ph')))return [el];
+    if(el.classList&&(el.classList.contains('endwrap')||el.classList.contains('endfoot')||el.classList.contains('pdfmotto')||el.classList.contains('sigblk')||el.classList.contains('qrwrap')||el.classList.contains('mwbox')||el.classList.contains('teamblk')||el.classList.contains('ewt-block')||el.classList.contains('ewt-wrap')||el.classList.contains('rm-block')||el.classList.contains('ba-row')||el.classList.contains('ba-ph')||el.classList.contains('rs-pdf')||el.classList.contains('lv-pdf')))return [el];
     if(el.offsetHeight<=LIM||!el.children.length||/^(IMG|FIGURE|UL)$/.test(el.tagName))return [el];
     const kids=[...el.children].map(k=>({k,h:outerH(k)}));if(getComputedStyle(el).display==='grid'){const gap=parseFloat(getComputedStyle(el).rowGap)||0;let row=null;for(const x of kids){if(row&&Math.abs(x.k.offsetTop-row.k.offsetTop)<2){row.h=Math.max(row.h,x.h+gap);x.h=0}else{x.h+=gap;row=x}}}const shellPad=el.offsetHeight-kids.reduce((n,x)=>n+x.h,0);
     const chunks=[];let cur=[],acc=Math.max(0,shellPad);
@@ -2355,6 +2585,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
   const paginate=sh=>{for(const el of [...sh.children]){const parts=split(el);if(parts.length>1||parts[0]!==el){const f=document.createDocumentFragment();parts.forEach(x=>f.appendChild(x));el.replaceWith(f)}}
     const items=[...sh.children];const pages=[];let cur=[],start=0;
     for(const it of items){const top=it.offsetTop,bot=top+it.offsetHeight;if(!cur.length){cur=[it];start=top;continue}
+      if(it.classList&&it.classList.contains('rs-pdf')){pages.push(cur);cur=[it];start=top;continue}
       const h=bot-start;
       if(h>PAGE_H){
         /* allow a tiny overflow (later scaled to fit); never keep enough overflow to slice mid-content */
@@ -2407,6 +2638,8 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
       if(!packed.length){packed.push([el]);continue}
       const last=packed[packed.length-1];
       /* keep a heading with the block that follows it; don't leave a heading alone in leftover space */
+      if(el.classList&&el.classList.contains('rs-pdf')){packed.push([el]);continue}
+      if(last.some(x=>x.classList&&x.classList.contains('rs-pdf'))){packed.push([el]);continue}
       if(isHead(el)&&i+1<flat.length){
         if(hOf([...last,el,flat[i+1]])<=PAGE_H){last.push(el);continue}
         packed.push([el]);continue}
@@ -2464,9 +2697,11 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
   sheet.remove();
   const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4',compress:true});
   const releaseCv=cv=>{try{if(cv){cv.width=0;cv.height=0}}catch(e){}};
+  const pageInfo=[];
   for(let i=0;i<pages.length;i++){prog(true,`PDF തയ്യാറാക്കുന്നു… ${i+1}/${pages.length} പേജ് (Creating PDF)`,(i+.3)/pages.length);
     const pg=document.createElement('div');pg.className='pdfpage'+(meta?' fsheet':'');pages[i].forEach(n=>pg.appendChild(n));document.body.appendChild(pg);
     await wakeImgs(pg);
+    pageInfo.push({i,rs:!!pg.querySelector('.rs-pdf'),rows:pg.querySelectorAll('.rs-tbl tbody tr').length,title:(pg.querySelector('.rs-title')?.textContent||'').replace(/\s+/g,' ').trim(),cont:!!(pg.querySelector('.rs-title.rs-cont')||/തുടരുന്നു/.test(pg.querySelector('.rs-title')?.textContent||'')),thead:!!pg.querySelector('.rs-tbl thead'),h:Math.ceil(pg.scrollHeight||pg.getBoundingClientRect().height||0),swEmpty:!![...pg.querySelectorAll('.sw-sec')].some(s=>/ഫോട്ടോ ഇല്ല/.test(s.textContent||'')),official:!!pg.querySelector('.rg-official'),leave:!!pg.querySelector('.lv-pdf'),ewt:!!pg.querySelector('.ewt-block')});
     if(pg.firstElementChild){const firstM=parseFloat(getComputedStyle(pg.firstElementChild).marginTop)||0;pg.firstElementChild.style.marginTop='0'}
     const onlyEnd=!!pg.querySelector('.endwrap')&&!pg.querySelector('.rvwrap,.rv-h,.cov,.lh,.rp-e,.dr-e');
     if(onlyEnd){pg.style.minHeight=PAGE_H+'px';pg.style.display='flex';pg.style.flexDirection='column';const ew=pg.querySelector('.endwrap');if(ew){ew.style.flex='1';ew.style.display='flex';ew.style.flexDirection='column';ew.style.justifyContent='space-between';ew.style.minHeight='0'}}
@@ -2520,7 +2755,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
     if(meta){pdf.addImage(footCanvas(meta,i,n),'PNG',10,PDF_PAGE.footY,190,190*PDF_PAGE.footH/PDF_PAGE.footW,undefined,'FAST');
       if(i>1)pdf.addImage(textCanvas({l:'ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം',r:noEmoji(meta.titleMl),top:true},718,22),'PNG',10,2.2,190,190*22/718,undefined,'FAST')}
     else{pdf.setFontSize(10);pdf.setTextColor(17);pdf.text(`Bhadram Ee Bhoomi - Daily Cleaning  |  ${title}  |  ${i}/${n}`,105,292,{align:'center'})}}
-  return pdf}
+  pdf.__pages=pageInfo;pdf.__pageH=PAGE_H;return pdf}
 function downloadPdf(r,msg){const u=URL.createObjectURL(r.blob);const a=document.createElement('a');a.href=u;a.download=r.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast(msg||('⬇️ PDF ഡൗൺലോഡ് ചെയ്തു (Downloaded) – '+r.name),4000)}
 async function sharePdf(r,btnSel='#rPdf',kind){
   if(navigator.canShare&&navigator.share&&navigator.canShare({files:[r.file]})){
@@ -2821,7 +3056,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
   }).catch(()=>{})}
 window.__show=show;window.__ask=ask;window.__saCtx=()=>({name:me?(meDoc?.name||me.displayName||''):'',circle:me?(($('#fCircle')&&$('#fCircle').value)||JD_CIRCLE_DEFAULT):''});
 initRouteUi();
-window.__app={APP_VER,route:()=>route,routes:()=>rtRoutes,setRoutes:r=>{rtRoutes=rtNormRoutes({routes:r});rtRebuild();rtSaveLocal();refreshRtChrome();if(typeof rgRender==='function')rgRender()},rtNormRoutes,rtRouteOf,rpPlaceName,rtPush,routeLoad,rvCounts,rvIdx:()=>rvIdx,rvEnsureFor,rvIngest,rpSnapshotFromForm,rpCapHTML,routeSummaryHTML,openRpSheet,openRoute,rtWeekStart,rtDow,curPhotosRef:()=>curPhotos,rvOrd,formOrd,refreshFormOrd,ordHTML,rvLast,editEntry,PH_CAT_ORDER,phCatOf,inferredPhotoCat,workPhotoCat,catHeadingHTML,photoKindPacksHTML,squadAlertsHTML,saSnapshotFromForm,nightOfficersHTML,noSnapshotFromForm,noNormMob,noPretty,noItem,fillNoForm,clearNoForm,noRowsFromForm,noRemember,noRecent,saWindow,saMaskNum,saBodyOf,saCleanName,renderFormSa,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,packPhotoRows,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isRouteKind,isRoutePhoto,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,rgGridHTML,rgSnapshotFromForm,rgIds,rgRender,rgStatusHTML,rgTexts,RG_TXT_N0,swSnapshotFromForm,swStatusHTML,swItemsRef:()=>swItems,get swItems(){return swItems},setSwItems(a){swItems=a||[]},swTitlesRef:()=>swTitles,get rgOn(){return rgOn},set rgOn(v){rgOn=v},get rgSel(){return rgSel},set rgSel(v){rgSel=v},wkNorm,wkOf,wkText,wkSig,wkHas,wkClone,wkAddName,wkRemoveName,wkRemember,wkLoad,wkPush,wkCapHTML,wkPackHTML,wkBlockHTML,wkMeName,wkPrevOf,wkSamePlace,wkSameCat,wkSameRoute,wkCellText,wkWorkLive,wkCommitPending,wkPrefill,wkApplyDefaultsToEntry,wkOpenSheet,wkCloseSheet,wkScrollToBadge,wkCycleMissing,wkBadgeHTML,wkSumPill,wkPhotosOfRoute,wkPhotosOfCat,wkFlatNames,get wkSheetId(){return wkSheetId},wkPinName,wkPinRole,wkNormCrew,wkCrewBoxHTML,wkEmptyCrew,renderWkCrew,phFullSrc,coverRasterImgs,WK_PRESET,get wkCrew(){return wkCrew},setWkCrew(a){wkCrew=wkNormCrew(a);wkSaveLocal();if(typeof renderWkCrew==='function')renderWkCrew()},WK_ROLES_MAX,WK_NAMES_MAX,get wkNames(){return wkNames},get wkRoles(){return wkRoles},setWkNames(a){wkNames=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_MRU_MAX)},fs:{getDocs,getDoc,collection,doc,updateDoc,setDoc,deleteDoc,query,where}};
+window.__app={APP_VER,route:()=>route,routes:()=>rtRoutes,setRoutes:r=>{rtRoutes=rtNormRoutes({routes:r});rtRebuild();rtSaveLocal();refreshRtChrome();if(typeof rgRender==='function')rgRender()},rtNormRoutes,rtRouteOf,rpPlaceName,rtPush,routeLoad,rvCounts,rvIdx:()=>rvIdx,rvEnsureFor,rvIngest,rpSnapshotFromForm,rpCapHTML,routeSummaryHTML,balanceRouteSummary,layoutPrintRouteSummary,rsEvenSizes,rsPrintMetrics,hoistRsPdf,openRpSheet,openRoute,rtWeekStart,rtDow,curPhotosRef:()=>curPhotos,rvOrd,formOrd,refreshFormOrd,ordHTML,rvLast,editEntry,PH_CAT_ORDER,phCatOf,inferredPhotoCat,workPhotoCat,catHeadingHTML,photoKindPacksHTML,squadAlertsHTML,saSnapshotFromForm,nightOfficersHTML,noSnapshotFromForm,noNormMob,noPretty,noItem,fillNoForm,clearNoForm,noRowsFromForm,noRemember,noRecent,saWindow,saMaskNum,saBodyOf,saCleanName,renderFormSa,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,packPhotoRows,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isRouteKind,isRoutePhoto,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,rgGridHTML,rgSnapshotFromForm,rgIds,rgRender,rgStatusHTML,rgTexts,RG_TXT_N0,swSnapshotFromForm,swStatusHTML,swItemsRef:()=>swItems,get swItems(){return swItems},setSwItems(a){swItems=a||[]},swTitlesRef:()=>swTitles,get rgOn(){return rgOn},set rgOn(v){rgOn=v},get rgSel(){return rgSel},set rgSel(v){rgSel=v},wkNorm,wkOf,wkText,wkSig,wkHas,wkClone,wkAddName,wkRemoveName,wkRemember,wkLoad,wkPush,wkCapHTML,wkPackHTML,wkBlockHTML,wkMeName,wkPrevOf,wkSamePlace,wkSameCat,wkSameRoute,wkCellText,wkWorkLive,wkCommitPending,wkPrefill,wkApplyDefaultsToEntry,wkOpenSheet,wkCloseSheet,wkScrollToBadge,wkCycleMissing,wkBadgeHTML,wkSumPill,wkPhotosOfRoute,wkPhotosOfCat,wkFlatNames,get wkSheetId(){return wkSheetId},wkPinName,wkPinRole,wkNormCrew,wkCrewBoxHTML,wkEmptyCrew,renderWkCrew,lvNorm,lvRender,lvPDFHTML,lvSnapshotFromForm,lvSubNames,lvCrewPeople,initLvUi,obsNorm,obsCaption,obsAdd,OBS_CHIPS,get wkObs(){return wkObs},setWkObs(a){wkObs=obsNorm(a);if(typeof lvRender==='function')lvRender()},get wkLeave(){return wkLeave},setWkLeave(a){wkLeave=lvNorm(a);if(typeof lvRender==='function')lvRender()},get wkSubs(){return wkSubs},setWkSubs(a){wkSubs=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_SUBS_MAX)},phFullSrc,coverRasterImgs,WK_PRESET,get wkCrew(){return wkCrew},setWkCrew(a){wkCrew=wkNormCrew(a);wkSaveLocal();if(typeof renderWkCrew==='function')renderWkCrew()},WK_ROLES_MAX,WK_NAMES_MAX,get wkNames(){return wkNames},get wkRoles(){return wkRoles},setWkNames(a){wkNames=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_MRU_MAX)},fs:{getDocs,getDoc,collection,doc,updateDoc,setDoc,deleteDoc,query,where}};
 (function initDock(){syncDock();if(window.ResizeObserver){const d=$('#bottomDock');if(d)new ResizeObserver(syncDock).observe(d)}
   addEventListener('resize',syncDock);addEventListener('orientationchange',()=>setTimeout(syncDock,80));
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncDock).catch(()=>{});
