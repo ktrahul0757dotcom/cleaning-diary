@@ -1,4 +1,4 @@
-const APP_VER='v74';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v75';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -903,7 +903,9 @@ function swRememberTitle(t){t=swCleanTitle(t);if(!t)return;swTitles=swTitles.fil
 function swNewId(){try{return String(doc(collection(db,'x')).id).slice(0,24)}catch(e){return 'sw'+Date.now().toString(36)}}
 function swPhotos(id){return curPhotos.filter(p=>!p.removed&&p.sw===id)}
 function swAttendedIds(){const ids=new Set();
-  swItems.forEach(it=>{const ph=swPhotos(it.id);if(!ph.length)return;const tg=ph.map(p=>p.rp).filter(Boolean);if(tg.length)tg.forEach(id=>ids.add(id));else (it.places||[]).forEach(id=>ids.add(id))});
+  swItems.forEach(it=>{const ph=swPhotos(it.id);if(!ph.length)return;
+    (it.places||[]).forEach(id=>ids.add(id));
+    ph.forEach(p=>{if(p.rp)ids.add(p.rp)})});
   return ids}
 function swSnapshotFromForm(){return {swItems:swItems.slice(0,SW_MAX).map(it=>({i:it.id,r:it.rid,t:swCleanTitle(it.title),p:(it.places||[]).slice(0,40),d:!!it.done}))}}
 function swLoadFromEntry(e){swItems=[];const L=e&&Array.isArray(e.swItems)?e.swItems:[];
@@ -991,14 +993,22 @@ function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new 
     const swHere=(Array.isArray(e.swItems)?e.swItems:[]).filter(it=>it&&it.r===R.id);
     const swPlaceIds=new Set();swHere.forEach(it=>{const has=work.some(p=>p.sw===it.i);if(has)(it.p||[]).forEach(id=>swPlaceIds.add(id))});
     const mine=work.filter(p=>ids.has(pp[p.id])||(p.sw&&swHere.some(it=>it.i===p.sw)));mine.forEach(p=>{used.add(p);wkOf(p).forEach(x=>x.n.forEach(addN))});
-    const pick=ph=>{const att=ph.filter(p=>!p.sw),swb=ph.filter(p=>p.sw&&p.kind==='before');
+    const pick=ph=>{const att=ph.filter(p=>!p.sw);
       const rnk=p=>p.kind==='after'?0:p.kind==='present'?1:isRouteKind(p.kind)?2:p.kind==='before'?3:4;
-      const pool=att.length?att:(swb.length?swb:ph);
-      return pool.slice().sort((a,b)=>rnk(a)-rnk(b)||((b.ts||0)-(a.ts||0)))[0]};
+      if(att.length)return att.slice().sort((a,b)=>rnk(a)-rnk(b)||((b.ts||0)-(a.ts||0)))[0];
+      const swb=ph.filter(p=>p.sw&&p.kind==='before');
+      if(swb.length)return swb.slice().sort((a,b)=>((b.ts||0)-(a.ts||0)))[0];
+      const swa=ph.filter(p=>p.sw&&p.kind==='after');
+      if(swa.length)return swa.slice().sort((a,b)=>((b.ts||0)-(a.ts||0)))[0];
+      return ph.slice().sort((a,b)=>((b.ts||0)-(a.ts||0)))[0]};
     let done=0;const cells=[];
-    places.forEach(pl=>{const ph=mine.filter(p=>pp[p.id]===pl.i||(!pp[p.id]&&p.sw&&swHere.some(it=>it.i===p.sw&&(it.p||[]).includes(pl.i))));
+    places.forEach(pl=>{
+      const tagged=mine.filter(p=>pp[p.id]===pl.i);
+      const inherited=mine.filter(p=>p.sw&&!tagged.includes(p)&&swHere.some(it=>it.i===p.sw&&(it.p||[]).includes(pl.i)&&work.some(x=>x.sw===it.i)));
+      const ph=tagged.length?tagged:inherited;
       if(ph.length){done++;const p=pick(ph);ph.forEach(x=>used.add(x));
-        const wt=wkText(p.wk),nt=phNoteOf(p),st=rpCapHTML(p,e),more=ph.length>1?`<span class="rg-badge">+${ph.length-1}</span>`:'';
+        const badgeN=tagged.length;
+        const wt=wkText(p.wk),nt=phNoteOf(p),st=tagged.length?rpCapHTML(p,e):'',more=badgeN>1?`<span class="rg-badge">+${badgeN-1}</span>`:'';
         const cat=multiCat?((KIND[workPhotoCat(p,e)]||[])[1]||''):'';
         cells.push(`<figure class="rg-cell rg-ph"><div class="rg-box"><img src="${p.url||p.data||p.src||''}" alt="">${more}</div><figcaption>${st||`<b>${esc(pl.n)}</b>`}${cat?`<span class="rg-k">${esc(cat)}</span>`:''}${wt?`<span class="rg-w">${esc(wt)}</span>`:''}${nt?`<span class="rg-n">${esc(nt)}</span>`:''}</figcaption></figure>`)}
       else cells.push(`<figure class="rg-cell rg-no"><div class="rg-box rg-card">${RG_SVG_NO}<p>${esc(tN)}</p></div><figcaption><b>${esc(pl.n)}</b></figcaption></figure>`)});
@@ -1017,6 +1027,7 @@ function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new 
   return {html,used}}
 function rgStatusHTML(e,photos){const g=e&&e.routeGrid;if(!g||!g.show||!Array.isArray(g.routes))return '';
   const pp=e.phPlaces||{};const have=new Set((photos||[]).map(p=>pp[p.id]).filter(Boolean));
+  (Array.isArray(e.swItems)?e.swItems:[]).forEach(it=>{const ph=(photos||[]).filter(p=>p.sw===it.i);if(!ph.length)return;(it.p||[]).forEach(id=>have.add(id));ph.forEach(p=>{const id=pp[p.id];if(id)have.add(id)})});
   const lines=g.routes.map(R=>{const pl=R.p||[];const dn=pl.filter(x=>have.has(x.i));const pend=pl.filter(x=>!have.has(x.i));
     const pn=pend.slice(0,12).map(x=>esc(x.n)).join(', ')+(pend.length>12?` +${pend.length-12}`:'');
     return `<div class="rg-sline"><b>🛣️ ${esc(R.n||'')}</b> · അറ്റൻഡ് ചെയ്തത് ${dn.length} / ആകെ ${pl.length}${pend.length?`<div class="rg-pend">ഫോട്ടോ ഇല്ലാത്തവ: ${pn}</div>`:''}</div>`}).join('');
