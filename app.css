@@ -1630,3 +1630,40 @@ body.pf #printSheet .lv-pdf-r{break-inside:avoid;page-break-inside:avoid}
   .lv-opts,.lv-pad{padding-left:22px}
   .lv-opt{font-size:13px}
 }
+
+
+/* v83: page-1 fit + route-summary cleaned-by column */
+.pdfpage,.pdfpage.fsheet{width:794px!important;max-width:794px!important;min-width:0!important;box-sizing:border-box!important;overflow-x:hidden}
+.pdfpage .p1core,.p1core{max-width:100%;min-width:0;box-sizing:border-box}
+.pdfpage.fsheet .p1core .rp-tbl,
+.pdfpage.fsheet .rp-tbl,
+.fsheet .rp-tbl,
+body.pf #printSheet .rp-tbl{table-layout:fixed!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:4px 0 6px!important}
+.pdfpage.fsheet .p1core .rp-tbl th,
+.pdfpage.fsheet .p1core .rp-tbl td,
+.pdfpage.fsheet .rp-tbl th,
+.pdfpage.fsheet .rp-tbl td,
+.fsheet .rp-tbl th,
+.fsheet .rp-tbl td,
+body.pf #printSheet .rp-tbl th,
+body.pf #printSheet .rp-tbl td{overflow-wrap:anywhere;word-break:break-word;min-width:0;padding:3px 6px!important;font-size:13.5px!important;line-height:1.3;box-sizing:border-box}
+.pdfpage.fsheet .rp-tbl.rp-kv col.k{width:18%}
+.pdfpage.fsheet .rp-tbl.rp-kv col.v{width:32%}
+.pdfpage.fsheet .rp-tbl.rp-kv th{width:auto;background:#f9fafb!important;font-weight:700;color:#374151}
+.pdfpage.fsheet .lv-pdf,
+.fsheet .lv-pdf,
+body.pf #printSheet .lv-pdf{max-width:100%;box-sizing:border-box;min-width:0;overflow-wrap:anywhere;padding:4px 6px;margin:4px 0 6px}
+.pdfpage.fsheet .lv-pdf-r,.lv-pdf-who,.lv-pdf-s{min-width:0!important;max-width:100%;overflow-wrap:anywhere;flex:1 1 12em}
+.pdfpage.fsheet .p1core .ewt-wrap,.pdfpage.fsheet .p1core .ewt-block{max-width:100%;min-width:0}
+.pdfpage.fsheet .p1core .lh{margin-bottom:8px}
+
+/* route summary: 6 columns, shrink type, wrap cleaned-by names */
+.rs-tbl,.pdfpage .rs-tbl,.fsheet .rs-tbl,body.pf #printSheet .rs-tbl{table-layout:fixed!important;width:100%!important;max-width:100%!important;box-sizing:border-box}
+.rs-tbl th,.rs-tbl td,.pdfpage .rs-tbl th,.pdfpage .rs-tbl td,body.pf #printSheet .rs-tbl th,body.pf #printSheet .rs-tbl td{min-width:0;overflow-wrap:anywhere;word-break:break-word;box-sizing:border-box}
+.rs-tbl th.rs-ty,.rs-tbl td.rs-ty,.pdfpage .rs-tbl td.rs-ty,body.pf #printSheet .rs-tbl td.rs-ty{width:10%!important;font-size:9.5px;line-height:1.2}
+.rs-tbl th.rs-by,.rs-tbl td.rs-by,.pdfpage .rs-tbl td.rs-by,body.pf #printSheet .rs-tbl td.rs-by{width:26%!important;text-align:left;font-weight:600;overflow-wrap:anywhere;word-break:break-word;line-height:1.25}
+.rs-tbl td.rs-by i{font-style:normal;font-weight:600;color:#14532d;font-size:10px}
+.rs-tbl th:nth-child(2),.rs-tbl td:nth-child(2){width:22%}
+.rs-tbl th:nth-child(4),.rs-tbl td:nth-child(4){width:18%;text-align:left}
+.rs-tbl td.c,.rs-tbl th:nth-child(n+5){text-align:center;width:10%;font-variant-numeric:tabular-nums}
+.rs-tbl tr,.pdfpage .rs-tbl tr,body.pf #printSheet .rs-tbl tr{break-inside:avoid;page-break-inside:avoid}
