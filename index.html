@@ -239,6 +239,7 @@
       <div class="rg-form" id="fRgWrap" hidden>
         <label class="sa-tog"><input type="checkbox" id="fRgShow" checked><span>🛣️ സ്ഥിരം റൂട്ടിലെ എല്ലാ സ്ഥലങ്ങളും PDF-ൽ കാണിക്കുക <small class="en">(Show every route place in the PDF – on by default)</small></span></label>
         <div id="fRgBody"></div>
+        <button type="button" class="rg-wkall" id="wkApplyDef" hidden>⭐ ഈ എൻട്രിയിലെ എല്ലാ ഫോട്ടോകളിലും സ്ഥിരം പേരുകൾ ചേർക്കുക <span class="en">(Add default names to every photo in this entry)</span></button>
       </div>
       <div id="fWorkPh"></div>
       <div class="rs-form" id="fRsWrap" hidden><label class="sa-tog"><input type="checkbox" id="fRsShow"><span>🛣️ റൂട്ട് സംഗ്രഹം PDF-ൽ കാണിക്കുക <small class="en">(Show route summary in PDF – off by default)</small></span></label></div>
@@ -443,6 +444,11 @@
         <label class="f" for="rgTxtN">ഫോട്ടോ ഇല്ലാത്ത സ്ഥലത്തെ കാർഡിലെ എഴുത്ത് <span class="en">(Text on the not-attended card)</span></label><textarea id="rgTxtN" rows="2" maxlength="240" lang="ml"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn out" type="button" id="rgTxtReset">↩️ ഡിഫോൾട്ട് <span class="en">(Reset)</span></button><button class="btn block" type="button" id="rgTxtSave">സേവ് ചെയ്യുക <span class="en">(Save)</span></button></div>
       </details>
+    </div>
+    <div class="card" id="wkCard" style="display:none"><h2>👷 സ്ഥിരം ജോലിക്കാർ <span class="en">(Default workers)</span></h2>
+      <p class="hint" style="margin:0 0 8px">റോളുകളും പേരുകളും ഇവിടെ സേവ് ചെയ്യുക. ടിക്ക് ചെയ്ത പേരുകൾ ഓരോ പുതിയ ഫോട്ടോയിലും മുൻകൂട്ടി ചേരും. ഓരോ ഫോട്ടോയിലും മാറ്റാം. <span class="en">(Save roles and names. Ticked names are pre-filled on every new photo; you can change them per photo.)</span></p>
+      <div id="wkCrewList"></div>
+      <div class="row wrap" style="margin-top:10px;gap:8px"><input type="text" id="wkNewRole" lang="ml" maxlength="40" placeholder="പുതിയ റോൾ (New role)" style="flex:1;min-width:140px"><button class="btn out" type="button" id="wkAddRole">➕ റോൾ ചേർക്കുക <span class="en">(Add role)</span></button></div>
     </div>
     <div class="card" id="placesCard" style="display:none"><h2><span class="hic"><svg class="ic"><use href="#i-pin"/></svg></span>സ്ഥലങ്ങൾ / റോഡുകൾ <span class="en">(Manage places / roads)</span></h2>
       <label class="f">സ്ഥലം / റോഡ് <span class="en">(Place / road – this is what appears in the entry form list)</span></label>
