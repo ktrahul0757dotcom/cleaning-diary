@@ -236,6 +236,10 @@
           <div class="photos" id="phTeamSingle"></div>
         </div>
       </div>
+      <div class="rg-form" id="fRgWrap" hidden>
+        <label class="sa-tog"><input type="checkbox" id="fRgShow" checked><span>🛣️ സ്ഥിരം റൂട്ടിലെ എല്ലാ സ്ഥലങ്ങളും PDF-ൽ കാണിക്കുക <small class="en">(Show every route place in the PDF – on by default)</small></span></label>
+        <div id="fRgBody"></div>
+      </div>
       <div id="fWorkPh"></div>
       <div class="rs-form" id="fRsWrap" hidden><label class="sa-tog"><input type="checkbox" id="fRsShow"><span>🛣️ റൂട്ട് സംഗ്രഹം PDF-ൽ കാണിക്കുക <small class="en">(Show route summary in PDF – off by default)</small></span></label></div>
       <p class="hint" id="phHint">മുമ്പ് / ശേഷം ഇല്ലെങ്കിൽ ഇപ്പോഴത്തെ അവസ്ഥ മാത്രം ചേർക്കാം. മൂന്നും ഒരുമിച്ചും ചേർക്കാം. <span class="en">(You can add Present Status photos alone, or together with Before / After.)</span></p>
@@ -435,6 +439,10 @@
       <p class="hint" style="margin:0 0 4px">കോടതി പരിസരം പോലെ ഓരോ റൂട്ടും പേരിട്ട് സ്ഥലങ്ങൾ ഒരിക്കൽ ചേർക്കുക (3 എണ്ണം മുതൽ 10 വരെ റൂട്ടുകൾ). ഫോട്ടോയുടെ താഴെ ടൈപ്പ് ചെയ്യാതെ സ്ഥലം തിരഞ്ഞെടുക്കാം. <span class="en">(Create named routes with their places once – up to 10 routes – then pick a place under each photo.)</span></p>
       <p class="pill-note" id="rtCardInfo"></p>
       <button class="btn block" type="button" id="rtOpen"><svg class="ic"><use href="#i-pin"/></svg>റൂട്ടുകൾ തുറക്കുക <span class="en">(Open my routes)</span></button>
+      <details class="rg-tx" id="rgTxtBox"><summary>റൂട്ട് ഗ്രിഡ് കാർഡുകളിലെ എഴുത്ത് <span class="en">(Route grid card texts)</span></summary>
+        <label class="f" for="rgTxtN">ഫോട്ടോ ഇല്ലാത്ത സ്ഥലത്തെ കാർഡിലെ എഴുത്ത് <span class="en">(Text on the not-attended card)</span></label><textarea id="rgTxtN" rows="2" maxlength="240" lang="ml"></textarea>
+        <div class="row" style="margin-top:8px"><button class="btn out" type="button" id="rgTxtReset">↩️ ഡിഫോൾട്ട് <span class="en">(Reset)</span></button><button class="btn block" type="button" id="rgTxtSave">സേവ് ചെയ്യുക <span class="en">(Save)</span></button></div>
+      </details>
     </div>
     <div class="card" id="placesCard" style="display:none"><h2><span class="hic"><svg class="ic"><use href="#i-pin"/></svg></span>സ്ഥലങ്ങൾ / റോഡുകൾ <span class="en">(Manage places / roads)</span></h2>
       <label class="f">സ്ഥലം / റോഡ് <span class="en">(Place / road – this is what appears in the entry form list)</span></label>
