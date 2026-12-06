@@ -1,4 +1,4 @@
-const APP_VER='v80';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v81';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -124,7 +124,7 @@ function ask(msg,o={}){if(window.__testAsk!=null)return Promise.resolve(!!window
 const scoreColor=s=>s==null?'#94a3b8':s>=85?'#15803d':s>=65?'#b45309':'#b91c1c';
 const worksText=(e,en)=>{const r=(e.works||[]).map(w=>dailyLabelOf(w,e,!!en,!en));const n=nightLabels(e,en,false);if(e.mass)return `${kindText(e,en)}: `+massLabels(e,en,false).concat(r).concat(n).join(', ');const bits=[];if(r.length)bits.push(r.join(', '));if(n.length)bits.push((en?KIND.night[2]:KIND.night[1])+': '+n.join(', '));return bits.join(' · ')};
 
-function show(v){if(v==='v-set')setTimeout(()=>{renderVer();if(typeof renderWkCrew==='function')renderWkCrew()},0);if(v==='v-new'&&typeof refreshFormOrd==='function')setTimeout(()=>{refreshFormOrd();if(can.work()&&(formCatTicked('special')||formCatTicked('mass')))void rvEnsureFor(formDate())},0);$$('.view').forEach(e=>e.classList.toggle('active',e.id===v));$$('nav.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));window.scrollTo(0,0);
+function show(v){if(v==='v-set')setTimeout(()=>{renderVer();if(typeof renderWkCrew==='function')renderWkCrew()},0);if(v==='v-new'&&typeof refreshFormOrd==='function')setTimeout(()=>{refreshFormOrd();if(typeof lvRender==='function')lvRender();if(can.work()&&me&&wkLoaded!==me.uid)void wkLoad();if(can.work()&&(formCatTicked('special')||formCatTicked('mass')))void rvEnsureFor(formDate())},0);$$('.view').forEach(e=>e.classList.toggle('active',e.id===v));$$('nav.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));window.scrollTo(0,0);
   if(v==='v-new')setTimeout(()=>{renderFormSa();refreshNoChrome()},0);if(v==='v-report'&&!$('#reportOut').innerHTML)makeReport();if(v==='v-dash'&&meDoc)renderDash();
   if(v==='v-detail'){const e=entries.find(x=>x.id===detailId);if(e)$('#jdLines').textContent=jdLine(e.circle);else applyJd()}else applyJd()}
 const params=new URLSearchParams(location.search);const EMU=params.has('emulator');
@@ -288,7 +288,7 @@ function startApp(){if(officerReturn())return;unsubs.splice(1).forEach(u=>u());e
   const r=role();
   if(r==='none'||r==='pending'||r==='disabled'){$('#tabs').style.display='none';syncDock();$('#pendingMail').textContent=me.email+' · '+(ROLES[r]||'');show('v-pending');return}
   $('#tabs').style.display='flex';$('#tabNew').style.display=can.work()?'flex':'none';syncDock();
-  $('#placesCard').style.display=can.sup()?'block':'none';if($('#rtCard'))$('#rtCard').style.display=can.work()?'block':'none';if($('#wkCard'))$('#wkCard').style.display=can.work()?'block':'none';if(can.work())renderWkCrew();if(can.work()&&rtLoaded!==me.uid)void routeLoad();if(can.work()&&wkLoaded!==me.uid)void wkLoad();$('#dwCard').style.display=can.sup()?'block':'none';$('#nwCard').style.display=can.sup()?'block':'none';$('#mwCard').style.display=can.sup()?'block':'none';$('#crCard').style.display=can.sup()?'block':'none';$('#ofCard').style.display=can.sup()?'block':'none';$('#tabFb').style.display=can.staff()?'flex':'none';$('#qrCard').style.display=can.staff()?'block':'none';$('#usersCard').style.display=can.admin()?'block':'none';$('#jdCard').style.display=can.sup()?'block':'none';
+  $('#placesCard').style.display=can.sup()?'block':'none';if($('#rtCard'))$('#rtCard').style.display=can.work()?'block':'none';if($('#wkCard'))$('#wkCard').style.display=can.work()?'block':'none';if(can.work()){wkLoadLocal();renderWkCrew();if(wkLoaded!==me.uid)void wkLoad()}if(can.work()&&rtLoaded!==me.uid)void routeLoad();$('#dwCard').style.display=can.sup()?'block':'none';$('#nwCard').style.display=can.sup()?'block':'none';$('#mwCard').style.display=can.sup()?'block':'none';$('#crCard').style.display=can.sup()?'block':'none';$('#ofCard').style.display=can.sup()?'block':'none';$('#tabFb').style.display=can.staff()?'flex':'none';$('#qrCard').style.display=can.staff()?'block':'none';$('#usersCard').style.display=can.admin()?'block':'none';$('#jdCard').style.display=can.sup()?'block':'none';
   $('#sName').value=meDoc.name||'';$('#sPhone').value=meDoc.phone||'';if(document.activeElement!==$('#sDesig'))$('#sDesig').value=meDoc.desig||'';if(typeof loadProfileSig==='function')loadProfileSig();$('#meInfo').textContent=`${me.email} · ${ROLES[r]}`;
   $('#phMode').textContent=OPT.storageEnabled?'☁️ ഫോട്ടോകൾ Firebase Storage-ൽ സൂക്ഷിക്കുന്നു (Photos stored in Cloud Storage)':`💾 ഫോട്ടോകൾ ചുരുക്കി ഡാറ്റാബേസിൽ സൂക്ഷിക്കുന്നു. മുമ്പ്/ശേഷം/ഇപ്പോൾ ആകെ ${WORK_PHOTO_MAX} വരെ + ഡ്യൂട്ടി ഫോട്ടോകൾ. (Free-plan: compressed photos in Firestore, up to ${WORK_PHOTO_MAX} work photos plus duty photos.)`;
   $('#aboutTxt').innerHTML=`ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം (Bhadram Ee Bhoomi – Daily Cleaning) · പതിപ്പ് (version) team-3 · Firebase: ${esc(cfg.projectId)}${EMU?' (emulator)':''} · Photos: ${OPT.storageEnabled?'Storage':'Firestore (free plan)'}`;
@@ -774,7 +774,7 @@ function wkNormCrew(list){const out=[],seen=new Set();
 function wkPrefill(){const off=new Set(lvNorm(wkLeave).map(x=>lvKey(x.r,x.n)));return wkNormCrew(wkCrew).map(x=>({r:x.r,n:x.n.filter(i=>i.on&&!off.has(lvKey(x.r,i.n))).map(i=>i.n)})).filter(x=>x.n.length)}
 const WK_SUBS_MAX=20,WK_FROM_MAX=16,OBS_MAX=3,OBS_LEN=240;
 const OBS_CHIPS=['ഇരുവശത്തും വാഹനങ്ങൾ പാർക്ക് ചെയ്തിരുന്നതിനാൽ പൂർണ്ണമായി സ്വീപ്പ് ചെയ്യാൻ കഴിഞ്ഞില്ല','മഴയും വെള്ളക്കെട്ടും കാരണം ഭാഗികമായി മാത്രം ചെയ്തു'];
-let wkLeave=[],wkSubs=[],wkFroms=[],wkObs=[];
+let wkLeave=[],wkSubs=[],wkFroms=[],wkObs=[],obsDraft={t:'',p:'',chip:''};
 function lvKey(r,n){return wkCleanRole(r)+'\t'+wkCleanName(n)}
 function lvNames(v){const a=Array.isArray(v)?v:(v?String(v).split(/[,،;]/):[]),out=[];
   a.forEach(n=>{n=wkCleanName(typeof n==='string'?n:(n&&n.n)||'');if(n&&!out.includes(n)&&out.length<8)out.push(n)});return out}
@@ -797,6 +797,35 @@ function obsNorm(list){const out=[],seen=new Set();
 function lvCrewPeople(){const out=[],seen=new Set();
   wkNormCrew(wkCrew).forEach(x=>(x.n||[]).forEach(it=>{const n=wkCleanName(it&&it.n);if(!n)return;const k=lvKey(x.r,n);if(seen.has(k))return;seen.add(k);out.push({r:x.r,n})}));
   return out}
+function lvSuggestPeople(){const have=new Set(lvCrewPeople().concat(lvNorm(wkLeave)).map(p=>wkCleanName(p.n)));
+  const out=[],seen=new Set();
+  const add=(r,n)=>{n=wkCleanName(n);if(!n||have.has(n)||seen.has(n))return;seen.add(n);out.push({r:wkCleanRole(r)||WK_PRESET[0],n})};
+  try{(typeof curPhotos!=='undefined'&&Array.isArray(curPhotos)?curPhotos:[]).forEach(p=>wkOf(p).forEach(x=>(x.n||[]).forEach(n=>add(x.r,n))))}catch(e){}
+  (wkNames||[]).forEach(n=>add(WK_PRESET[0],n));
+  (wkSubs||[]).forEach(n=>add(WK_PRESET[0],n));
+  return out.slice(0,10)}
+function lvAddPerson(n,r,oneOff){n=wkCleanName(n);r=wkCleanRole(r)||WK_PRESET[0];if(!n){toast('⚠️ പേര് എഴുതുക (Enter a name)');return false}
+  if(oneOff){lvSet(lvKey(r,n),{});toast('✓ ഇന്നത്തെ ലീവ് കുറിച്ചു (Marked on leave for today)');return true}
+  if(lvCrewPeople().some(p=>lvKey(p.r,p.n)===lvKey(r,n))){toast('✓ ലിസ്റ്റിൽ ഉണ്ട് (Already in the list)');lvRender();return true}
+  wkPinName(r,n,true);toast('✓ സ്ഥിരം ജോലിക്കാരിൽ ചേർത്തു (Saved to regular crew)');return true}
+function lvReadAdd(){const n=wkCleanName(($('#lvAddName')||{}).value);const rEl=document.querySelector('#fLeaveWrap input[name=lvAddRole]:checked');const r=wkCleanRole(rEl&&rEl.value)||WK_PRESET[0];return {n,r}}
+function lvOpenCrewSheet(){let sh=$('#lvCrewSheet');if(!sh){sh=document.createElement('div');sh.id='lvCrewSheet';sh.className='wk-sheet lv-crew-sheet';sh.hidden=true;sh.innerHTML=`<div class="wk-sheet-bd" data-lvcrewclose="1"></div><div class="wk-sheet-box" role="dialog" aria-modal="true" aria-labelledby="lvCrewSheetTitle"><div class="wk-sheet-scroller" id="lvCrewSheetBody"></div><div class="wk-sheet-bar"><button type="button" class="wk-sheet-ok" data-lvcrewclose="1">✔ ശരി <span class="en">(Done)</span></button></div></div>`;document.body.appendChild(sh);
+    sh.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('[data-lvcrewclose]')){lvCloseCrewSheet();return}
+      const add=ev.target.closest&&ev.target.closest('[data-lvsheetadd]');if(add){const rec=wkCrew[+add.dataset.lvsheetadd],inp=sh.querySelector(`[data-lvsheetin="${add.dataset.lvsheetadd}"]`);const n=wkCleanName(inp&&inp.value);if(rec&&n){wkPinName(rec.r,n,true);if(inp)inp.value='';lvPaintCrewSheet()}return}
+      const nx=ev.target.closest&&ev.target.closest('[data-lvsheetx]');if(nx){const rec=wkCrew[+nx.dataset.lvsheetx];if(rec){rec.n.splice(+nx.dataset.j,1);wkDirty=true;wkSaveLocal();void wkPush();if(typeof renderWkCrew==='function')renderWkCrew();lvPaintCrewSheet()}return}})}
+  lvPaintCrewSheet();sh.hidden=false;document.body.classList.add('wk-sheet-open')}
+function lvCloseCrewSheet(){const sh=$('#lvCrewSheet');if(sh)sh.hidden=true;document.body.classList.remove('wk-sheet-open');if(typeof lvRender==='function')lvRender()}
+function lvPaintCrewSheet(){const box=$('#lvCrewSheetBody');if(!box)return;wkCrew=wkNormCrew(wkCrew);
+  box.innerHTML=`<div class="lv-h" id="lvCrewSheetTitle">👷 സ്ഥിരം ജോലിക്കാർ <span class="en">(Regular crew)</span></div><p class="hint">ഇവിടെ ചേർക്കുന്ന പേരുകൾ ക്രമീകരണത്തിലെ അതേ ലിസ്റ്റിലാണ് സേവ് ചെയ്യുക. ഫോം നഷ്ടമാകില്ല. <span class="en">(Saves to the same list as Settings, without leaving this form.)</span></p>`+wkCrew.map((role,i)=>`<div class="wk-def"><div class="wk-def-h"><b>${esc(wkRoleLabel(role.r))}</b></div><div class="wk-def-ns">${(role.n||[]).map((it,j)=>`<span class="wk-def-chip${it.on?' on':''}"><span>${esc(it.n)}</span><button type="button" data-lvsheetx="${i}" data-j="${j}" aria-label="നീക്കം ചെയ്യുക">×</button></span>`).join('')}
+    <input type="text" class="wk-def-in" lang="ml" maxlength="${WK_NAME_MAX}" placeholder="പേര് ചേർക്കുക (Add name)" data-lvsheetin="${i}" enterkeyhint="done">
+    <button type="button" class="btn out sm" data-lvsheetadd="${i}">＋</button></div></div>`).join('')}
+function obsCaptureDraft(){const ta=$('#obsText'),pl=$('#obsPlace');if(ta)obsDraft.t=String(ta.value||'');if(pl)obsDraft.p=String(pl.value||'');
+  if(obsDraft.chip&&obsDraft.t!==obsDraft.chip)obsDraft.chip='';
+  else if(!obsDraft.chip){const hit=OBS_CHIPS.find(c=>c===obsDraft.t);if(hit)obsDraft.chip=hit}}
+function obsToggleChip(t){obsCaptureDraft();t=String(t||'');
+  if(obsDraft.chip===t){obsDraft.t='';obsDraft.chip='';const ta=$('#obsText');if(ta)ta.value='';obsPaintChips();return}
+  obsDraft.t=t;obsDraft.chip=t;const ta=$('#obsText');if(ta){ta.value=t;ta.focus()}obsPaintChips()}
+function obsPaintChips(){document.querySelectorAll('#fLeaveWrap .obs-chip').forEach(b=>{const on=!!(obsDraft.chip&&b.dataset.obschip===obsDraft.chip);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')})}
 function lvSubNames(){const out=[],seen=new Set();
   lvNorm(wkLeave).forEach(x=>[...(x.subs||[]),...(x.nbr||[])].forEach(n=>{const k=x.r+'\t'+n;if(seen.has(k))return;seen.add(k);out.push({r:x.r,n})}));
   return out}
@@ -823,7 +852,7 @@ function lvRender(){const wrap=$('#fLeaveWrap'),box=$('#fLeaveList');if(!wrap||!
   const people=lvCrewPeople();const extra=lvNorm(wkLeave).filter(x=>!people.some(p=>lvKey(p.r,p.n)===lvKey(x.r,x.n)));
   const rows=people.concat(extra);const cur=new Map(lvNorm(wkLeave).map(x=>[lvKey(x.r,x.n),x]));
   wrap.hidden=false;
-  const peopleH=rows.length?rows.map(p=>{const rec=cur.get(lvKey(p.r,p.n));const on=!!rec;const k=rec&&rec.k||'';
+  let peopleH=rows.length?rows.map(p=>{const rec=cur.get(lvKey(p.r,p.n));const on=!!rec;const k=rec&&rec.k||'';
     const key=lvKey(p.r,p.n);
     const opts=on?`<div class="lv-opts">
         <label class="lv-opt${k==='sub'?' on':''}"><input type="radio" name="lvk-${esc(key)}" data-lvkind="${esc(key)}" value="sub" ${k==='sub'?'checked':''}><span><b>പകരം ആളെ വിട്ടു</b> <span class="en">(Sent a replacement)</span></span></label>
@@ -849,18 +878,34 @@ function lvRender(){const wrap=$('#fLeaveWrap'),box=$('#fLeaveList');if(!wrap||!
     return `<div class="lv-item${on?' open':''}" data-lvkey="${esc(key)}">
       <label class="lv-row"><input type="checkbox" data-lvtog="${esc(key)}" ${on?'checked':''}><span class="lv-who"><b>${esc(p.n)}</b><small>${esc(wkRoleLabel(p.r))}</small></span></label>
       ${opts}
-    </div>`}).join(''):'<p class="hint">സ്ഥിരം ജോലിക്കാരില്ല. ക്രമീകരണത്തിൽ പേരുകൾ ചേർക്കുക.</p>';
+    </div>`}).join(''):'';
+  if(!rows.length){
+    const sug=lvSuggestPeople();
+    peopleH=`<p class="hint lv-empty">സ്ഥിരം ജോലിക്കാരില്ല. താഴെ പേര് ചേർക്കുക, അല്ലെങ്കിൽ ക്രമീകരണത്തിൽ ചേർക്കുക. <span class="en">(No regular crew yet. Add a name below, or in Settings.)</span></p>`+(sug.length?`<div class="lv-sug"><div class="lv-subh">ഈയിടെ ഉപയോഗിച്ച പേരുകൾ <span class="en">(Recently used on photos)</span></div><div class="lv-chips">${sug.map(s=>`<button type="button" class="lv-chip" data-lvsug="${esc(s.n)}" data-r="${esc(s.r)}">${esc(s.n)}</button>`).join('')}</div></div>`:'')}
+  const addH=`<div class="lv-add">
+      <button type="button" class="lv-add-tog" id="lvAddTog">＋ പേര് ചേർക്കുക <span class="en">(Add a name)</span></button>
+      <div class="lv-add-box" id="lvAddBox" hidden>
+        <input type="text" class="lv-in" id="lvAddName" lang="ml" maxlength="${WK_NAME_MAX}" placeholder="പേര് (Name)" enterkeyhint="done" autocomplete="off">
+        <div class="lv-add-roles">${WK_PRESET.map((r,i)=>`<label class="lv-opt"><input type="radio" name="lvAddRole" value="${esc(r)}" ${i===0?'checked':''}><span>${esc(wkRoleLabel(r))}</span></label>`).join('')}</div>
+        <div class="lv-add-acts">
+          <button type="button" class="btn sm" id="lvAddCrew">＋ സ്ഥിരം ലിസ്റ്റിൽ ചേർക്കുക <span class="en">(Save to regular crew)</span></button>
+          <button type="button" class="btn out sm" id="lvAddOnce">ലീവ് · ഇന്ന് മാത്രം <span class="en">(On leave today only)</span></button>
+        </div>
+      </div>
+      <button type="button" class="lv-link" id="lvOpenCrew">👷 സ്ഥിരം ജോലിക്കാരുടെ ലിസ്റ്റ് തുറക്കുക <span class="en">(Open regular crew)</span></button>
+    </div>`;
   const notes=obsNorm(wkObs);const places=lvPlaces();
   const obsH=`<div class="obs-box">
     <div class="lv-h obs-h">തടസ്സം / കുറിപ്പ് <span class="en">(Obstruction / note – optional)</span></div>
     ${notes.map((o,i)=>{const pn=o.p?((places.find(x=>x.i===o.p)||{}).n||o.p):'';return `<div class="obs-row"><p>${esc(o.t)}${pn?` <small>· ${esc(pn)}</small>`:''}</p><button type="button" class="lv-x" data-obsx="${i}" aria-label="നീക്കം ചെയ്യുക">×</button></div>`}).join('')}
-    ${notes.length<OBS_MAX?`<div class="lv-chips">${OBS_CHIPS.map(t=>`<button type="button" class="lv-chip obs-chip" data-obschip="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-      <textarea class="lv-in obs-ta" id="obsText" lang="ml" maxlength="${OBS_LEN}" rows="2" placeholder="കുറിപ്പ് എഴുതുക (Write a note)"></textarea>
+    ${notes.length<OBS_MAX?`<div class="lv-chips obs-chips">${OBS_CHIPS.map(t=>`<button type="button" class="lv-chip obs-chip${obsDraft.chip===t?' on':''}" data-obschip="${esc(t)}" aria-pressed="${obsDraft.chip===t?'true':'false'}">${obsDraft.chip===t?'✓ ':''}${esc(t)}</button>`).join('')}</div>
+      <textarea class="lv-in obs-ta" id="obsText" lang="ml" maxlength="${OBS_LEN}" rows="2" placeholder="കുറിപ്പ് എഴുതുക (Write a note)">${esc(obsDraft.t||'')}</textarea>
       ${places.length?`<label class="obs-pl"><span>സ്ഥലം (ഐച്ഛികം) <span class="en">(Place, optional)</span></span>
         <select id="obsPlace"><option value="">—</option>${places.map(p=>`<option value="${esc(p.i)}">${esc(p.n)}${p.rn?' · '+esc(p.rn):''}</option>`).join('')}</select></label>`:''}
       <button type="button" class="btn out sm" id="obsAdd">➕ കുറിപ്പ് ചേർക്കുക <span class="en">(Add note)</span></button>`:''}
   </div>`;
-  box.innerHTML=peopleH+obsH}
+  box.innerHTML=peopleH+addH+obsH;
+  if(obsDraft.p&&$('#obsPlace'))$('#obsPlace').value=obsDraft.p}
 function lvGet(key){return wkLeave.find(x=>lvKey(x.r,x.n)===key)}
 function lvSet(key,patch){const [r,n]=String(key||'').split('\t');if(!r||!n)return;
   const k=lvKey(r,n);let rec=wkLeave.find(x=>lvKey(x.r,x.n)===k);
@@ -887,15 +932,27 @@ function initLvUi(){if(initLvUi.ok)return;const wrap=$('#fLeaveWrap');if(!wrap)r
     const chip=ev.target.closest&&ev.target.closest('[data-lvadd]');if(chip){lvSet(chip.dataset.lvadd,{add:chip.dataset.n,as:chip.dataset.lvk});return}
     const x=ev.target.closest&&ev.target.closest('[data-lvx]');if(x){lvSet(x.dataset.lvx,{rm:x.dataset.n,as:x.dataset.lvk});return}
     const fc=ev.target.closest&&ev.target.closest('[data-lvfromchip]');if(fc){lvSet(fc.dataset.lvfromchip,{from:fc.dataset.n});return}
-    const oc=ev.target.closest&&ev.target.closest('[data-obschip]');if(oc){const ta=$('#obsText');if(ta)ta.value=oc.dataset.obschip;return}
+    const oc=ev.target.closest&&ev.target.closest('[data-obschip]');if(oc){obsToggleChip(oc.dataset.obschip);return}
     const ox=ev.target.closest&&ev.target.closest('[data-obsx]');if(ox){wkObs=obsNorm(wkObs).filter((_,i)=>i!==+ox.dataset.obsx);lvRender();persistDraft();return}
-    if(ev.target.closest&&ev.target.closest('#obsAdd')){obsAdd(($('#obsText')||{}).value,($('#obsPlace')||{}).value);return}
+    if(ev.target.closest&&ev.target.closest('#obsAdd')){const txt=($('#obsText')||{}).value,pl=($('#obsPlace')||{}).value;obsDraft={t:'',p:'',chip:''};obsAdd(txt,pl);return}
+    if(ev.target.closest&&ev.target.closest('#lvAddTog')){const box=$('#lvAddBox');if(box){box.hidden=!box.hidden;if(!box.hidden){const inp=$('#lvAddName');if(inp)inp.focus()}}return}
+    const sug=ev.target.closest&&ev.target.closest('[data-lvsug]');if(sug){const box=$('#lvAddBox');if(box)box.hidden=false;const inp=$('#lvAddName');if(inp){inp.value=sug.dataset.lvsug;inp.focus()}
+      const r=sug.dataset.r;if(r){const rad=[...document.querySelectorAll('#fLeaveWrap input[name=lvAddRole]')].find(x=>x.value===r);if(rad)rad.checked=true}return}
+    if(ev.target.closest&&ev.target.closest('#lvAddCrew')){const a=lvReadAdd();lvAddPerson(a.n,a.r,false);return}
+    if(ev.target.closest&&ev.target.closest('#lvAddOnce')){const a=lvReadAdd();lvAddPerson(a.n,a.r,true);return}
+    if(ev.target.closest&&ev.target.closest('#lvOpenCrew')){lvOpenCrewSheet();return}
   });
   wrap.addEventListener('keydown',ev=>{
     if(ev.key!=='Enter'||ev.shiftKey)return;
     const inp=ev.target.closest&&ev.target.closest('[data-lvaddin]');
     if(inp){ev.preventDefault();const n=wkCleanName(inp.value);if(n)lvSet(inp.dataset.lvaddin,{add:n,as:inp.dataset.lvk});return}
-    if(ev.target&&ev.target.id==='obsText'){ev.preventDefault();obsAdd(ev.target.value,($('#obsPlace')||{}).value)}
+    if(ev.target&&ev.target.id==='lvAddName'){ev.preventDefault();const a=lvReadAdd();lvAddPerson(a.n,a.r,false);return}
+    if(ev.target&&ev.target.id==='obsText'){ev.preventDefault();const txt=ev.target.value,pl=($('#obsPlace')||{}).value;obsDraft={t:'',p:'',chip:''};obsAdd(txt,pl)}
+    const sin=ev.target.closest&&ev.target.closest('[data-lvsheetin]');if(sin){ev.preventDefault();const rec=wkCrew[+sin.dataset.lvsheetin],n=wkCleanName(sin.value);if(rec&&n){wkPinName(rec.r,n,true);sin.value='';lvPaintCrewSheet()}}
+  });
+  wrap.addEventListener('input',ev=>{
+    if(ev.target&&ev.target.id==='obsText'){obsDraft.t=ev.target.value;if(obsDraft.chip&&obsDraft.t!==obsDraft.chip)obsDraft.chip='';
+      const hit=OBS_CHIPS.find(c=>c===obsDraft.t);if(hit)obsDraft.chip=hit;obsPaintChips()}
   });
   wrap.addEventListener('focusout',ev=>{
     const f=ev.target.closest&&ev.target.closest('[data-lvfrom]');
@@ -924,11 +981,13 @@ function wkLoadLocal(){swLoadTitlesLocal();rgLoadTxtLocal();wkNames=[];wkRoles=[
     if(j.crew)wkCrew=wkNormCrew(j.crew);wkDirty=!!j.dirty}}catch(e){}}
 function wkSaveLocal(){try{localStorage.setItem(wkKey('mru'),JSON.stringify({names:wkNames,roles:wkRoles,crew:wkCrew,subs:wkSubs,froms:wkFroms,dirty:wkDirty,at:Date.now()}))}catch(e){}}
 async function wkLoad(){wkLoadLocal();wkLoaded=me&&me.uid||'';
-  try{const s=await getDoc(doc(db,'users',me.uid,'prefs','wk'));
-    if(wkDirty){await wkPush();return}
+  if(typeof renderWkCrew==='function')renderWkCrew();
+  try{if(!me||!me.uid)return;const s=await getDoc(doc(db,'users',me.uid,'prefs','wk'));
+    if(wkDirty){await wkPush();if(typeof renderWkCrew==='function')renderWkCrew();return}
     if(s.exists()){const d=s.data()||{};wkNames=(d.names||[]).map(wkCleanName).filter(Boolean).slice(0,WK_MRU_MAX);
       wkRoles=(d.roles||[]).map(wkCleanRole).filter(Boolean).filter(r=>!WK_PRESET.includes(r)).slice(0,WK_CROLE_MAX);
-      if(Array.isArray(d.crew))wkCrew=wkNormCrew(d.crew);if(typeof d.rgn==='string')rgTxtN=d.rgn.slice(0,RG_TXT_MAX);if(Array.isArray(d.swh)){swTitles=d.swh.map(swCleanTitle).filter(Boolean).slice(0,SW_MRU_MAX);swSaveTitlesLocal()}rgSaveTxtLocal();wkSaveLocal();if(typeof renderWkCrew==='function')renderWkCrew()}}catch(e){console.warn('wkLoad',e&&e.code)}}
+      if(Array.isArray(d.crew))wkCrew=wkNormCrew(d.crew);if(typeof d.rgn==='string')rgTxtN=d.rgn.slice(0,RG_TXT_MAX);if(Array.isArray(d.swh)){swTitles=d.swh.map(swCleanTitle).filter(Boolean).slice(0,SW_MRU_MAX);swSaveTitlesLocal()}rgSaveTxtLocal();wkSaveLocal()}
+    if(typeof renderWkCrew==='function')renderWkCrew()}catch(e){console.warn('wkLoad',e&&e.code);if(typeof renderWkCrew==='function')renderWkCrew()}}
 function wkPush(){if(!me||!me.uid)return Promise.resolve();wkDirty=true;wkSaveLocal();
   return setDoc(doc(db,'users',me.uid,'prefs','wk'),{names:wkNames.slice(0,WK_MRU_MAX),roles:wkRoles.slice(0,WK_CROLE_MAX),crew:wkNormCrew(wkCrew),...(rgTxtN?{rgn:rgTxtN}:{}),...(swTitles.length?{swh:swTitles.slice(0,SW_MRU_MAX)}:{}),updatedAt:serverTimestamp()})
     .then(()=>{wkDirty=false;wkSaveLocal()}).catch(e=>{console.warn('wkPush',e)})}
@@ -1073,7 +1132,7 @@ function wkCommitIn(inp){const id=inp.dataset.wkid,r=inp.dataset.r,n=inp.value;c
   if(wkAddName(p,r,clean)){inp.value='';if(p.wkDrafts)p.wkDrafts=p.wkDrafts.filter(x=>x!==r);wkRemember([{r,n:[clean]}]);wkRefresh(id)}
   else toast('⚠️ ഈ ജോലിയിൽ പേര് ചേർക്കാനായില്ല (Could not add that name)')}
 function wkSyncApplyBtn(){const b=$('#wkApplyDef');if(!b)return;const show=can.work()&&wkMarkedCount()>0&&wkWorkLive().length>0;b.hidden=!show}
-function renderWkCrew(){const box=$('#wkCrewList');if(!box)return;wkCrew=wkNormCrew(wkCrew);
+function renderWkCrew(){wkCrew=wkNormCrew(wkCrew);const box=$('#wkCrewList');if(!box){wkSyncApplyBtn();if(typeof lvRender==='function')lvRender();return}
   box.innerHTML=wkCrew.map((role,i)=>`<div class="wk-def" data-i="${i}">
     <div class="wk-def-h"><input type="text" class="wk-def-role" lang="ml" maxlength="${WK_ROLE_MAX}" value="${esc(role.r)}" data-crewrole="${i}" aria-label="ജോലി">
       <button type="button" class="btn out sm" data-crewdel="${i}" aria-label="നീക്കം ചെയ്യുക">🗑</button></div>
@@ -3056,7 +3115,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
   }).catch(()=>{})}
 window.__show=show;window.__ask=ask;window.__saCtx=()=>({name:me?(meDoc?.name||me.displayName||''):'',circle:me?(($('#fCircle')&&$('#fCircle').value)||JD_CIRCLE_DEFAULT):''});
 initRouteUi();
-window.__app={APP_VER,route:()=>route,routes:()=>rtRoutes,setRoutes:r=>{rtRoutes=rtNormRoutes({routes:r});rtRebuild();rtSaveLocal();refreshRtChrome();if(typeof rgRender==='function')rgRender()},rtNormRoutes,rtRouteOf,rpPlaceName,rtPush,routeLoad,rvCounts,rvIdx:()=>rvIdx,rvEnsureFor,rvIngest,rpSnapshotFromForm,rpCapHTML,routeSummaryHTML,balanceRouteSummary,layoutPrintRouteSummary,rsEvenSizes,rsPrintMetrics,hoistRsPdf,openRpSheet,openRoute,rtWeekStart,rtDow,curPhotosRef:()=>curPhotos,rvOrd,formOrd,refreshFormOrd,ordHTML,rvLast,editEntry,PH_CAT_ORDER,phCatOf,inferredPhotoCat,workPhotoCat,catHeadingHTML,photoKindPacksHTML,squadAlertsHTML,saSnapshotFromForm,nightOfficersHTML,noSnapshotFromForm,noNormMob,noPretty,noItem,fillNoForm,clearNoForm,noRowsFromForm,noRemember,noRecent,saWindow,saMaskNum,saBodyOf,saCleanName,renderFormSa,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,packPhotoRows,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isRouteKind,isRoutePhoto,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,rgGridHTML,rgSnapshotFromForm,rgIds,rgRender,rgStatusHTML,rgTexts,RG_TXT_N0,swSnapshotFromForm,swStatusHTML,swItemsRef:()=>swItems,get swItems(){return swItems},setSwItems(a){swItems=a||[]},swTitlesRef:()=>swTitles,get rgOn(){return rgOn},set rgOn(v){rgOn=v},get rgSel(){return rgSel},set rgSel(v){rgSel=v},wkNorm,wkOf,wkText,wkSig,wkHas,wkClone,wkAddName,wkRemoveName,wkRemember,wkLoad,wkPush,wkCapHTML,wkPackHTML,wkBlockHTML,wkMeName,wkPrevOf,wkSamePlace,wkSameCat,wkSameRoute,wkCellText,wkWorkLive,wkCommitPending,wkPrefill,wkApplyDefaultsToEntry,wkOpenSheet,wkCloseSheet,wkScrollToBadge,wkCycleMissing,wkBadgeHTML,wkSumPill,wkPhotosOfRoute,wkPhotosOfCat,wkFlatNames,get wkSheetId(){return wkSheetId},wkPinName,wkPinRole,wkNormCrew,wkCrewBoxHTML,wkEmptyCrew,renderWkCrew,lvNorm,lvRender,lvPDFHTML,lvSnapshotFromForm,lvSubNames,lvCrewPeople,initLvUi,obsNorm,obsCaption,obsAdd,OBS_CHIPS,get wkObs(){return wkObs},setWkObs(a){wkObs=obsNorm(a);if(typeof lvRender==='function')lvRender()},get wkLeave(){return wkLeave},setWkLeave(a){wkLeave=lvNorm(a);if(typeof lvRender==='function')lvRender()},get wkSubs(){return wkSubs},setWkSubs(a){wkSubs=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_SUBS_MAX)},phFullSrc,coverRasterImgs,WK_PRESET,get wkCrew(){return wkCrew},setWkCrew(a){wkCrew=wkNormCrew(a);wkSaveLocal();if(typeof renderWkCrew==='function')renderWkCrew()},WK_ROLES_MAX,WK_NAMES_MAX,get wkNames(){return wkNames},get wkRoles(){return wkRoles},setWkNames(a){wkNames=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_MRU_MAX)},fs:{getDocs,getDoc,collection,doc,updateDoc,setDoc,deleteDoc,query,where}};
+window.__app={APP_VER,route:()=>route,routes:()=>rtRoutes,setRoutes:r=>{rtRoutes=rtNormRoutes({routes:r});rtRebuild();rtSaveLocal();refreshRtChrome();if(typeof rgRender==='function')rgRender()},rtNormRoutes,rtRouteOf,rpPlaceName,rtPush,routeLoad,rvCounts,rvIdx:()=>rvIdx,rvEnsureFor,rvIngest,rpSnapshotFromForm,rpCapHTML,routeSummaryHTML,balanceRouteSummary,layoutPrintRouteSummary,rsEvenSizes,rsPrintMetrics,hoistRsPdf,openRpSheet,openRoute,rtWeekStart,rtDow,curPhotosRef:()=>curPhotos,rvOrd,formOrd,refreshFormOrd,ordHTML,rvLast,editEntry,PH_CAT_ORDER,phCatOf,inferredPhotoCat,workPhotoCat,catHeadingHTML,photoKindPacksHTML,squadAlertsHTML,saSnapshotFromForm,nightOfficersHTML,noSnapshotFromForm,noNormMob,noPretty,noItem,fillNoForm,clearNoForm,noRowsFromForm,noRemember,noRecent,saWindow,saMaskNum,saBodyOf,saCleanName,renderFormSa,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,packPhotoRows,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isRouteKind,isRoutePhoto,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,rgGridHTML,rgSnapshotFromForm,rgIds,rgRender,rgStatusHTML,rgTexts,RG_TXT_N0,swSnapshotFromForm,swStatusHTML,swItemsRef:()=>swItems,get swItems(){return swItems},setSwItems(a){swItems=a||[]},swTitlesRef:()=>swTitles,get rgOn(){return rgOn},set rgOn(v){rgOn=v},get rgSel(){return rgSel},set rgSel(v){rgSel=v},wkNorm,wkOf,wkText,wkSig,wkHas,wkClone,wkAddName,wkRemoveName,wkRemember,wkLoad,wkPush,wkCapHTML,wkPackHTML,wkBlockHTML,wkMeName,wkPrevOf,wkSamePlace,wkSameCat,wkSameRoute,wkCellText,wkWorkLive,wkCommitPending,wkPrefill,wkApplyDefaultsToEntry,wkOpenSheet,wkCloseSheet,wkScrollToBadge,wkCycleMissing,wkBadgeHTML,wkSumPill,wkPhotosOfRoute,wkPhotosOfCat,wkFlatNames,get wkSheetId(){return wkSheetId},wkPinName,wkPinRole,wkNormCrew,wkCrewBoxHTML,wkEmptyCrew,renderWkCrew,lvNorm,lvRender,lvPDFHTML,lvSnapshotFromForm,lvSubNames,lvCrewPeople,lvSuggestPeople,lvAddPerson,lvOpenCrewSheet,initLvUi,obsNorm,obsCaption,obsAdd,obsToggleChip,OBS_CHIPS,get obsDraft(){return obsDraft},setObsDraft(a){obsDraft=a&&typeof a==='object'?{t:String(a.t||''),p:String(a.p||''),chip:String(a.chip||'')}:{t:'',p:'',chip:''}},wkLoadLocal,wkWipeMem(){wkCrew=wkEmptyCrew()},get wkObs(){return wkObs},setWkObs(a){wkObs=obsNorm(a);if(typeof lvRender==='function')lvRender()},get wkLeave(){return wkLeave},setWkLeave(a){wkLeave=lvNorm(a);if(typeof lvRender==='function')lvRender()},get wkSubs(){return wkSubs},setWkSubs(a){wkSubs=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_SUBS_MAX)},phFullSrc,coverRasterImgs,WK_PRESET,get wkCrew(){return wkCrew},setWkCrew(a){wkCrew=wkNormCrew(a);wkSaveLocal();if(typeof renderWkCrew==='function')renderWkCrew()},WK_ROLES_MAX,WK_NAMES_MAX,get wkNames(){return wkNames},get wkRoles(){return wkRoles},setWkNames(a){wkNames=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_MRU_MAX)},fs:{getDocs,getDoc,collection,doc,updateDoc,setDoc,deleteDoc,query,where}};
 (function initDock(){syncDock();if(window.ResizeObserver){const d=$('#bottomDock');if(d)new ResizeObserver(syncDock).observe(d)}
   addEventListener('resize',syncDock);addEventListener('orientationchange',()=>setTimeout(syncDock,80));
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncDock).catch(()=>{});
