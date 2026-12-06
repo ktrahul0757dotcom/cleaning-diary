@@ -545,6 +545,15 @@
   <div class="rp-sort" id="rpSort" role="group" aria-label="Sort"><button type="button" data-sort="stale">⏳ പഴയത് ആദ്യം <small>Oldest visit</small></button><button type="button" data-sort="az">🔤 A–Z <small>Name</small></button><button type="button" data-sort="type">🗂️ തരം <small>By type</small></button></div>
   <div class="rp-tools"><button type="button" class="rp-tb" id="rpFree">✍️ എഴുതുക <small>Type</small></button><button type="button" class="rp-tb" id="rpClear" hidden>✕ മാറ്റുക <small>No place</small></button><button type="button" class="rp-tb" id="rpEdit">⚙️ റൂട്ടുകൾ <small>Edit routes</small></button></div>
   <div class="rp-list" id="rpList"></div></div></div>
+<div id="wkSheet" class="wk-sheet" hidden>
+  <div class="wk-sheet-bd" data-wkclose="1" aria-hidden="true"></div>
+  <div class="wk-sheet-box" role="dialog" aria-modal="true" aria-labelledby="wkSheetTitle">
+    <div class="wk-sheet-scroller" id="wkSheetBody"></div>
+    <div class="wk-sheet-bar">
+      <button type="button" class="wk-sheet-ok" id="wkSheetOk">✔ ശരി <span class="en">(Done)</span></button>
+    </div>
+  </div>
+</div>
 <div class="modal" id="modal"><div class="box"><p id="mMsg"></p><div class="row"><button class="btn out" id="mNo">റദ്ദാക്കുക</button><button class="btn" id="mYes">ശരി</button></div></div></div>
 <div class="modal" id="qrModal"><div class="box"><canvas id="qrCanvas"></canvas><div class="linkbox" id="qrLink"></div>
   <div class="row wrap"><button class="btn sm" id="qrDl"><svg class="ic sm"><use href="#i-download"/></svg>PNG</button><button class="btn sec sm" id="qrPrint"><svg class="ic sm"><use href="#i-print"/></svg>A4 പോസ്റ്റർ</button><button class="btn sec sm" id="qrPrintA5"><svg class="ic sm"><use href="#i-print"/></svg>A5</button><button class="btn sec sm" id="qrCopy"><svg class="ic sm"><use href="#i-link"/></svg>കോപ്പി (Copy)</button></div>
