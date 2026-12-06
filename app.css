@@ -1418,3 +1418,17 @@ body.pf #printSheet .ba-pack.sw-pack .ba-row.pair{
   break-inside:avoid;page-break-inside:avoid}
 .pdfpage .ba-pack.sw-pack .ba-ph img,.fsheet .ba-pack.sw-pack .ba-ph img,
 body.pf #printSheet .ba-pack.sw-pack .ba-ph img{object-fit:contain;width:auto;max-width:100%;height:auto;margin:0 auto;display:block}
+
+/* v76: compact workers on attended route photos */
+.rg-wk{margin-top:2px;min-width:0}
+ .rg-wkt{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;padding:6px 10px;border-radius:10px;border:1.5px solid var(--line,#d5ddd8);background:#fff;color:var(--text);font-weight:800;font-size:13px;line-height:1.2;cursor:pointer;box-sizing:border-box;text-align:left}
+.rg-wkt .en{font-weight:600;font-size:11px;color:var(--muted)}
+.rg-wkt[aria-expanded="true"]{border-color:var(--brand);color:var(--brand)}
+.rg-wks{font-size:12px;font-weight:650;color:var(--muted);padding:0 4px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .rg-wkall{display:flex;align-items:center;flex-wrap:wrap;gap:4px;width:100%;min-height:44px;margin:4px 0 8px;padding:6px 10px;border-radius:10px;border:1.5px dashed var(--brand);background:#fff;color:var(--brand);font-weight:800;font-size:13px;line-height:1.2;cursor:pointer;box-sizing:border-box;text-align:left}
+.rg-wkall .en{font-weight:600;font-size:11px;color:var(--muted)}
+.rg-wk .wk-box{margin:6px 0 4px;padding:6px 8px}
+.rg-wk .wk-h{font-size:12.5px}
+.rg-sec .rg-w,.rg-sec .rg-wkline{color:#374151;font-size:8px!important;line-height:1.2!important;font-weight:650;max-height:2.4em;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-overflow:ellipsis;overflow-wrap:anywhere;word-break:keep-all}
+.rg-sec .rg-wkline{margin:6px 0 0;text-align:center;max-width:100%}
+body.pf #printSheet .rg-w,body.pf #printSheet .rg-wkline,.pdfpage .rg-w,.pdfpage .rg-wkline,.fsheet .rg-w,.fsheet .rg-wkline{font-size:8px!important;line-height:1.2!important;-webkit-line-clamp:2}

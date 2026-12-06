@@ -1,4 +1,4 @@
-const APP_VER='v75';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v76';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -784,6 +784,10 @@ function wkWorkLive(){return curPhotos.filter(p=>!p.removed&&!isTeamKind(p.kind)
 function wkPrevOf(id){const a=wkWorkLive();const i=a.findIndex(p=>p.id===id);return i>0?a[i-1]:null}
 function wkSamePlace(p){return p&&p.rp?wkWorkLive().filter(x=>x.id!==p.id&&x.rp===p.rp):[]}
 function wkSameCat(p){const c=phCatOf(p);return c?wkWorkLive().filter(x=>x.id!==p.id&&phCatOf(x)===c):[]}
+function wkRoutePlaces(p){const r=p&&p.rp&&typeof rtRouteOf==='function'?rtRouteOf(p.rp):null;return r&&Array.isArray(r.places)?r.places:[]}
+function wkSameRoute(p){const ids=new Set(wkRoutePlaces(p).map(x=>x.id));if(!ids.size)return [];return wkWorkLive().filter(x=>x.id!==p.id&&!x.sw&&x.rp&&ids.has(x.rp))}
+function wkShortRole(r){return r==='മാലിന്യം വാരിയത്'?'വാരിയത്':r}
+function wkCellText(list){return wkNorm(list).map(x=>wkShortRole(x.r)+': '+x.n.join(', ')).join(' · ')}
 function wkDefaultRole(p){if(p&&wkFocus.id===p.id&&wkFocus.r)return wkFocus.r;
   const cur=wkOf(p||{});const open=WK_PRESET.find(r=>{const rec=cur.find(x=>x.r===r);return !rec||rec.n.length<WK_NAMES_MAX});return open||WK_PRESET[0]}
 function wkAllUsed(p){return new Set(wkOf(p).flatMap(x=>x.n))}
@@ -795,7 +799,7 @@ function wkBlockHTML(p){
   const roles=[];const addR=r=>{if(r&&!roles.includes(r))roles.push(r)};WK_PRESET.forEach(addR);cur.forEach(x=>addR(x.r));drafts.forEach(addR);
   const chips=wkNames.filter(n=>!used.has(n)).slice(0,12);
   const crole=wkRoles.filter(r=>!roles.includes(r)).slice(0,6);
-  const prev=wkPrevOf(p.id),sameP=wkSamePlace(p),sameC=wkSameCat(p);
+  const prev=wkPrevOf(p.id),sameP=wkSamePlace(p),sameC=wkSameCat(p),sameR=wkSameRoute(p);
   const chipBtns=(meN?`<button type="button" class="wk-chip me" data-wkme="${p.id}">ഞാൻ <small>(Me)</small></button>`:'')
     +chips.map(n=>`<button type="button" class="wk-chip" data-wkchip="${p.id}" data-n="${esc(n)}">${esc(n)}</button>`).join('')
     +crole.map(r=>`<button type="button" class="wk-chip role" data-wkcrole="${p.id}" data-r="${esc(r)}">➕ ${esc(r)}</button>`).join('');
@@ -809,9 +813,10 @@ function wkBlockHTML(p){
     +(prev&&wkHas(prev.wk)?`<button type="button" data-wkprev="${p.id}">മുമ്പത്തെ ഫോട്ടോയിലെ പേരുകൾ <small>(Copy previous photo)</small></button>`:'')
     +(sameP.length?`<button type="button" data-wkplace="${p.id}">ഈ സ്ഥലത്തെ എല്ലാ ഫോട്ടോകളിലും <small>(Apply to same place)</small></button>`:'')
     +(sameC.length?`<button type="button" data-wkcat="${p.id}">ഈ വിഭാഗത്തിലെ എല്ലാ ഫോട്ടോകളിലും <small>(Apply to same category)</small></button>`:'')
+    +(sameR.length?`<button type="button" data-wkroute="${p.id}">ഈ റൂട്ടിലെ എല്ലാ ഫോട്ടോകളിലും <small>(Apply to every attendance photo on this route)</small></button>`:'')
     +`</div>`;
   return `<div class="wk-box" data-wk="${p.id}"><div class="wk-h">👥 ജോലി ചെയ്തവർ <span class="en">(Who did this work – optional)</span></div><div class="wk-chips">${chipBtns||'<span class="wk-hint">പേര് ടൈപ്പ് ചെയ്യുക, അല്ലെങ്കിൽ ഞാൻ അമർത്തുക (Type a name, or tap Me)</span>'}</div>${roleRows}${addOpen}${acts}</div>`}
-function wkRefresh(id){renderFormPhotos();persistDraft();
+function wkRefresh(id){const ph=curPhotos.find(x=>x.id===id);if(ph&&ph.rp&&!ph.sw)rgWkOpen.add(ph.rp);renderFormPhotos();persistDraft();
   if(id){const el=[...document.querySelectorAll('.wk-in')].find(x=>x.dataset.wkid===id&&x.dataset.r===(wkFocus.id===id?wkFocus.r:''));const box=document.querySelector(`.wk-box[data-wk="${id}"]`);const fallback=box&&box.querySelector('.wk-in');const t=el||fallback;if(t)t.focus()}}
 async function wkCopyTo(src,targets,askMsg){const list=wkOf(src);if(!list.length){toast('⚠️ പേരുകളില്ല (No names to copy)');return}
   const clash=targets.filter(t=>wkHas(t.wk)&&wkSig(t.wk)!==wkSig(list));
@@ -826,10 +831,10 @@ function initWkUi(){if(initWkUi.ok||!$('#v-new'))return;initWkUi.ok=1;
   $('#v-new').addEventListener('click',ev=>{
     const meB=ev.target.closest('[data-wkme]'),chip=ev.target.closest('[data-wkchip]'),rn=ev.target.closest('[data-wkrn]'),rr=ev.target.closest('[data-wkrr]');
     const addR=ev.target.closest('[data-wkaddrole]'),prev=ev.target.closest('[data-wkprev]'),pl=ev.target.closest('[data-wkplace]');
-    const cat=ev.target.closest('[data-wkcat]'),cr=ev.target.closest('[data-wkcrole]'),plus=ev.target.closest('[data-wkadd]');
-    const id=(meB||chip||rn||rr||addR||prev||pl||cat||cr||plus)&&(meB||chip||rn||rr||addR||prev||pl||cat||cr||plus).dataset.wkme
+    const cat=ev.target.closest('[data-wkcat]'),rt=ev.target.closest('[data-wkroute]'),cr=ev.target.closest('[data-wkcrole]'),plus=ev.target.closest('[data-wkadd]');
+    const id=(meB||chip||rn||rr||addR||prev||pl||cat||rt||cr||plus)&&(meB||chip||rn||rr||addR||prev||pl||cat||rt||cr||plus).dataset.wkme
       ||(chip&&chip.dataset.wkchip)||(rn&&rn.dataset.wkrn)||(rr&&rr.dataset.wkrr)||(addR&&addR.dataset.wkaddrole)
-      ||(prev&&prev.dataset.wkprev)||(pl&&pl.dataset.wkplace)||(cat&&cat.dataset.wkcat)||(cr&&cr.dataset.wkcrole)||(plus&&plus.dataset.wkadd);
+      ||(prev&&prev.dataset.wkprev)||(pl&&pl.dataset.wkplace)||(cat&&cat.dataset.wkcat)||(rt&&rt.dataset.wkroute)||(cr&&cr.dataset.wkcrole)||(plus&&plus.dataset.wkadd);
     if(!id)return;const p=curPhotos.find(x=>x.id===id);if(!p)return;
     if(meB){const n=wkMeName();if(!n)return toast('⚠️ നിങ്ങളുടെ പേര് കിട്ടിയില്ല (Your name is missing)');const r=wkDefaultRole(p);if(wkAddName(p,r,n)){wkRemember([{r,n:[n]}]);wkFocus={id,r};wkRefresh(id)}else toast('⚠️ പേര് ചേർക്കാനായില്ല (Could not add the name)');return}
     if(chip){const n=chip.dataset.n,r=wkDefaultRole(p);if(wkAddName(p,r,n)){wkRemember([{r,n:[n]}]);wkFocus={id,r};wkRefresh(id)}else toast('⚠️ പേര് ചേർക്കാനായില്ല (Could not add the name)');return}
@@ -842,6 +847,7 @@ function initWkUi(){if(initWkUi.ok||!$('#v-new'))return;initWkUi.ok=1;
         p.wk=wkClone(src.wk);wkRemember(p.wk);wkRefresh(id)})();return}
     if(pl){void wkCopyTo(p,wkSamePlace(p),'ഈ സ്ഥലത്തെ മറ്റ് ഫോട്ടോകളിൽ മറ്റ് പേരുകളുണ്ട്. മാറ്റണോ? (Other photos of this place have different names. Replace them?)');return}
     if(cat){void wkCopyTo(p,wkSameCat(p),'ഈ വിഭാഗത്തിലെ മറ്റ് ഫോട്ടോകളിൽ മറ്റ് പേരുകളുണ്ട്. മാറ്റണോ? (Other photos in this category have different names. Replace them?)');return}
+    if(rt){void wkCopyTo(p,wkSameRoute(p),'ഈ റൂട്ടിലെ മറ്റ് ഫോട്ടോകളിൽ മറ്റ് പേരുകളുണ്ട്. മാറ്റണോ? (Other attendance photos on this route have different names. Replace them?)');return}
   });
   $('#v-new').addEventListener('keydown',ev=>{
     if(ev.key!=='Enter')return;
@@ -858,7 +864,7 @@ function initWkUi(){if(initWkUi.ok||!$('#v-new'))return;initWkUi.ok=1;
 const RG_PLACES_MAX=600,RG_TXT_MAX=240;
 const RG_TXT_N0='ഈ ഭാഗത്ത് ഇന്ന് ശുചീകരണ പ്രവർത്തനങ്ങൾ നടന്നിട്ടില്ല';
 const RG_KINDS=[['before','മുമ്പ്'],['after','ശേഷം'],['present','ഇപ്പോൾ']];
-let rgOn=true,rgSel=null,rgTxtN='';
+let rgOn=true,rgSel=null,rgTxtN='',rgWkOpen=new Set();
 const rgTxtKey=()=>'rg.txt.'+(me&&me.uid||'x');
 function rgLoadTxtLocal(){rgTxtN='';try{const j=JSON.parse(localStorage.getItem(rgTxtKey())||'null');if(j)rgTxtN=String(j.n||'').slice(0,RG_TXT_MAX)}catch(e){}}
 function rgSaveTxtLocal(){try{localStorage.setItem(rgTxtKey(),JSON.stringify({n:rgTxtN}))}catch(e){}}
@@ -883,12 +889,18 @@ function rgRender(){try{const box=$('#fRgWrap');if(!box)return;
   const chips=all.map(r=>`<button type="button" class="rg-chip${ids.includes(r.id)?' on':''}" data-rgroute="${esc(r.id)}" aria-pressed="${ids.includes(r.id)}"><span class="rg-cn">${esc(r.name)}</span><small>${r.places.length} സ്ഥലം</small></button>`).join('');
   const cam=(pid,lbl)=>`<label class="rg-b">${lbl}<input type="file" accept="image/*" multiple hidden data-kind="route" data-cat="${esc(cat)}" data-rp="${esc(pid)}"></label>`;
   const src=p=>p.thumb||p.src||p.inline||p.url||p.data||'';
-  const thumbs=pid=>curPhotos.filter(p=>!p.removed&&!isTeamKind(p.kind)&&!p.sw&&p.rp===pid).map(p=>`<div class="rg-th"><img src="${src(p)}" alt=""><button type="button" data-id="${p.id}" aria-label="remove photo">×</button></div>`).join('');
+  const attPh=pid=>curPhotos.filter(p=>!p.removed&&!isTeamKind(p.kind)&&!p.sw&&p.rp===pid);
+  const thumbs=pid=>attPh(pid).map(p=>`<div class="rg-th"><img src="${src(p)}" alt=""><button type="button" data-id="${p.id}" aria-label="remove photo">×</button></div>`).join('');
+  const wkSum=ph=>{const ts=[...new Set(ph.map(p=>wkText(p.wk)).filter(Boolean))];return ts.length?ts.join(' · '):'പേരുകളില്ല'};
+  const wkToggle=pid=>{const ph=attPh(pid);if(!ph.length)return '';const open=rgWkOpen.has(pid);
+    return `<div class="rg-wk"><button type="button" class="rg-wkt" data-rgwk="${esc(pid)}" aria-expanded="${open}">👷 പേരുകൾ <span class="en">(Names)</span></button>${open?'':`<div class="rg-wks">${esc(wkSum(ph))}</div>`}${open?ph.map(p=>wkBlockHTML(p)).join(''):''}</div>`};
   let h=`<div class="rg-sub">റൂട്ട് തിരഞ്ഞെടുക്കുക <span class="en">(Routes covered by this entry)</span></div><div class="rg-chips">${chips}</div>`;
   for(const r of all.filter(r=>ids.includes(r.id))){const pend=[],done=[];r.places.forEach(p=>(tg.has(p.id)?done:pend).push(p));
     h+=`<div class="rg-r"><div class="rg-rh"><b>🛣️ ${esc(r.name)}</b><span class="rg-cntp">അറ്റൻഡ് ചെയ്തത് ${done.length} / ആകെ ${r.places.length}</span></div>`;
     if(pend.length){h+=`<div class="rg-gh">ഫോട്ടോ ബാക്കി <span class="en">(Not yet attended)</span> · ${pend.length}</div>`+pend.map(p=>`<div class="rg-pl"><div class="rg-pn"><b>${esc(p.n)}</b><small>${esc(p.t||'')}</small></div><div class="rg-bt">${cam(p.id,'📷 ഫോട്ടോ ചേർക്കുക')}</div></div>`).join('')}
-    if(done.length){h+=`<details class="rg-dn" open><summary>അറ്റൻഡ് ചെയ്തവ <span class="en">(Attended)</span> · ${done.length}</summary>`+done.map(p=>`<div class="rg-pl done"><div class="rg-pn"><b>✓ ${esc(p.n)}</b><small>${tg.get(p.id)?tg.get(p.id)+' ഫോട്ടോ':'പ്രത്യേക ജോലി'}</small></div><div class="rg-thumbs">${thumbs(p.id)}</div><div class="rg-bt">${cam(p.id,'📷 ഫോട്ടോ ചേർക്കുക')}</div></div>`).join('')+`</details>`}
+    if(done.length){const attN=done.reduce((n,p)=>n+attPh(p.id).length,0);
+      const bulk=attN>1?`<button type="button" class="rg-wkall" data-wkrouteall="${esc(r.id)}">👷 ഈ റൂട്ടിലെ എല്ലാ ഫോട്ടോകളിലും <span class="en">(Apply to every attendance photo on this route)</span></button>`:'';
+      h+=`<details class="rg-dn" open><summary>അറ്റൻഡ് ചെയ്തവ <span class="en">(Attended)</span> · ${done.length}</summary>`+bulk+done.map(p=>`<div class="rg-pl done"><div class="rg-pn"><b>✓ ${esc(p.n)}</b><small>${tg.get(p.id)?tg.get(p.id)+' ഫോട്ടോ':'പ്രത്യേക ജോലി'}</small></div><div class="rg-thumbs">${thumbs(p.id)}</div>${wkToggle(p.id)}<div class="rg-bt">${cam(p.id,'📷 ഫോട്ടോ ചേർക്കുക')}</div></div>`).join('')+`</details>`}
     h+=swRouteHTML(r)+`</div>`}
   body.innerHTML=h}catch(e){}}
 
@@ -968,10 +980,20 @@ function swStatusHTML(e,photos){const L=e&&Array.isArray(e.swItems)?e.swItems:[]
     const names=(it.p||[]).map(id=>{const s=e.rpStats&&e.rpStats[id];return (s&&s.n)||id}).filter(Boolean).join(', ');
     return `<div class="sw-sline"><b>${esc(it.t||'')}</b>${it.d?' · ✓ ചെയ്തു':''}${names?' · '+esc(names):''} · ${n} ഫോട്ടോ</div>`}).join('')+'</div>'}
 
+function rgWkApplyRoute(rid){const R=rtRoutes.find(r=>r.id===rid);if(!R)return;
+  const ids=new Set((R.places||[]).map(p=>p.id));
+  const ph=wkWorkLive().filter(p=>!p.sw&&p.rp&&ids.has(p.rp));
+  const src=ph.find(p=>wkHas(p.wk));if(!src)return toast('⚠️ പേരുകളില്ല (No names to copy)');
+  return wkCopyTo(src,ph.filter(p=>p.id!==src.id),'ഈ റൂട്ടിലെ മറ്റ് ഫോട്ടോകളിൽ മറ്റ് പേരുകളുണ്ട്. മാറ്റണോ? (Other attendance photos on this route have different names. Replace them?)')}
 function initRgUi(){if(initRgUi.ok)return;initRgUi.ok=1;const w=$('#fRgWrap');
   if(w){w.addEventListener('change',ev=>{if(ev.target.id==='fRgShow'){rgOn=ev.target.checked;rgRender();persistDraft()}});
-    w.addEventListener('click',ev=>{const c=ev.target.closest('[data-rgroute]');
-      if(c){const id=c.dataset.rgroute;if(!rgSel)rgSel=rgAutoIds();rgSel=rgSel.includes(id)?rgSel.filter(x=>x!==id):[...rgSel,id];rgRender();persistDraft()}})}
+    w.addEventListener('click',ev=>{
+      const c=ev.target.closest('[data-rgroute]');
+      if(c){const id=c.dataset.rgroute;if(!rgSel)rgSel=rgAutoIds();rgSel=rgSel.includes(id)?rgSel.filter(x=>x!==id):[...rgSel,id];rgRender();persistDraft();return}
+      const t=ev.target.closest('[data-rgwk]');
+      if(t){ev.preventDefault();const id=t.dataset.rgwk;if(rgWkOpen.has(id))rgWkOpen.delete(id);else rgWkOpen.add(id);rgRender();return}
+      const all=ev.target.closest('[data-wkrouteall]');
+      if(all){ev.preventDefault();void rgWkApplyRoute(all.dataset.wkrouteall)}})}
   const tn=$('#rgTxtN');
   if(tn){const fill=()=>{tn.value=rgTexts().n};fill();const rs=$('#rgTxtSave'),rr=$('#rgTxtReset');
     if(rs)rs.onclick=()=>{rgTxtN=tn.value.trim().slice(0,RG_TXT_MAX);if(rgTxtN===RG_TXT_N0)rgTxtN='';rgSaveTxtLocal();void wkPush();fill();toast('✅ എഴുത്ത് സേവ് ചെയ്തു (Saved)')};
@@ -1001,21 +1023,26 @@ function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new 
       const swa=ph.filter(p=>p.sw&&p.kind==='after');
       if(swa.length)return swa.slice().sort((a,b)=>((b.ts||0)-(a.ts||0)))[0];
       return ph.slice().sort((a,b)=>((b.ts||0)-(a.ts||0)))[0]};
-    let done=0;const cells=[];
-    places.forEach(pl=>{
+    let done=0;
+    const built=places.map(pl=>{
       const tagged=mine.filter(p=>pp[p.id]===pl.i);
       const inherited=mine.filter(p=>p.sw&&!tagged.includes(p)&&swHere.some(it=>it.i===p.sw&&(it.p||[]).includes(pl.i)&&work.some(x=>x.sw===it.i)));
       const ph=tagged.length?tagged:inherited;
       if(ph.length){done++;const p=pick(ph);ph.forEach(x=>used.add(x));
-        const badgeN=tagged.length;
-        const wt=wkText(p.wk),nt=phNoteOf(p),st=tagged.length?rpCapHTML(p,e):'',more=badgeN>1?`<span class="rg-badge">+${badgeN-1}</span>`:'';
-        const cat=multiCat?((KIND[workPhotoCat(p,e)]||[])[1]||''):'';
-        cells.push(`<figure class="rg-cell rg-ph"><div class="rg-box"><img src="${p.url||p.data||p.src||''}" alt="">${more}</div><figcaption>${st||`<b>${esc(pl.n)}</b>`}${cat?`<span class="rg-k">${esc(cat)}</span>`:''}${wt?`<span class="rg-w">${esc(wt)}</span>`:''}${nt?`<span class="rg-n">${esc(nt)}</span>`:''}</figcaption></figure>`)}
-      else cells.push(`<figure class="rg-cell rg-no"><div class="rg-box rg-card">${RG_SVG_NO}<p>${esc(tN)}</p></div><figcaption><b>${esc(pl.n)}</b></figcaption></figure>`)});
+        return {pl,p,tagged,badgeN:tagged.length,nt:phNoteOf(p),st:tagged.length?rpCapHTML(p,e):'',cat:multiCat?((KIND[workPhotoCat(p,e)]||[])[1]||''):''}}
+      return {pl,p:null}});
+    const phCells=built.filter(x=>x.p);
+    const shared=!!(phCells.length&&phCells.every(x=>wkHas(x.p.wk)&&wkSig(x.p.wk)===wkSig(phCells[0].p.wk)));
+    const sharedWk=shared?wkCellText(phCells[0].p.wk):'';
+    const cells=built.map(x=>{
+      if(!x.p)return `<figure class="rg-cell rg-no"><div class="rg-box rg-card">${RG_SVG_NO}<p>${esc(tN)}</p></div><figcaption><b>${esc(x.pl.n)}</b></figcaption></figure>`;
+      const more=x.badgeN>1?`<span class="rg-badge">+${x.badgeN-1}</span>`:'';
+      const wt=!shared&&wkHas(x.p.wk)?wkCellText(x.p.wk):'';
+      return `<figure class="rg-cell rg-ph"><div class="rg-box"><img src="${x.p.url||x.p.data||x.p.src||''}" alt="">${more}</div><figcaption>${x.st||`<b>${esc(x.pl.n)}</b>`}${x.cat?`<span class="rg-k">${esc(x.cat)}</span>`:''}${wt?`<span class="rg-w">${esc(wt)}</span>`:''}${x.nt?`<span class="rg-n">${esc(x.nt)}</span>`:''}</figcaption></figure>`});
     work.filter(p=>p.sw&&ids.has(pp[p.id])).forEach(p=>used.add(p));
     const names={};places.forEach(pl=>names[pl.i]=pl.n);
     const swH=(Array.isArray(e.swItems)?e.swItems:[]).filter(it=>it&&it.r===R.id).map(it=>swBlockHTML(e,work,used,it,names)).join('');
-    secs.push({R,places,done,cells,swH})});
+    secs.push({R,places,done,cells,swH,sharedWk})});
   const wn=names.slice(0,5).join(', ');
   const html=secs.map((S,i)=>{const rows=[];for(let k=0;k<S.cells.length;k+=4)rows.push(`<div class="rg-row">${S.cells.slice(k,k+4).join('')}</div>`);
     const last=i===secs.length-1;const pct=S.places.length?Math.round(S.done/S.places.length*100):0;
@@ -1023,7 +1050,8 @@ function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new 
     const swH=S.swH||'';
     let tail=swH+(last?pill:'');
     if(rows.length&&last&&!swH)rows[rows.length-1]=`<div class="rg-endwrap">${rows[rows.length-1]}${pill}</div>`,tail=swH;else if(last&&!rows.length&&!swH)rows.push(pill),tail='';
-    return `<section class="rg-sec"><div class="rg-head"><div class="rg-pill">TMC / ${esc(circle)}</div><div class="rg-title">Route Attendance</div><div class="rg-route">Route: <u>${esc(S.R.n||'')}</u></div><div class="rg-by">Name of sanitation Worker : <b>${esc(wn)}</b></div><div class="rg-banner"><div class="rg-bn"><span>അറ്റൻഡ് ചെയ്തത്</span><b>${S.done}</b><i>/</i><span>ആകെ</span><b>${S.places.length}</b></div><div class="rg-bar"><i style="width:${pct}%"></i></div></div></div>${rows.join('')}${tail}</section>`}).join('');
+    const wkL=S.sharedWk?`<div class="rg-wkline">${esc(S.sharedWk)}</div>`:'';
+    return `<section class="rg-sec"><div class="rg-head"><div class="rg-pill">TMC / ${esc(circle)}</div><div class="rg-title">Route Attendance</div><div class="rg-route">Route: <u>${esc(S.R.n||'')}</u></div><div class="rg-by">Name of sanitation Worker : <b>${esc(wn)}</b></div><div class="rg-banner"><div class="rg-bn"><span>അറ്റൻഡ് ചെയ്തത്</span><b>${S.done}</b><i>/</i><span>ആകെ</span><b>${S.places.length}</b></div><div class="rg-bar"><i style="width:${pct}%"></i></div></div>${wkL}</div>${rows.join('')}${tail}</section>`}).join('');
   return {html,used}}
 function rgStatusHTML(e,photos){const g=e&&e.routeGrid;if(!g||!g.show||!Array.isArray(g.routes))return '';
   const pp=e.phPlaces||{};const have=new Set((photos||[]).map(p=>pp[p.id]).filter(Boolean));
@@ -2583,7 +2611,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
   }).catch(()=>{})}
 window.__show=show;window.__ask=ask;window.__saCtx=()=>({name:me?(meDoc?.name||me.displayName||''):'',circle:me?(($('#fCircle')&&$('#fCircle').value)||JD_CIRCLE_DEFAULT):''});
 initRouteUi();
-window.__app={APP_VER,route:()=>route,routes:()=>rtRoutes,setRoutes:r=>{rtRoutes=rtNormRoutes({routes:r});rtRebuild();rtSaveLocal();refreshRtChrome();if(typeof rgRender==='function')rgRender()},rtNormRoutes,rtRouteOf,rpPlaceName,rtPush,routeLoad,rvCounts,rvIdx:()=>rvIdx,rvEnsureFor,rvIngest,rpSnapshotFromForm,rpCapHTML,routeSummaryHTML,openRpSheet,openRoute,rtWeekStart,rtDow,curPhotosRef:()=>curPhotos,rvOrd,formOrd,refreshFormOrd,ordHTML,rvLast,editEntry,PH_CAT_ORDER,phCatOf,inferredPhotoCat,workPhotoCat,catHeadingHTML,photoKindPacksHTML,squadAlertsHTML,saSnapshotFromForm,nightOfficersHTML,noSnapshotFromForm,noNormMob,noPretty,noItem,fillNoForm,clearNoForm,noRowsFromForm,noRemember,noRecent,saWindow,saMaskNum,saBodyOf,saCleanName,renderFormSa,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,packPhotoRows,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isRouteKind,isRoutePhoto,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,rgGridHTML,rgSnapshotFromForm,rgIds,rgRender,rgStatusHTML,rgTexts,RG_TXT_N0,swSnapshotFromForm,swStatusHTML,swItemsRef:()=>swItems,get swItems(){return swItems},setSwItems(a){swItems=a||[]},swTitlesRef:()=>swTitles,get rgOn(){return rgOn},set rgOn(v){rgOn=v},get rgSel(){return rgSel},set rgSel(v){rgSel=v},wkNorm,wkOf,wkText,wkSig,wkHas,wkClone,wkAddName,wkRemoveName,wkRemember,wkLoad,wkPush,wkCapHTML,wkPackHTML,wkBlockHTML,wkMeName,wkPrevOf,wkSamePlace,wkSameCat,wkWorkLive,WK_PRESET,WK_ROLES_MAX,WK_NAMES_MAX,get wkNames(){return wkNames},get wkRoles(){return wkRoles},setWkNames(a){wkNames=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_MRU_MAX)},fs:{getDocs,getDoc,collection,doc,updateDoc,setDoc,deleteDoc,query,where}};
+window.__app={APP_VER,route:()=>route,routes:()=>rtRoutes,setRoutes:r=>{rtRoutes=rtNormRoutes({routes:r});rtRebuild();rtSaveLocal();refreshRtChrome();if(typeof rgRender==='function')rgRender()},rtNormRoutes,rtRouteOf,rpPlaceName,rtPush,routeLoad,rvCounts,rvIdx:()=>rvIdx,rvEnsureFor,rvIngest,rpSnapshotFromForm,rpCapHTML,routeSummaryHTML,openRpSheet,openRoute,rtWeekStart,rtDow,curPhotosRef:()=>curPhotos,rvOrd,formOrd,refreshFormOrd,ordHTML,rvLast,editEntry,PH_CAT_ORDER,phCatOf,inferredPhotoCat,workPhotoCat,catHeadingHTML,photoKindPacksHTML,squadAlertsHTML,saSnapshotFromForm,nightOfficersHTML,noSnapshotFromForm,noNormMob,noPretty,noItem,fillNoForm,clearNoForm,noRowsFromForm,noRemember,noRecent,saWindow,saMaskNum,saBodyOf,saCleanName,renderFormSa,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,packPhotoRows,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isRouteKind,isRoutePhoto,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,rgGridHTML,rgSnapshotFromForm,rgIds,rgRender,rgStatusHTML,rgTexts,RG_TXT_N0,swSnapshotFromForm,swStatusHTML,swItemsRef:()=>swItems,get swItems(){return swItems},setSwItems(a){swItems=a||[]},swTitlesRef:()=>swTitles,get rgOn(){return rgOn},set rgOn(v){rgOn=v},get rgSel(){return rgSel},set rgSel(v){rgSel=v},wkNorm,wkOf,wkText,wkSig,wkHas,wkClone,wkAddName,wkRemoveName,wkRemember,wkLoad,wkPush,wkCapHTML,wkPackHTML,wkBlockHTML,wkMeName,wkPrevOf,wkSamePlace,wkSameCat,wkSameRoute,wkCellText,wkWorkLive,WK_PRESET,WK_ROLES_MAX,WK_NAMES_MAX,get wkNames(){return wkNames},get wkRoles(){return wkRoles},setWkNames(a){wkNames=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_MRU_MAX)},fs:{getDocs,getDoc,collection,doc,updateDoc,setDoc,deleteDoc,query,where}};
 (function initDock(){syncDock();if(window.ResizeObserver){const d=$('#bottomDock');if(d)new ResizeObserver(syncDock).observe(d)}
   addEventListener('resize',syncDock);addEventListener('orientationchange',()=>setTimeout(syncDock,80));
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncDock).catch(()=>{});
