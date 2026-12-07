@@ -1,4 +1,4 @@
-const APP_VER='v84';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v85';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -176,6 +176,35 @@ function photoTakenLine(p){const t=+((p&&p.ts)||0);if(!t)return '';const d=new D
 function parseExifDateStr(s){const m=/^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(s||'');if(!m)return 0;const t=new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6]).getTime();return (t>8e11&&t<Date.now()+864e5*2)?t:0}
 function exifTakenAt(u8){try{if(u8[0]!==0xFF||u8[1]!==0xD8)return 0;let i=2;while(i+8<u8.length){if(u8[i]!==0xFF)break;const m=u8[i+1],len=(u8[i+2]<<8)|u8[i+3];if(m===0xE1){const off=i+4;if(u8[off]===0x45&&u8[off+1]===0x78&&u8[off+2]===0x69&&u8[off+3]===0x66){const tiff=off+6,view=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);const le=u8[tiff]===0x49;const u16=o=>{const p=tiff+o;return p+2>u8.length?0:(le?view.getUint16(p,true):view.getUint16(p,false))};const u32=o=>{const p=tiff+o;return p+4>u8.length?0:(le?view.getUint32(p,true):view.getUint32(p,false))};const readIFD=off=>{if(off<0||tiff+off+2>u8.length)return {};const n=u16(off),found={};for(let j=0;j<n;j++){const e=off+2+j*12,tag=u16(e),type=u16(e+2),cnt=u32(e+4),val=u32(e+8);if(tag===0x8769)Object.assign(found,readIFD(val));if((tag===0x9003||tag===0x9004||tag===0x0132)&&type===2&&cnt>=19){const so=cnt<=4?e+8-tiff:val;const s=String.fromCharCode.apply(null,u8.subarray(tiff+so,tiff+so+Math.min(cnt-1,19)));found[tag]=s}}return found};const f=readIFD(u32(4));return parseExifDateStr(f[0x9003]||f[0x9004]||f[0x0132])}}if(m===0xDA||m===0xD9)break;i+=2+len} }catch(e){}return 0}
 async function fileTakenAt(file){try{const buf=await file.slice(0,256*1024).arrayBuffer();const t=exifTakenAt(new Uint8Array(buf));if(t)return t}catch(e){}const lm=file&&file.lastModified;if(lm&&lm>8e11&&lm<Date.now()+864e5)return lm;return Date.now()}
+/* ===== v85 photo location stamp: GPS (EXIF or live fix) + date/time + place burned into the bottom of the photo ===== */
+function exifGps(u8){try{if(u8[0]!==0xFF||u8[1]!==0xD8)return null;let i=2;while(i+8<u8.length){if(u8[i]!==0xFF)break;const m=u8[i+1],len=(u8[i+2]<<8)|u8[i+3];
+  if(m===0xE1&&u8[i+4]===0x45&&u8[i+5]===0x78&&u8[i+6]===0x69&&u8[i+7]===0x66){const tiff=i+10,v=new DataView(u8.buffer,u8.byteOffset,u8.byteLength),le=u8[tiff]===0x49;
+    const g16=o=>{const p=tiff+o;return p+2>u8.length?0:v.getUint16(p,le)},g32=o=>{const p=tiff+o;return p+4>u8.length?0:v.getUint32(p,le)};
+    const rat=o=>{const d=g32(o+4);return d?g32(o)/d:0};
+    const ifd=off=>{const n=g16(off),o={};for(let k=0;k<n&&k<64;k++){const e=off+2+k*12;o[g16(e)]={type:g16(e+2),cnt:g32(e+4),val:e+8,off:g32(e+8)}}return o};
+    const i0=ifd(g32(4)),gp=i0[0x8825];if(!gp)return null;const G=ifd(gp.off);
+    const ref=t=>{const e=G[t];return e?String.fromCharCode(u8[tiff+e.val-tiff]):''};
+    const dms=t=>{const e=G[t];if(!e||e.type!==5||e.cnt<3)return null;const b=e.off;return rat(b)+rat(b+8)/60+rat(b+16)/3600};
+    let la=dms(2),lo=dms(4);if(la==null||lo==null||(!la&&!lo))return null;if(ref(1)==='S')la=-la;if(ref(3)==='W')lo=-lo;
+    if(!isFinite(la)||!isFinite(lo)||Math.abs(la)>90||Math.abs(lo)>180)return null;return {la:+la.toFixed(6),lo:+lo.toFixed(6)}}
+  i+=2+len}}catch(e){}return null}
+async function fileGps(file){try{const buf=await file.slice(0,256*1024).arrayBuffer();return exifGps(new Uint8Array(buf))}catch(e){return null}}
+let gpFix=null,gpDenied=false,gpWarned=false;
+function gpGetFix(ms){ms=ms||7000;return new Promise(res=>{const fresh=v=>v&&Date.now()-v.t<120000;if(fresh(gpFix))return res(gpFix);if(!navigator.geolocation)return res(null);
+  let done=false;const fin=v=>{if(!done){done=true;res(v)}};const tm=setTimeout(()=>fin(gpFix&&Date.now()-gpFix.t<900000?gpFix:null),ms+500);
+  try{navigator.geolocation.getCurrentPosition(p=>{clearTimeout(tm);gpDenied=false;gpFix={la:+p.coords.latitude.toFixed(6),lo:+p.coords.longitude.toFixed(6),ac:Math.round(p.coords.accuracy||0),t:Date.now()};fin(gpFix)},err=>{clearTimeout(tm);if(err&&err.code===1)gpDenied=true;fin(null)},{enableHighAccuracy:true,timeout:ms,maximumAge:60000})}catch(e){clearTimeout(tm);fin(null)}})}
+const gpFmt=g=>g&&g.la!=null?`${Math.abs(g.la).toFixed(5)}°${g.la<0?'S':'N'}  ${Math.abs(g.lo).toFixed(5)}°${g.lo<0?'W':'E'}${g.ac?`  ±${Math.round(g.ac)} m`:''}`:'';
+function gpStampLines(st){const out=[];const g=gpFmt(st&&st.g);if(g)out.push('GPS '+g);const t=+((st&&st.ts)||0);let w='';if(t){const d=new Date(t),p=n=>String(n).padStart(2,'0');w=`${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`}
+  const l2=[w,String((st&&st.place)||'').trim()].filter(Boolean).join(' · ');if(l2)out.push(l2);return out}
+/* draws a dark strip with the stamp at the bottom of the canvas; the picture itself is never scaled or cropped */
+function stampCanvas(c,st){const lines=gpStampLines(st);if(!lines.length||!c||!c.width)return c;const x=c.getContext('2d');const w=c.width,h=c.height;
+  let fs=Math.max(Math.round(Math.min(w,h)*0.045),10);const font=f=>`700 ${f}px system-ui,"Noto Sans Malayalam","Noto Sans",Arial,sans-serif`;
+  x.save();x.font=font(fs);const widest=()=>Math.max(...lines.map(l=>x.measureText(l).width));while(fs>8&&widest()>w*0.94){fs--;x.font=font(fs)}
+  const pad=Math.round(fs*0.45),lh=Math.round(fs*1.28),bh=lines.length*lh+pad*2;
+  const gr=x.createLinearGradient(0,h-bh,0,h);gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(1,'rgba(0,0,0,.8)');x.fillStyle=gr;x.fillRect(0,h-bh,w,bh);
+  x.fillStyle='#fff';x.textBaseline='top';x.textAlign='left';
+  lines.forEach((l,k)=>{let t=l;while(t.length>4&&x.measureText(t).width>w-pad*2)t=t.slice(0,-2);if(t!==l)t=t.trim()+'…';x.fillText(t,pad,h-bh+pad+k*lh+Math.round((lh-fs)/2))});x.restore();return c}
+const gpBadge=p=>p&&p.g&&p.g.la!=null?`<span class="gp-b" title="GPS ${esc(gpFmt(p.g))}">📍</span>`:'';
 let teamMode='group';
 const phNoteHTML=p=>{const n=phNoteOf(p);return n?`<div class="phn">${esc(n).replace(/\n/g,'<br>')}</div>`:''};
 const phRank=k=>{const i=PH_ORDER.indexOf(k);return i<0?99:i};
@@ -717,12 +746,12 @@ function scaleCanvas(img,max){const [w,h]=dims(img);const s=Math.min(1,max/Math.
 async function toCanvasBlob(img,max,q){const c=scaleCanvas(img,max);return{c,blob:await new Promise(r=>c.toBlob(r,'image/jpeg',q))}}
 const INLINE_LIMIT=120000; // dataURL chars (~90 KB JPEG) – keeps many photos inside Firestore write budgets
 const STEPS=[[1280,0.7],[1280,0.6],[1024,0.62],[1024,0.52],[900,0.5],[800,0.48],[720,0.45],[640,0.42],[560,0.4],[480,0.4],[400,0.38],[360,0.35]];
-async function compressPhoto(file){const img=await decodeImage(file);
+async function compressPhoto(file,stamp){const img=await decodeImage(file);const sc=(im,m)=>{const c=scaleCanvas(im,m);if(stamp)try{stampCanvas(c,stamp)}catch(e){}return c};
   /* Do not keep a full-resolution blob in memory on the free plan (Storage is off). */
-  let blob=null;if(OPT.storageEnabled){const full=await toCanvasBlob(img,1600,0.82);blob=full.blob;try{full.c.width=full.c.height=0}catch(e){}}
+  let blob=null;if(OPT.storageEnabled){const fc=sc(img,1600),full={c:fc,blob:await new Promise(r=>fc.toBlob(r,'image/jpeg',0.82))};blob=full.blob;try{full.c.width=full.c.height=0}catch(e){}}
   let inline=null,cache={};
-  for(const [m,q] of STEPS){const c=cache[m]||(cache[m]=scaleCanvas(img,m));const d=c.toDataURL('image/jpeg',q);if(d.length<INLINE_LIMIT){inline=d;break}}
-  const thumbC=scaleCanvas(img,240),thumb=thumbC.toDataURL('image/jpeg',0.65);
+  for(const [m,q] of STEPS){const c=cache[m]||(cache[m]=sc(img,m));const d=c.toDataURL('image/jpeg',q);if(d.length<INLINE_LIMIT){inline=d;break}}
+  const thumbC=sc(img,240),thumb=thumbC.toDataURL('image/jpeg',0.65);
   try{thumbC.width=thumbC.height=0}catch(e){}
   for(const c of Object.values(cache)){try{c.width=c.height=0}catch(e){}}
   if(img.close)img.close();
@@ -738,11 +767,16 @@ async function addPhotosFromInput(inp){const fs=[...inp.files];inp.value='';if(!
   const use=fs.slice(0,room);if(fs.length>use.length)toast(`⚠️ ${use.length} ഫോട്ടോ മാത്രം ചേർത്തു (Only ${use.length} photo(s) added – limit reached)`);
   toast('⏳ ഫോട്ടോ ചേർക്കുന്നു...');
   let okN=0,fail=0,newIds=[];
+  const stampOn=!isTeamKind(kind)||isTeamGroupKind(kind);const live0=stampOn&&!use.every(f=>f&&f.lastModified&&Date.now()-f.lastModified>9e5)?await gpGetFix(7000):null;
+  let gpWarn='';if(stampOn&&!live0&&gpDenied&&!gpWarned){gpWarned=true;gpWarn='\n⚠️ ലൊക്കേഷൻ അനുമതി ഇല്ല – ഫോട്ടോയിൽ GPS സ്റ്റാമ്പ് ഇല്ല (Allow Location in browser settings for the GPS stamp)'}
   for(let i=0;i<use.length;i++){const f=use[i];if(use.length>1)toast(`⏳ ഫോട്ടോ ${i+1} / ${use.length} ചേർക്കുന്നു (Adding photos)`,3000);
-    try{const p=await compressPhoto(f);const ts=await fileTakenAt(f);const id=doc(collection(db,'x')).id;curPhotos.push({id,kind,isNew:true,ts,...p,src:p.thumb||p.inline,inline:p.inline,thumb:p.thumb,name:'',note:'',rp:rpPre,...(swPre?{sw:swPre}:{}),...(cat?{cat}:{}),...(!isTeamKind(kind)?{wk:(rpPre&&!swPre?wkPrefillFor(rpPre):wkPrefill())}:{})});newIds.push(id);okN++}catch(e){fail++;toast('⚠️ ഫോട്ടോ ചേർക്കാനായില്ല'+(e&&e.code?' ('+e.code+')':''),4000)}
+    try{const ts=await fileTakenAt(f);let g=null;if(stampOn){const eg=await fileGps(f);if(eg)g={la:eg.la,lo:eg.lo};else if(live0&&Math.abs(Date.now()-ts)<9e5)g={la:live0.la,lo:live0.lo,...(live0.ac?{ac:live0.ac}:{})}}
+      const place=stampOn?(rpPre&&typeof rpPlaceName==='function'?rpPlaceName(rpPre):((places.find(x=>x.id===$('#fPlace').value)||{}).name||'')):'';
+      const p=await compressPhoto(f,stampOn?{g,ts,place}:null);const id=doc(collection(db,'x')).id;curPhotos.push({id,kind,isNew:true,ts,...(g?{g}:{}),...p,src:p.thumb||p.inline,inline:p.inline,thumb:p.thumb,name:'',note:'',rp:rpPre,...(swPre?{sw:swPre}:{}),...(cat?{cat}:{}),...(!isTeamKind(kind)?{wk:(rpPre&&!swPre?wkPrefillFor(rpPre):wkPrefill())}:{})});newIds.push(id);okN++}catch(e){fail++;toast('⚠️ ഫോട്ടോ ചേർക്കാനായില്ല'+(e&&e.code?' ('+e.code+')':''),4000)}
     use[i]=null}
+  if(okN&&!gps){const fg=curPhotos.find(p=>!p.removed&&p.isNew&&p.g&&p.g.la!=null);if(fg){gps={lat:fg.g.la,lng:fg.g.lo,acc:fg.g.ac||0};renderGPS()}}
   if(rpPre&&okN){rgNoteTag(rpPre);{const r=rtRouteOf(rpPre);if(r)rtSetLast(r.id)}void rvEnsureFor(formDate())}renderFormPhotos();persistDraft();
-  if(okN)toast('✅ ഫോട്ടോ ചേർത്തു'+(fail?` · ${fail} പറ്റിയില്ല (failed)`:''));
+  if(okN)toast('✅ ഫോട്ടോ ചേർത്തു'+(fail?` · ${fail} പറ്റിയില്ല (failed)`:'')+gpWarn,gpWarn?7000:undefined);
   if(okN&&rpPre&&!swPre&&!isTeamKind(kind)&&typeof wkOpenSheet==='function'){const openId=newIds[0];setTimeout(()=>{const th=document.querySelector(`[data-wksheet="${openId}"]`);if(th)th.scrollIntoView({block:'center',behavior:'smooth'});wkOpenSheet(openId)},0)}
 }
 if($('#v-new'))$('#v-new').addEventListener('change',e=>{const inp=e.target&&e.target.closest&&e.target.closest('input[type=file][data-kind]');if(inp)addPhotosFromInput(inp)});
@@ -1294,7 +1328,7 @@ function initWkUi(){if(initWkUi.ok||!$('#v-new'))return;initWkUi.ok=1;initWkCrew
   })}
 
 /* ===== v73 route grid (സ്ഥിരം റൂട്ട് ഗ്രിഡ്): attended places show photos, others a muted not-attended card ===== */
-const RG_PLACES_MAX=600,RG_TXT_MAX=240;
+const RG_PLACES_MAX=1000,RG_TXT_MAX=240;
 const RG_TXT_N0='ഈ ഭാഗത്ത് ഇന്ന് ശുചീകരണ പ്രവർത്തനങ്ങൾ നടന്നിട്ടില്ല';
 const RG_KINDS=[['before','മുമ്പ്'],['after','ശേഷം'],['present','ഇപ്പോൾ']];
 let rgOn=true,rgSel=null,rgTxtN='',rgWkOpen=new Set();
@@ -1324,7 +1358,7 @@ function rgRender(){try{if(typeof wkCommitPending==='function')wkCommitPending()
   const cam=(pid,lbl)=>`<label class="rg-b">${lbl}<input type="file" accept="image/*" multiple hidden data-kind="route" data-cat="${esc(cat)}" data-rp="${esc(pid)}"></label>`;
   const src=p=>p.thumb||p.src||p.inline||p.url||p.data||'';
   const attPh=pid=>curPhotos.filter(p=>!p.removed&&!isTeamKind(p.kind)&&!p.sw&&p.rp===pid);
-  const thumbs=pid=>attPh(pid).map(p=>`<div class="rg-th wk-th" data-wksheet="${p.id}"><img src="${src(p)}" alt=""><button type="button" data-id="${p.id}" aria-label="remove photo">×</button>${wkBadgeHTML(p)}</div>`).join('');
+  const thumbs=pid=>attPh(pid).map(p=>`<div class="rg-th wk-th" data-wksheet="${p.id}"><img src="${src(p)}" alt="">${gpBadge(p)}<button type="button" data-id="${p.id}" aria-label="remove photo">×</button>${wkBadgeHTML(p)}</div>`).join('');
   let h=`<div class="rg-sub">റൂട്ട് തിരഞ്ഞെടുക്കുക <span class="en">(Routes covered by this entry)</span></div><div class="rg-chips">${chips}</div>`;
   const secHead=(sec,places)=>{const dn=places.filter(p=>tg.has(p.id)).length;const t=sec?secToday(sec,wkLeave):null;const who=sec?secWhoHTML(sec,wkLeave):'';
     const warn=t&&t.miss.length?`<div class="rg-secw" role="note">⚠️ ${esc(t.miss.join(', '))} ലീവിലാണ് – പകരം ആളെ നൽകിയിട്ടില്ല. ഫോട്ടോയിൽ പേര് ചേർക്കുക. <span class="en">(On leave, no replacement – add names on the photos.)</span></div>`:'';
@@ -1370,7 +1404,7 @@ async function swDelete(id){const it=swItems.find(x=>x.id===id);if(!it)return;
   swPhotos(id).forEach(p=>p.removed=true);swItems=swItems.filter(x=>x.id!==id);rgRender();persistDraft();toast('🗑 മായ്ച്ചു (Deleted)')}
 function swItemHTML(it,route){const ph=swPhotos(it.id),cat=PH_CAT_ORDER.find(formCatTicked)||'daily';
   const cam=(kind,lbl)=>`<label class="rg-b sw-phb">${lbl}<input type="file" accept="image/*" multiple hidden data-kind="${kind}" data-cat="${esc(cat)}" data-sw="${esc(it.id)}"${it.places&&it.places.length===1?` data-rp="${esc(it.places[0])}"`:''}></label>`;
-  const thumbs=kind=>ph.filter(p=>p.kind===kind).map(p=>`<div class="phitem sw-phitem">${`<div class="ph wk-th"><img src="${p.thumb||p.src||p.inline||p.url||p.data||''}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div>`}${wkBadgeHTML(p)}</div>`).join('');
+  const thumbs=kind=>ph.filter(p=>p.kind===kind).map(p=>`<div class="phitem sw-phitem">${`<div class="ph wk-th"><img src="${p.thumb||p.src||p.inline||p.url||p.data||''}" alt="">${gpBadge(p)}<button type="button" data-id="${p.id}" aria-label="remove">×</button></div>`}${wkBadgeHTML(p)}</div>`).join('');
   const placeChips=(route.places||[]).map(p=>`<button type="button" class="sw-pc${(it.places||[]).includes(p.id)?' on':''}" data-swplace="${esc(it.id)}" data-pid="${esc(p.id)}">${esc(p.n)}</button>`).join('');
   const hints=(swTitles.length?swTitles:SW_HINTS).map(t=>`<button type="button" class="sw-hc" data-swhint="${esc(it.id)}">${esc(t)}</button>`).join('');
   if(!it.open){const pn=(it.places||[]).map(id=>{const p=(route.places||[]).find(x=>x.id===id);return p?p.n:id}).filter(Boolean).join(', ');
@@ -1457,8 +1491,9 @@ function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new 
   const cats=new Set(work.map(p=>workPhotoCat(p,e)).filter(Boolean)),multiCat=cats.size>1;
   const kindIdx=k=>{const i=RG_KINDS.findIndex(x=>x[0]===k);return i<0?9:i};
   const circle=(e.circle?circleName(e.circle):JD_CIRCLE_DEFAULT)||JD_CIRCLE_DEFAULT;
-  const names=[];const addN=n=>{n=String(n||'').trim();if(n&&!names.some(x=>x.toLowerCase()===n.toLowerCase()))names.push(n)};
+  const names=[];const nk0=x=>String(x).split(' — ')[0].trim().toLowerCase();const addN=n=>{n=String(n||'').trim();if(n&&!names.some(x=>nk0(x)===nk0(n)))names.push(n)};
   addN(workerLabel(e.workerName)||e.workerName);
+  {const onLv=lvLeaveNameSet(e);crewOf(e).forEach(n=>{if(!onLv.has(nameKey(n)))addN(n)})}
   const secs=[];
   g.routes.forEach(R=>{const places=Array.isArray(R.p)?R.p:[];const ids=new Set(places.map(x=>x.i));
     const swHere=(Array.isArray(e.swItems)?e.swItems:[]).filter(it=>it&&it.r===R.id);
@@ -1494,7 +1529,7 @@ function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new 
     const names={};places.forEach(pl=>names[pl.i]=pl.n);
     const swH=(Array.isArray(e.swItems)?e.swItems:[]).filter(it=>it&&it.r===R.id).map(it=>swBlockHTML(e,work,used,it,names)).join('');
     secs.push({R,places,done,cells,swH,sharedWk,cs:built.map(x=>x.pl.s||'')})});
-  const wn=names.slice(0,5).join(', ');
+  const wn=names.slice(0,16).join(', ');
   const html=secs.map((S,i)=>{const col=S.cells.some(c=>c.includes('rg-ph'))?3:4;
     const rowsOf=cl=>{const o=[];for(let k=0;k<cl.length;k+=col)o.push(`<div class="rg-row rg-c${col}">${cl.slice(k,k+col).join('')}</div>`);return o};
     let rows;const scl=Array.isArray(S.R.sc)?S.R.sc:[];
@@ -1518,7 +1553,7 @@ function rgStatusHTML(e,photos){const g=e&&e.routeGrid;if(!g||!g.show||!Array.is
   const pp=e.phPlaces||{};const have=new Set((photos||[]).map(p=>pp[p.id]).filter(Boolean));
   (Array.isArray(e.swItems)?e.swItems:[]).forEach(it=>{const ph=(photos||[]).filter(p=>p.sw===it.i);if(!ph.length)return;(it.p||[]).forEach(id=>have.add(id));ph.forEach(p=>{const id=pp[p.id];if(id)have.add(id)})});
   const lines=g.routes.map(R=>{const pl=R.p||[];const dn=pl.filter(x=>have.has(x.i));const pend=pl.filter(x=>!have.has(x.i));
-    const pn=pend.slice(0,12).map(x=>esc(x.n)).join(', ')+(pend.length>12?` +${pend.length-12}`:'');
+    const pn=pend.map(x=>esc(x.n)).join(', ');
     const st=Array.isArray(R.sc)&&R.sc.length?R.sc.map(s=>{const m=pl.filter(x=>x.s===s.i);return m.length?`${esc(s.n)} ${m.filter(x=>have.has(x.i)).length}/${m.length}`:''}).filter(Boolean).join(' · '):'';
     return `<div class="rg-sline"><b>🛣️ ${esc(R.n||'')}</b> · അറ്റൻഡ് ചെയ്തത് ${dn.length} / ആകെ ${pl.length}${st?` <span class="rg-ssec">(${st})</span>`:''}${pend.length?`<div class="rg-pend">ഫോട്ടോ ഇല്ലാത്തവ: ${pn}</div>`:''}</div>`}).join('');
   return `<div class="rg-stat"><div class="rp-sub">🛣️ റൂട്ട് ഗ്രിഡ് <i>Route grid</i></div>${lines}</div>`}
@@ -1545,7 +1580,7 @@ function renderWorkPhSections(){const box=$('#fWorkPh');if(!box)return;
   let html=cats.map(k=>{const v=KIND[k];return `<div class="phcat" data-cat="${esc(k)}"><div class="phlabel phcat-h"><span class="phtxt">${v?esc(v[0])+' ':''}${v?esc(v[1]):esc(k)} <span class="en">(${v?esc(v[2]):''})</span></span>${wkSumPill(wkPhotosOfCat(k),'cat:'+k)}</div>${PH_ORDER.map(kind=>formPhSlotHTML(k,kind)).join('')}</div>`}).join('');
   if(uncatN&&!infer)html+=`<div class="phcat phcat-uncat"><div class="phlabel phcat-h"><span class="phtxt">ഫോട്ടോകൾ <span class="en">(Photos – no category recorded)</span></span></div>${PH_ORDER.map(k=>{const t=PH_KIND[k];return `<div class="phgroup"><div class="phlabel"><span class="dot ${esc(k)}"></span><span class="phtxt">${esc(t[1])} <span class="en">(${esc(t[2])})</span></span></div><div class="photos" id="ph-uncat-${esc(k)}"></div></div>`}).join('')}</div>`;
   box.innerHTML=html}
-function phItemHTML(p){return `<div class="phitem" data-phid="${p.id}"><div class="ph"><img src="${formPhotoSrc(p)}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div>${wkBadgeHTML(p)}${rpRowHTML(p)}${phNoteFieldHTML(p,'ഫോട്ടോയെക്കുറിച്ച് എഴുതുക (വേണമെങ്കിൽ)')}</div>`}
+function phItemHTML(p){return `<div class="phitem" data-phid="${p.id}"><div class="ph"><img src="${formPhotoSrc(p)}" alt="">${gpBadge(p)}<button type="button" data-id="${p.id}" aria-label="remove">×</button></div>${wkBadgeHTML(p)}${rpRowHTML(p)}${phNoteFieldHTML(p,'ഫോട്ടോയെക്കുറിച്ച് എഴുതുക (വേണമെങ്കിൽ)')}</div>`}
 function renderFormPhotos(){renderWorkPhSections();
   for(const cat of PH_CAT_ORDER){for(const k of PH_ORDER){const box=$(`#ph-${cat}-${k}`);if(!box)continue;
     box.innerHTML=curPhotos.filter(p=>p.kind===k&&!p.removed&&phCatOf(p)===cat&&!isRouteKind(p.kind)&&!p.sw).map(phItemHTML).join('')}}
@@ -1974,7 +2009,7 @@ function rpSnapshotFromForm(entryDate){const live=curPhotos.filter(p=>!p.removed
   rpv.forEach(pid=>{const pl=rtById(pid);const old=editing&&editing.rpStats&&editing.rpStats[pid];const c=rvCounts(pid,entryDate,ex,true);const rr=rtRouteOf(pid);rpStats[pid]={n:pl?pl.n:(old&&old.n||''),t:pl?pl.t:(old&&old.t||''),r:rr?rr.name:(old&&old.r||''),w:c.w,m:c.m}});
   const show=!!($('#fRsShow')&&$('#fRsShow').checked&&route.length);
   /* v71: only routes that have a tagged photo in this entry (all routes if none is tagged); rows capped to keep the entry doc small */
-  const tagged=rtRoutes.filter(R=>R.places.some(p=>rpv.includes(p.id)));const use=tagged.length?tagged:rtRoutes;let budget=400;const groups=[];
+  const tagged=rtRoutes.filter(R=>R.places.some(p=>rpv.includes(p.id)));const use=tagged.length?tagged:rtRoutes;let budget=1000;const groups=[];
   if(show)for(const R of use){const rows=[];for(const pl of R.places){if(budget<=0)break;budget--;const on=rpv.includes(pl.id),c=rvCounts(pl.id,entryDate,ex,on);rows.push({i:pl.id,n:pl.n,t:pl.t,lv:rvLast(pl.id,entryDate,ex,on),w:c.w,m:c.m,...(pl.s?{s:pl.s}:{})})}const sc=rtSecs(R).map(s=>({i:s.id,n:s.n,w:wkClone(s.w)}));if(rows.length)groups.push({n:R.name,rows,...(sc.length?{sc}:{})})}
   const routeSum=show?{show:true,routes:groups}:{show:false};
   return {phPlaces,rpv,rpStats,routeSum}}
@@ -1996,8 +2031,9 @@ function rsCleanedByHTML(e,row,photos){if(!e||!row||row.lv!==e.date)return '–'
   const pid=rsPlaceId(row),pname=nameKey(row.n),cover=lvCoverNameSet(e),subs=lvSubNameSet(e),ph=workPhotosOf(photos||[]);
   const swIds=new Set();(e.swItems||[]).forEach(it=>{const ids=(it.p||it.places||[]).map(String);if((pid&&ids.includes(pid))||(!pid&&pname&&ids.some(id=>nameKey(typeof rpPlaceName==='function'?rpPlaceName(id):'')===pname)))swIds.add(String(it.i||it.id||''))});
   const hit=p=>{if(p.sw)return swIds.has(String(p.sw));
-    if(pid&&String(p.rp||'')===pid)return true;
-    if(!pid&&pname&&p.rp&&typeof rpPlaceName==='function')return nameKey(rpPlaceName(p.rp)||'')===pname;
+    const prp=String((e.phPlaces&&e.phPlaces[p.id])||p.rp||'');
+    if(pid&&prp===pid)return true;
+    if(!pid&&pname&&prp&&typeof rpPlaceName==='function')return nameKey(rpPlaceName(prp)||'')===pname;
     return false};
   const names=[],seen=new Set();
   ph.filter(hit).forEach(p=>wkOf(p).forEach(x=>(x.n||[]).forEach(n=>{const t=String(n||'').trim();if(!t)return;const k=nameKey(t);if(seen.has(k))return;seen.add(k);names.push(cover.has(k)?esc(t)+' <i>(കവർ)</i>':subs.has(k)?esc(t)+' <i>(പകരം)</i>':esc(t))})));
@@ -2103,7 +2139,7 @@ function layoutPrintRouteSummary(root,orient){if(!root)return;
 
 
 function formSnapshot(){return{at:Date.now(),date:$('#fDate')&&$('#fDate').value,time:$('#fTime')&&$('#fTime').value,place:$('#fPlace')&&$('#fPlace').value,notes:$('#fNotes')&&$('#fNotes').value,circle:$('#fCircle')&&$('#fCircle').value,teamMode,
-  photos:curPhotos.filter(p=>!p.removed).map(p=>({id:p.id,kind:p.kind,cat:phCatOf(p)||'',inline:p.inline||p.src,thumb:p.thumb||'',note:p.note||'',name:p.name||'',ts:p.ts,rp:p.rp||'',sw:p.sw||'',wk:wkClone(p.wk),isNew:p.isNew!==false})),rsShow:!!($('#fRsShow')&&$('#fRsShow').checked),rgOn,rgSel,swItems:swSnapshotFromForm().swItems,wkLeave:lvNorm(wkLeave),wkObs:obsNorm(wkObs)}}
+  photos:curPhotos.filter(p=>!p.removed).map(p=>({id:p.id,kind:p.kind,cat:phCatOf(p)||'',inline:p.inline||p.src,thumb:p.thumb||'',note:p.note||'',name:p.name||'',ts:p.ts,rp:p.rp||'',sw:p.sw||'',g:p.g||null,wk:wkClone(p.wk),isNew:p.isNew!==false})),rsShow:!!($('#fRsShow')&&$('#fRsShow').checked),rgOn,rgSel,swItems:swSnapshotFromForm().swItems,wkLeave:lvNorm(wkLeave),wkObs:obsNorm(wkObs)}}
 function photoDraftSig(live){return live.map(p=>p.id+':'+(p.inline||p.src||'').length+':'+(p.thumb||'').length+':'+(p.isNew?1:0)).join('|')}
 function persistDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{void persistDraftNow()},700)}
 async function persistDraftNow(){if(typeof wkCommitPending==='function')wkCommitPending();const live=curPhotos.filter(p=>!p.removed);if(!live.length)return;const snap=formSnapshot();const sig=photoDraftSig(live);
@@ -2115,7 +2151,7 @@ async function restoreDraft(){try{const d=await draftGet();if(!d||!Array.isArray
   if(d.date)$('#fDate').value=d.date;if(d.time)$('#fTime').value=d.time;if(d.place&&$('#fPlace'))$('#fPlace').value=d.place;if(d.notes)$('#fNotes').value=d.notes;if(d.circle&&$('#fCircle'))$('#fCircle').value=d.circle;if($('#fRsShow'))$('#fRsShow').checked=!!d.rsShow;rgOn=d.rgOn!==false;rgSel=Array.isArray(d.rgSel)?d.rgSel:null;if(Array.isArray(d.swItems))swLoadFromEntry({swItems:d.swItems});wkLeave=lvNorm(d.wkLeave);wkObs=obsNorm(d.wkObs);if(typeof lvRender==='function')lvRender();
   curPhotos=d.photos.map(p=>{const inline=p.inline||p.src;return {...p,inline,thumb:p.thumb||'',src:p.thumb||inline,isNew:p.isNew!==false,removed:false,blob:undefined}});setTeamMode(d.teamMode||inferTeamMode(curPhotos));draftPhotoSig=photoDraftSig(curPhotos.filter(p=>!p.removed));renderFormPhotos();toast('💾 സേവ് ആകാത്ത ഫോട്ടോകൾ തിരിച്ചുവെച്ചു (Restored unsaved photos)',5000);return true}catch(e){console.warn('restoreDraft',e);return false}}
 function photoWriteData(p){const n=phNoteOf(p),nm=teamNameOf(p),w=wkNorm(p.wk);if(!p.url&&!p.inline)throw Object.assign(new Error('photo has no data'),{code:'failed-precondition'});
-  return {kind:p.kind,ts:p.ts||Date.now(),by:me.uid,...(p.url?{url:p.url,path:p.path}:{data:p.inline}),...(n?{note:n}:{}),...(nm?{name:nm}:{}),...(w.length?{wk:w}:{}),...(phCatOf(p)?{cat:phCatOf(p)}:{}),...(p.sw?{sw:String(p.sw).slice(0,24)}:{})}}
+  return {kind:p.kind,ts:p.ts||Date.now(),by:me.uid,...(p.url?{url:p.url,path:p.path}:{data:p.inline}),...(n?{note:n}:{}),...(nm?{name:nm}:{}),...(w.length?{wk:w}:{}),...(phCatOf(p)?{cat:phCatOf(p)}:{}),...(p.sw?{sw:String(p.sw).slice(0,24)}:{}),...(p.g&&p.g.la!=null?{g:{la:+p.g.la,lo:+p.g.lo,...(p.g.ac?{ac:+p.g.ac}:{})}}:{})}}
 function resetForm(){editing=null;curPhotos=[];rgOn=true;rgSel=null;swItems=[];wkLeave=[];wkObs=[];if(typeof lvRender==='function')lvRender();draftPhotoSig='';gps=null;if($('#fRsShow'))$('#fRsShow').checked=false;if($('#fSaShow')){$('#fSaShow').checked=false;$('#fSaShow').dataset.ready=''}$('#fDate').value=today();$('#fTime').value=nowTime();if($('#fCircle'))$('#fCircle').value=JD_CIRCLE_DEFAULT;{const ap=activePlaces();$('#fPlace').value=ap.length===1?ap[0].id:''}
   $$('#fWork input').forEach(i=>{i.checked=false;i.closest('.chip').classList.remove('on')});$('#fWorkOther').value='';$('#fWorkOther').style.display='none';renderDailyChips();
   ['#fWorkers','#fWaste','#fNotes','#fMassOther','#fMassPlace','#fMassWard','#fMassArea','#fCrewOther'].forEach(s=>$(s).value='');$('#fWorkers').dataset.manual='';$$('#fCrew input').forEach(i=>i.checked=false);renderCrewChips();$('#fDaily').checked=true;$('#fMass').checked=false;$('#fSpecial').checked=false;if($('#fNight'))$('#fNight').checked=false;if($('#fNightOther')){$('#fNightOther').value='';$('#fNightOther').style.display='none'}if($('#fNightWork')){$$('#fNightWork input').forEach(i=>{i.checked=false;const l=i.closest('.chip');if(l)l.classList.remove('on')});renderNightChips();}$('#fType').value='';$$('#fMassWork input').forEach(i=>i.checked=false);renderMassChips();syncMassForm();$('#fWasteUnit').selectedIndex=0;setTeamMode('group');renderFormPhotos();renderGPS();clearNoForm();renderFormSa();refreshFormOrd();
@@ -3355,7 +3391,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
   }).catch(()=>{})}
 window.__show=show;window.__ask=ask;window.__saCtx=()=>({name:me?(meDoc?.name||me.displayName||''):'',circle:me?(($('#fCircle')&&$('#fCircle').value)||JD_CIRCLE_DEFAULT):''});
 initRouteUi();
-window.__app={APP_VER,secToday,secWhoHTML,rtSecs,rtSecNorm,rtAssign,rtSecOfPlace,rtSecLabel,wkPrefillFor,lvResolveSec,lvSecFor,rtCur:()=>rtCur(),setCur:id=>{rtCurId=id},route:()=>route,routes:()=>rtRoutes,setRoutes:r=>{rtRoutes=rtNormRoutes({routes:r});rtRebuild();rtSaveLocal();refreshRtChrome();if(typeof rgRender==='function')rgRender()},rtNormRoutes,rtRouteOf,rpPlaceName,rtPush,routeLoad,rvCounts,rvIdx:()=>rvIdx,rvEnsureFor,rvIngest,rpSnapshotFromForm,rpCapHTML,routeSummaryHTML,rsCleanedByHTML,entryWorkerNames,lvCoverNameSet,balanceRouteSummary,layoutPrintRouteSummary,rsEvenSizes,rsPrintMetrics,hoistRsPdf,openRpSheet,openRoute,rtWeekStart,rtDow,curPhotosRef:()=>curPhotos,rvOrd,formOrd,refreshFormOrd,ordHTML,rvLast,editEntry,PH_CAT_ORDER,phCatOf,inferredPhotoCat,workPhotoCat,catHeadingHTML,photoKindPacksHTML,squadAlertsHTML,saSnapshotFromForm,nightOfficersHTML,noSnapshotFromForm,noNormMob,noPretty,noItem,fillNoForm,clearNoForm,noRowsFromForm,noRemember,noRecent,saWindow,saMaskNum,saBodyOf,saCleanName,renderFormSa,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,packPhotoRows,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isRouteKind,isRoutePhoto,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,rgGridHTML,rgSnapshotFromForm,rgIds,rgRender,rgStatusHTML,rgTexts,RG_TXT_N0,swSnapshotFromForm,swStatusHTML,swItemsRef:()=>swItems,get swItems(){return swItems},setSwItems(a){swItems=a||[]},swTitlesRef:()=>swTitles,get rgOn(){return rgOn},set rgOn(v){rgOn=v},get rgSel(){return rgSel},set rgSel(v){rgSel=v},wkNorm,wkOf,wkText,wkSig,wkHas,wkClone,wkAddName,wkRemoveName,wkRemember,wkLoad,wkPush,wkCapHTML,wkPackHTML,wkBlockHTML,wkMeName,wkPrevOf,wkSamePlace,wkSameCat,wkSameRoute,wkCellText,wkWorkLive,wkCommitPending,wkPrefill,wkApplyDefaultsToEntry,wkOpenSheet,wkCloseSheet,wkScrollToBadge,wkCycleMissing,wkBadgeHTML,wkSumPill,wkPhotosOfRoute,wkPhotosOfCat,wkFlatNames,get wkSheetId(){return wkSheetId},wkPinName,wkPinRole,wkNormCrew,wkCrewBoxHTML,wkEmptyCrew,renderWkCrew,lvNorm,lvRender,lvPDFHTML,lvSnapshotFromForm,lvSubNames,lvCrewPeople,lvSuggestPeople,lvAddPerson,lvCommitPending,lvOpenCrewSheet,initLvUi,obsNorm,obsCaption,obsAdd,obsToggleChip,OBS_CHIPS,get obsDraft(){return obsDraft},setObsDraft(a){obsDraft=a&&typeof a==='object'?{t:String(a.t||''),p:String(a.p||''),chip:String(a.chip||'')}:{t:'',p:'',chip:''}},wkLoadLocal,wkWipeMem(){wkCrew=wkEmptyCrew()},get wkObs(){return wkObs},setWkObs(a){wkObs=obsNorm(a);if(typeof lvRender==='function')lvRender()},get wkLeave(){return wkLeave},setWkLeave(a){wkLeave=lvNorm(a);if(typeof lvRender==='function')lvRender();if(typeof rgRender==='function')rgRender()},get wkSubs(){return wkSubs},setWkSubs(a){wkSubs=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_SUBS_MAX)},phFullSrc,coverRasterImgs,WK_PRESET,get wkCrew(){return wkCrew},setWkCrew(a){wkCrew=wkNormCrew(a);wkSaveLocal();if(typeof renderWkCrew==='function')renderWkCrew()},WK_ROLES_MAX,WK_NAMES_MAX,get wkNames(){return wkNames},get wkRoles(){return wkRoles},setWkNames(a){wkNames=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_MRU_MAX)},fs:{getDocs,getDoc,collection,doc,updateDoc,setDoc,deleteDoc,query,where}};
+window.__app={APP_VER,exifGps,fileGps,stampCanvas,gpGetFix,gpStampLines,gpBadge,gpFmt,gpReset:()=>{gpFix=null;gpDenied=false;gpWarned=false},get gpState(){return {fix:gpFix,denied:gpDenied,warned:gpWarned}},secToday,secWhoHTML,rtSecs,rtSecNorm,rtAssign,rtSecOfPlace,rtSecLabel,wkPrefillFor,lvResolveSec,lvSecFor,rtCur:()=>rtCur(),setCur:id=>{rtCurId=id},route:()=>route,routes:()=>rtRoutes,setRoutes:r=>{rtRoutes=rtNormRoutes({routes:r});rtRebuild();rtSaveLocal();refreshRtChrome();if(typeof rgRender==='function')rgRender()},rtNormRoutes,rtRouteOf,rpPlaceName,rtPush,routeLoad,rvCounts,rvIdx:()=>rvIdx,rvEnsureFor,rvIngest,rpSnapshotFromForm,rpCapHTML,routeSummaryHTML,rsCleanedByHTML,entryWorkerNames,lvCoverNameSet,balanceRouteSummary,layoutPrintRouteSummary,rsEvenSizes,rsPrintMetrics,hoistRsPdf,openRpSheet,openRoute,rtWeekStart,rtDow,curPhotosRef:()=>curPhotos,rvOrd,formOrd,refreshFormOrd,ordHTML,rvLast,editEntry,PH_CAT_ORDER,phCatOf,inferredPhotoCat,workPhotoCat,catHeadingHTML,photoKindPacksHTML,squadAlertsHTML,saSnapshotFromForm,nightOfficersHTML,noSnapshotFromForm,noNormMob,noPretty,noItem,fillNoForm,clearNoForm,noRowsFromForm,noRemember,noRecent,saWindow,saMaskNum,saBodyOf,saCleanName,renderFormSa,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,packPhotoRows,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isRouteKind,isRoutePhoto,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,rgGridHTML,rgSnapshotFromForm,rgIds,rgRender,rgStatusHTML,rgTexts,RG_TXT_N0,swSnapshotFromForm,swStatusHTML,swItemsRef:()=>swItems,get swItems(){return swItems},setSwItems(a){swItems=a||[]},swTitlesRef:()=>swTitles,get rgOn(){return rgOn},set rgOn(v){rgOn=v},get rgSel(){return rgSel},set rgSel(v){rgSel=v},wkNorm,wkOf,wkText,wkSig,wkHas,wkClone,wkAddName,wkRemoveName,wkRemember,wkLoad,wkPush,wkCapHTML,wkPackHTML,wkBlockHTML,wkMeName,wkPrevOf,wkSamePlace,wkSameCat,wkSameRoute,wkCellText,wkWorkLive,wkCommitPending,wkPrefill,wkApplyDefaultsToEntry,wkOpenSheet,wkCloseSheet,wkScrollToBadge,wkCycleMissing,wkBadgeHTML,wkSumPill,wkPhotosOfRoute,wkPhotosOfCat,wkFlatNames,get wkSheetId(){return wkSheetId},wkPinName,wkPinRole,wkNormCrew,wkCrewBoxHTML,wkEmptyCrew,renderWkCrew,lvNorm,lvRender,lvPDFHTML,lvSnapshotFromForm,lvSubNames,lvCrewPeople,lvSuggestPeople,lvAddPerson,lvCommitPending,lvOpenCrewSheet,initLvUi,obsNorm,obsCaption,obsAdd,obsToggleChip,OBS_CHIPS,get obsDraft(){return obsDraft},setObsDraft(a){obsDraft=a&&typeof a==='object'?{t:String(a.t||''),p:String(a.p||''),chip:String(a.chip||'')}:{t:'',p:'',chip:''}},wkLoadLocal,wkWipeMem(){wkCrew=wkEmptyCrew()},get wkObs(){return wkObs},setWkObs(a){wkObs=obsNorm(a);if(typeof lvRender==='function')lvRender()},get wkLeave(){return wkLeave},setWkLeave(a){wkLeave=lvNorm(a);if(typeof lvRender==='function')lvRender();if(typeof rgRender==='function')rgRender()},get wkSubs(){return wkSubs},setWkSubs(a){wkSubs=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_SUBS_MAX)},phFullSrc,coverRasterImgs,WK_PRESET,get wkCrew(){return wkCrew},setWkCrew(a){wkCrew=wkNormCrew(a);wkSaveLocal();if(typeof renderWkCrew==='function')renderWkCrew()},WK_ROLES_MAX,WK_NAMES_MAX,get wkNames(){return wkNames},get wkRoles(){return wkRoles},setWkNames(a){wkNames=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_MRU_MAX)},fs:{getDocs,getDoc,collection,doc,updateDoc,setDoc,deleteDoc,query,where}};
 (function initDock(){syncDock();if(window.ResizeObserver){const d=$('#bottomDock');if(d)new ResizeObserver(syncDock).observe(d)}
   addEventListener('resize',syncDock);addEventListener('orientationchange',()=>setTimeout(syncDock,80));
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncDock).catch(()=>{});
