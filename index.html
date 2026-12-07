@@ -407,19 +407,40 @@
     </div>
     <div id="rtEditPanel" hidden>
       <div class="card rt-rhead"><div class="rt-rh-t"><small>റൂട്ട് <span class="en">(Route)</span></small><b id="rtEditName"></b></div><div class="row wrap" style="margin-top:8px;gap:6px"><button class="btn out sm" type="button" id="rtToRoutes">☰ എല്ലാ റൂട്ടുകളും <span class="en">(All routes)</span></button><button class="btn out sm" type="button" id="rtRename">✏️ പേര് മാറ്റുക <span class="en">(Rename)</span></button></div></div>
+      <div class="card rt-secs" id="rtSecCard"><h2>📍 ഭാഗങ്ങൾ <span class="en">(Sections of this route)</span></h2>
+        <p class="hint" style="margin:2px 0 8px">ഒരു റൂട്ടിനെ ഭാഗങ്ങളായി തിരിക്കാം (ഉദാ: പുറകുവശം / മുൻവശം). ഓരോ ഭാഗത്തിനും സ്ഥിരം ജോലിക്കാരെ നൽകാം – ഫോട്ടോ ചേർക്കുമ്പോൾ അവരുടെ പേര് സ്വയം വരും. <span class="en">(Split a route into sections, each with its regular worker. Photos pick up their name automatically.)</span></p>
+        <div id="rtSecList" class="rt-list"></div>
+        <details class="rt-secform" id="rtSecForm"><summary id="rtSecSum">➕ പുതിയ ഭാഗം <span class="en">(New section)</span></summary>
+          <label class="f" for="rtSecName">ഭാഗത്തിന്റെ പേര് <span class="en">(Section name)</span></label><input type="text" id="rtSecName" maxlength="40" lang="ml" placeholder="ഉദാ: കോടതിയുടെ പുറകുവശം" autocomplete="off">
+          <div id="rtSecSugWrap"><div class="lv-subh">നിർദ്ദേശം <span class="en">(Suggestions – tap to use)</span></div><div class="lv-chips" id="rtSecSug"></div></div>
+          <div class="lv-subh" style="margin-top:10px">👷 സ്ഥിരം ജോലിക്കാർ <span class="en">(Regular workers of this section)</span></div>
+          <div id="rtSecWorkers"></div>
+          <label class="f" for="rtSecRole">ജോലി <span class="en">(Job label)</span></label><select id="rtSecRole"></select><input type="text" id="rtSecRoleOther" maxlength="40" lang="ml" placeholder="ജോലിയുടെ പേര് (Job name)" hidden style="margin-top:6px">
+          <label class="f" for="rtSecWName">ജോലിക്കാരുടെ പേര് <span class="en">(Worker name)</span></label><input type="text" id="rtSecWName" maxlength="40" lang="ml" placeholder="ഉദാ: ഷീല" enterkeyhint="done" autocomplete="off">
+          <div class="lv-chips" id="rtSecChips"></div>
+          <button type="button" class="btn out sm" id="rtSecWAdd" style="margin-top:8px">＋ ജോലിക്കാരെ ചേർക്കുക <span class="en">(Add worker)</span></button>
+          <div class="row" style="margin-top:12px"><button class="btn out" type="button" id="rtSecCancel" hidden>റദ്ദാക്കുക</button><button class="btn block" type="button" id="rtSecSave">➕ ഭാഗം ചേർക്കുക <span class="en">(Add section)</span></button></div>
+        </details>
+      </div>
           <div class="card"><h2 id="rtFormH">➕ സ്ഥലം ചേർക്കുക <span class="en">(Add a place)</span></h2>
       <label class="f" for="rtName">സ്ഥലത്തിന്റെ പേര് <span class="en">(Place name)</span></label><input type="text" id="rtName" maxlength="80" lang="ml" placeholder="ഉദാ: സ്റ്റാച്യു ജംഗ്ഷൻ – സെക്രട്ടേറിയറ്റ് ഗേറ്റ്">
       <label class="f" for="rtType">തരം / ഗ്രൂപ്പ് <span class="en">(Type / group)</span></label><select id="rtType"></select><input type="text" id="rtTypeOther" maxlength="40" lang="ml" placeholder="ഉദാ: മാർക്കറ്റ് (Market)" hidden style="margin-top:6px">
+      <div id="rtPlaceSecWrap" hidden><label class="f" for="rtPlaceSec">ഭാഗം <span class="en">(Section – optional)</span></label><select id="rtPlaceSec"></select></div>
       <div class="row" style="margin-top:12px"><button class="btn out" type="button" id="rtCancel" hidden>റദ്ദാക്കുക</button><button class="btn block" type="button" id="rtSave">➕ ചേർക്കുക <span class="en">(Add place)</span></button></div>
     </div>
     <details class="card rt-bulk"><summary><b>📋 ഒരുമിച്ച് ചേർക്കുക</b> <span class="en">(Bulk add – paste one name per line)</span></summary>
       <textarea id="rtBulk" rows="6" lang="ml" placeholder="സ്ഥലം 1&#10;സ്ഥലം 2&#10;സ്ഥലം 3"></textarea>
       <label class="f" for="rtBulkType">എല്ലാത്തിനും തരം <span class="en">(Type for all)</span></label><select id="rtBulkType"></select><input type="text" id="rtBulkTypeOther" maxlength="40" lang="ml" hidden style="margin-top:6px" placeholder="തരം ടൈപ്പ് ചെയ്യുക (Type name)">
+      <div id="rtBulkSecWrap" hidden><label class="f" for="rtBulkSec">എല്ലാത്തിനും ഭാഗം <span class="en">(Section for all – optional)</span></label><select id="rtBulkSec"></select></div>
       <button class="btn block" type="button" id="rtBulkAdd" style="margin-top:10px">📋 എല്ലാം ചേർക്കുക <span class="en">(Add all)</span></button>
     </details>
     <div class="card"><div class="pl-head"><b>ഈ റൂട്ടിലെ സ്ഥലങ്ങൾ <span class="en">(Places in this route)</span></b> <span class="cnt" id="rtCount"></span></div>
       <input type="search" id="rtFilter" placeholder="🔎 തിരയുക (Search)" style="margin:6px 0">
       <p class="hint" style="margin:2px 0 6px">▲▼ ക്രമം (reorder) · ✏️ തിരുത്തുക (edit) · 🗑 നീക്കുക (delete)</p>
+      <button type="button" class="btn out sm rt-seltog" id="rtSelToggle" aria-pressed="false" hidden>☑ ഒരുമിച്ച് ഭാഗത്തേക്ക് മാറ്റുക <span class="en">(Select places → assign to section)</span></button>
+      <div class="rt-selbar" id="rtSelBar" hidden><div class="rt-selr"><span id="rtSelCount" aria-live="polite"></span><span class="rt-selb"><button type="button" class="btn out sm" id="rtSelAll">എല്ലാം <span class="en">(All shown)</span></button><button type="button" class="btn out sm" id="rtSelNone">ഒന്നുമില്ല <span class="en">(None)</span></button></span></div>
+        <label class="f" for="rtSelTarget">ഏത് ഭാഗത്തേക്ക് <span class="en">(Move to section)</span></label><select id="rtSelTarget"></select>
+        <button type="button" class="btn block sm" id="rtSelApply" style="margin-top:8px">✔ തിരഞ്ഞെടുത്തവ ഭാഗത്തേക്ക് മാറ്റുക <span class="en">(Assign selected)</span></button></div>
       <div id="rtList" class="rt-list"></div></div>
   
     </div>

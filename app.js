@@ -1,4 +1,4 @@
-const APP_VER='v83';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v84';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -739,7 +739,7 @@ async function addPhotosFromInput(inp){const fs=[...inp.files];inp.value='';if(!
   toast('⏳ ഫോട്ടോ ചേർക്കുന്നു...');
   let okN=0,fail=0,newIds=[];
   for(let i=0;i<use.length;i++){const f=use[i];if(use.length>1)toast(`⏳ ഫോട്ടോ ${i+1} / ${use.length} ചേർക്കുന്നു (Adding photos)`,3000);
-    try{const p=await compressPhoto(f);const ts=await fileTakenAt(f);const id=doc(collection(db,'x')).id;curPhotos.push({id,kind,isNew:true,ts,...p,src:p.thumb||p.inline,inline:p.inline,thumb:p.thumb,name:'',note:'',rp:rpPre,...(swPre?{sw:swPre}:{}),...(cat?{cat}:{}),...(!isTeamKind(kind)?{wk:wkPrefill()}:{})});newIds.push(id);okN++}catch(e){fail++;toast('⚠️ ഫോട്ടോ ചേർക്കാനായില്ല'+(e&&e.code?' ('+e.code+')':''),4000)}
+    try{const p=await compressPhoto(f);const ts=await fileTakenAt(f);const id=doc(collection(db,'x')).id;curPhotos.push({id,kind,isNew:true,ts,...p,src:p.thumb||p.inline,inline:p.inline,thumb:p.thumb,name:'',note:'',rp:rpPre,...(swPre?{sw:swPre}:{}),...(cat?{cat}:{}),...(!isTeamKind(kind)?{wk:(rpPre&&!swPre?wkPrefillFor(rpPre):wkPrefill())}:{})});newIds.push(id);okN++}catch(e){fail++;toast('⚠️ ഫോട്ടോ ചേർക്കാനായില്ല'+(e&&e.code?' ('+e.code+')':''),4000)}
     use[i]=null}
   if(rpPre&&okN){rgNoteTag(rpPre);{const r=rtRouteOf(rpPre);if(r)rtSetLast(r.id)}void rvEnsureFor(formDate())}renderFormPhotos();persistDraft();
   if(okN)toast('✅ ഫോട്ടോ ചേർത്തു'+(fail?` · ${fail} പറ്റിയില്ല (failed)`:''));
@@ -797,7 +797,8 @@ function lvNorm(list){const out=[],seen=new Set();
     const at=String(x.at||x.time||'').replace(/\s+/g,' ').trim().slice(0,24);
     let k=x.k||x.kind||'';
     if(k!=='sub'&&k!=='none'&&k!=='nbr'){if(x.none&&!subs.length)k='none';else if(nbr.length||from||at)k='nbr';else if(subs.length)k='sub';else k=''}
-    const rec={r,n,k,subs:k==='sub'?subs:[],nbr:k==='nbr'?nbr:[],from:k==='nbr'?from:'',at:k==='nbr'?at:'',none:k==='none'};
+    const sc=String(x.sc||'').trim().slice(0,24),scn=String(x.scn||'').replace(/\s+/g,' ').trim().slice(0,60);
+    const rec={r,n,k,subs:k==='sub'?subs:[],nbr:k==='nbr'?nbr:[],from:k==='nbr'?from:'',at:k==='nbr'?at:'',none:k==='none',...(sc?{sc}:{}),...(sc&&sc!=='-'&&scn?{scn}:{})};
     if(k==='sub')rec.sub=subs.join(', ');
     out.push(rec)});
   return out}
@@ -857,7 +858,12 @@ function lvOnLeave(r,n){const k=lvKey(r,n);return lvNorm(wkLeave).some(x=>lvKey(
 function lvRemember(n){n=wkCleanName(n);if(!n)return;wkSubs=wkSubs.filter(x=>x!==n);wkSubs.unshift(n);wkSubs=wkSubs.slice(0,WK_SUBS_MAX);
   wkNames=wkNames.filter(x=>x!==n);wkNames.unshift(n);wkNames=wkNames.slice(0,WK_MRU_MAX);wkSaveLocal()}
 function lvRememberFrom(s){s=String(s||'').replace(/\s+/g,' ').trim().slice(0,80);if(!s)return;wkFroms=wkFroms.filter(x=>x!==s);wkFroms.unshift(s);wkFroms=wkFroms.slice(0,WK_FROM_MAX);wkSaveLocal()}
-function lvSnapshotFromForm(){return {wkLeave:lvNorm(wkLeave),wkObs:obsNorm(wkObs)}}
+function lvSecFor(x){if(!x||x.sc==='-')return null;const all=rtAllSecs();
+  if(x.sc){const h=all.find(o=>o.sec.id===x.sc);if(h)return h}
+  const k=nameKey(x.n);return all.find(o=>wkNorm(o.sec.w).some(g=>g.n.some(n=>nameKey(n)===k)))||null}
+function lvResolveSec(list){return lvNorm(list).map(x=>{const h=lvSecFor(x);if(h)return {...x,sc:h.sec.id,scn:h.sec.n};
+  if(x.sc&&x.sc!=='-'&&x.scn)return x;const y={...x};if(y.sc!=='-'){delete y.sc}delete y.scn;return y})}
+function lvSnapshotFromForm(){return {wkLeave:lvResolveSec(wkLeave),wkObs:obsNorm(wkObs)}}
 function lvPickNames(except){const skip=new Set((except||[]).map(wkCleanName).filter(Boolean));
   const out=[];const add=n=>{n=wkCleanName(n);if(!n||skip.has(n)||out.includes(n))return;out.push(n)};
   wkSubs.forEach(add);wkNames.forEach(add);return out.slice(0,12)}
@@ -873,12 +879,16 @@ function obsForPlace(e,pid){return obsNorm(e&&e.wkObs).filter(o=>o.p===pid)}
 function obsCaption(e,pid){const L=obsForPlace(e,pid);return L.length?L.map(o=>`<span class="rg-obs">തടസ്സം: ${esc(o.t)}</span>`).join(''):''}
 function lvPills(key,arr,kind){return (arr||[]).map(n=>`<span class="lv-pill">${esc(n)}<button type="button" data-lvx="${esc(key)}" data-lvk="${kind}" data-n="${esc(n)}" aria-label="നീക്കം ചെയ്യുക">×</button></span>`).join('')}
 function lvRender(){const wrap=$('#fLeaveWrap'),box=$('#fLeaveList');if(!wrap||!box)return;
-  const people=lvCrewPeople();const extra=lvNorm(wkLeave).filter(x=>!people.some(p=>lvKey(p.r,p.n)===lvKey(x.r,x.n)));
+  const crewP=lvCrewPeople();const secP=[];rtAllSecs().forEach(o=>wkNorm(o.sec.w).forEach(g=>g.n.forEach(n=>{if(!crewP.some(p=>nameKey(p.n)===nameKey(n))&&!secP.some(p=>nameKey(p.n)===nameKey(n)))secP.push({r:g.r,n})})));
+  const people=crewP.concat(secP);const extra=lvNorm(wkLeave).filter(x=>!people.some(p=>lvKey(p.r,p.n)===lvKey(x.r,x.n)));
+  const hasSecs=rtAllSecs().length>0;
   const rows=people.concat(extra);const cur=new Map(lvNorm(wkLeave).map(x=>[lvKey(x.r,x.n),x]));
   wrap.hidden=false;
   let peopleH=rows.length?rows.map(p=>{const rec=cur.get(lvKey(p.r,p.n));const on=!!rec;const k=rec&&rec.k||'';
     const key=lvKey(p.r,p.n);
-    const opts=on?`<div class="lv-opts">
+    const sh=on?lvSecFor(rec):null;
+    const secSel=on&&hasSecs?`<div class="lv-sec"><label class="lv-subh" for="lvsec-${esc(key)}">📍 ഏത് ഭാഗം <span class="en">(Route section)</span></label><select class="lv-in lv-secsel" id="lvsec-${esc(key)}" data-lvsec="${esc(key)}"><option value="">${sh&&!(rec.sc&&rec.sc!=='-')?'സ്വയം · '+esc(rtSecLabel(sh.R,sh.sec)):'സ്വയം – ഭാഗം കണ്ടില്ല (auto – none found)'}</option>${rtAllSecs().map(o=>`<option value="${esc(o.sec.id)}"${rec.sc===o.sec.id?' selected':''}>${esc(rtSecLabel(o.R,o.sec))}</option>`).join('')}<option value="-"${rec.sc==='-'?' selected':''}>ഭാഗത്തോട് ബന്ധിപ്പിക്കേണ്ട (No link)</option></select></div>`:'';
+    const opts=on?`<div class="lv-opts">${secSel}
         <label class="lv-opt${k==='sub'?' on':''}"><input type="radio" name="lvk-${esc(key)}" data-lvkind="${esc(key)}" value="sub" ${k==='sub'?'checked':''}><span><b>പകരം ആളെ വിട്ടു</b> <span class="en">(Sent a replacement)</span></span></label>
         ${k==='sub'?`<div class="lv-pad">
           <div class="lv-chips">${lvPickNames([p.n,...(rec.subs||[])]).map(n=>`<button type="button" class="lv-chip" data-lvadd="${esc(key)}" data-lvk="sub" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
@@ -900,7 +910,7 @@ function lvRender(){const wrap=$('#fLeaveWrap'),box=$('#fLeaveList');if(!wrap||!
         </div>`:''}
       </div>`:'';
     return `<div class="lv-item${on?' open':''}" data-lvkey="${esc(key)}">
-      <label class="lv-row"><input type="checkbox" data-lvtog="${esc(key)}" ${on?'checked':''}><span class="lv-who"><b>${esc(p.n)}</b><small>${esc(wkRoleLabel(p.r))}</small></span></label>
+      <label class="lv-row"><input type="checkbox" data-lvtog="${esc(key)}" ${on?'checked':''}><span class="lv-who"><b>${esc(p.n)}</b><small>${esc(wkRoleLabel(p.r))}${sh?' · 📍 '+esc(sh.sec.n):''}</small></span></label>
       ${opts}
     </div>`}).join(''):'';
   if(!rows.length){
@@ -933,7 +943,7 @@ function lvRender(){const wrap=$('#fLeaveWrap'),box=$('#fLeaveList');if(!wrap||!
 function lvGet(key){return wkLeave.find(x=>lvKey(x.r,x.n)===key)}
 function lvSet(key,patch){const [r,n]=String(key||'').split('\t');if(!r||!n)return;
   const k=lvKey(r,n);let rec=wkLeave.find(x=>lvKey(x.r,x.n)===k);
-  if(patch===false){wkLeave=wkLeave.filter(x=>lvKey(x.r,x.n)!==k);lvRender();persistDraft();return}
+  if(patch===false){wkLeave=wkLeave.filter(x=>lvKey(x.r,x.n)!==k);lvRender();if(typeof rgRender==='function')rgRender();persistDraft();return}
   if(!rec){rec={r,n,k:'',subs:[],nbr:[],from:'',at:'',none:false};wkLeave=wkLeave.concat([rec])}
   if(patch&&typeof patch==='object'){
     if(patch.k){rec.k=patch.k;rec.none=rec.k==='none';if(rec.k!=='sub')rec.subs=[];if(rec.k!=='nbr'){rec.nbr=[];rec.from='';rec.at=''}}
@@ -942,14 +952,16 @@ function lvSet(key,patch){const [r,n]=String(key||'').split('\t');if(!r||!n)retu
     if('rm' in patch){const list=patch.as==='nbr'?'nbr':'subs';rec[list]=(rec[list]||[]).filter(x=>x!==patch.rm)}
     if('from' in patch){rec.from=String(patch.from||'').replace(/\s+/g,' ').trim().slice(0,80);rec.k='nbr';rec.none=false;if(rec.from)lvRememberFrom(rec.from)}
     if('at' in patch){rec.at=String(patch.at||'').replace(/\s+/g,' ').trim().slice(0,24);rec.k='nbr';rec.none=false}
+    if('sc' in patch){if(patch.sc)rec.sc=String(patch.sc).slice(0,24);else delete rec.sc;delete rec.scn}
     if(patch.none||patch.k==='none'){rec.k='none';rec.none=true;rec.subs=[];rec.nbr=[];rec.from='';rec.at='';rec.sub=''}
   }
-  wkLeave=lvNorm(wkLeave);lvRender();persistDraft()}
+  wkLeave=lvNorm(wkLeave);lvRender();if(typeof rgRender==='function')rgRender();persistDraft()}
 function obsAdd(t,p){t=String(t||'').replace(/\s+/g,' ').trim().slice(0,OBS_LEN);if(!t)return;const pl=String(p||'').trim().slice(0,40);
   wkObs=obsNorm(wkObs.concat([pl?{t,p:pl}:{t}]));lvRender();persistDraft()}
 function initLvUi(){if(initLvUi.ok)return;const wrap=$('#fLeaveWrap');if(!wrap)return;initLvUi.ok=1;
   wrap.addEventListener('change',ev=>{
     const tog=ev.target.closest&&ev.target.closest('[data-lvtog]');if(tog){lvSet(tog.dataset.lvtog,tog.checked?{}:false);return}
+    const scs=ev.target.closest&&ev.target.closest('[data-lvsec]');if(scs){lvSet(scs.dataset.lvsec,{sc:scs.value});return}
     const kind=ev.target.closest&&ev.target.closest('[data-lvkind]');if(kind&&ev.target.value){lvSet(kind.dataset.lvkind,{k:ev.target.value});return}
   });
   wrap.addEventListener('click',ev=>{
@@ -994,12 +1006,13 @@ function initLvUi(){if(initLvUi.ok)return;const wrap=$('#fLeaveWrap');if(!wrap)r
     if(tm){const rec=lvGet(tm.dataset.lvat);if((rec&&rec.at||'')!==tm.value)lvSet(tm.dataset.lvat,{at:tm.value})}
   })}
 function lvPDFHTML(e){const L=lvNorm(e&&e.wkLeave),O=obsNorm(e&&e.wkObs);if(!L.length&&!O.length)return '';
+  const secT=x=>x.scn&&x.sc!=='-'?` <i class="lv-pdf-sc">· ഭാഗം: ${esc(x.scn)}</i>`:'';
   const row=x=>{
     if(x.k==='nbr'){const who=(x.nbr||[]).join(', ')||'—';const bits=[who?`<b>${esc(who)}</b>`:'',x.from?esc(x.from):'',x.at?`~${esc(x.at)}`:''].filter(Boolean).join(' · ');
-      return `<div class="lv-pdf-r"><span class="lv-pdf-who"><b>${esc(x.n)}</b> <i>${esc(wkRoleLabel(x.r))}</i></span><span class="lv-pdf-s">തൊട്ടടുത്ത റൂട്ട് <i>Neighbour cover</i>: ${bits}</span></div>`}
+      return `<div class="lv-pdf-r"><span class="lv-pdf-who"><b>${esc(x.n)}</b> <i>${esc(wkRoleLabel(x.r))}</i>${secT(x)}</span><span class="lv-pdf-s">തൊട്ടടുത്ത റൂട്ട് <i>Neighbour cover</i>: ${bits}</span></div>`}
     if(x.k==='sub'||(x.subs&&x.subs.length)||x.sub){const who=(x.subs&&x.subs.length?x.subs.join(', '):x.sub)||'—';
-      return `<div class="lv-pdf-r"><span class="lv-pdf-who"><b>${esc(x.n)}</b> <i>${esc(wkRoleLabel(x.r))}</i></span><span class="lv-pdf-s">പകരം ആളെ വിട്ടു: <b>${esc(who)}</b> <i>Replacement</i></span></div>`}
-    return `<div class="lv-pdf-r"><span class="lv-pdf-who"><b>${esc(x.n)}</b> <i>${esc(wkRoleLabel(x.r))}</i></span><span class="lv-pdf-s">പകരം ആരെയും വിട്ടില്ല <i>No replacement</i></span></div>`};
+      return `<div class="lv-pdf-r"><span class="lv-pdf-who"><b>${esc(x.n)}</b> <i>${esc(wkRoleLabel(x.r))}</i>${secT(x)}</span><span class="lv-pdf-s">പകരം ആളെ വിട്ടു: <b>${esc(who)}</b> <i>Replacement</i></span></div>`}
+    return `<div class="lv-pdf-r"><span class="lv-pdf-who"><b>${esc(x.n)}</b> <i>${esc(wkRoleLabel(x.r))}</i>${secT(x)}</span><span class="lv-pdf-s">പകരം ആരെയും വിട്ടില്ല <i>No replacement</i></span></div>`};
   const notes=O.length?`<div class="obs-pdf"><div class="lv-pdf-h">തടസ്സം / കുറിപ്പ് <i>Obstruction / note</i></div>${O.map(o=>`<div class="lv-pdf-r"><span>${esc(o.t)}</span>${o.p?`<i class="obs-pln">${esc(obsPlaceName(e,o.p))}</i>`:''}</div>`).join('')}</div>`:'';
   const head=L.length?`<div class="lv-pdf-h">ലീവ് / പകരം / കവർ <i>Leave / cover</i> · ${L.length}</div>${L.map(row).join('')}`:'';
   return `<div class="lv-pdf">${head}${notes}</div>`}
@@ -1297,7 +1310,7 @@ function rgNoteTag(pid){if(!rgSel)return;const r=rtRouteOf(pid);if(r&&!rgSel.inc
 function rgSnapshotFromForm(){const ids=rgIds(),R=rtRoutes.filter(r=>ids.includes(r.id));
   if(!rgOn||!R.length)return {routeGrid:{show:false}};
   let budget=RG_PLACES_MAX;const routes=[];
-  for(const r of R){const p=[];for(const pl of r.places){if(budget<=0)break;budget--;p.push({i:pl.id,n:pl.n})}if(p.length)routes.push({id:r.id,n:r.name,p})}
+  for(const r of R){const p=[];for(const pl of r.places){if(budget<=0)break;budget--;p.push({i:pl.id,n:pl.n,...(pl.s?{s:pl.s}:{})})}const sc=rtSecs(r).map(s=>({i:s.id,n:s.n,w:wkClone(s.w)}));if(p.length)routes.push({id:r.id,n:r.name,p,...(sc.length?{sc}:{})})}
   return {routeGrid:{show:routes.length>0,routes,t0:rgTexts().n}}}
 let rgPendOpen=new Set();
 function rgRender(){try{if(typeof wkCommitPending==='function')wkCommitPending();const box=$('#fRgWrap');if(!box)return;
@@ -1313,13 +1326,22 @@ function rgRender(){try{if(typeof wkCommitPending==='function')wkCommitPending()
   const attPh=pid=>curPhotos.filter(p=>!p.removed&&!isTeamKind(p.kind)&&!p.sw&&p.rp===pid);
   const thumbs=pid=>attPh(pid).map(p=>`<div class="rg-th wk-th" data-wksheet="${p.id}"><img src="${src(p)}" alt=""><button type="button" data-id="${p.id}" aria-label="remove photo">×</button>${wkBadgeHTML(p)}</div>`).join('');
   let h=`<div class="rg-sub">റൂട്ട് തിരഞ്ഞെടുക്കുക <span class="en">(Routes covered by this entry)</span></div><div class="rg-chips">${chips}</div>`;
-  for(const r of all.filter(r=>ids.includes(r.id))){const pend=[],done=[];r.places.forEach(p=>(tg.has(p.id)?done:pend).push(p));
-    h+=`<div class="rg-r" data-rgid="${esc(r.id)}"><div class="rg-rh"><b>🛣️ ${esc(r.name)}</b><span class="rg-cntp">അറ്റൻഡ് ചെയ്തത് ${done.length} / ആകെ ${r.places.length}</span>${wkSumPill(wkPhotosOfRoute(r.id),'route:'+r.id)}</div>`;
-    if(done.length){const attN=done.reduce((n,p)=>n+attPh(p.id).length,0);
-      const bulk=attN>1?`<button type="button" class="rg-wkall" data-wkrouteall="${esc(r.id)}">👷 ഈ റൂട്ടിലെ എല്ലാ ഫോട്ടോകളിലും <span class="en">(Apply to every attendance photo on this route)</span></button>`:'';
-      h+=`<div class="rg-ah">അറ്റൻഡ് ചെയ്തവ <span class="en">(Attended)</span> · ${done.length}</div>`+bulk+done.map(p=>`<div class="rg-pl done" data-rpid="${esc(p.id)}"><div class="rg-pn"><b>✓ ${esc(p.n)}</b><small>${tg.get(p.id)?tg.get(p.id)+' ഫോട്ടോ':'പ്രത്യേക ജോലി'}</small></div><div class="rg-thumbs">${thumbs(p.id)}</div><div class="rg-bt">${cam(p.id,'📷 ഫോട്ടോ ചേർക്കുക')}</div></div>`).join('')}
-    if(pend.length){const pendOpen=rgPendOpen.has(r.id)?' open':'';
-      h+=`<details class="rg-pendbox"${pendOpen} data-rgpend="${esc(r.id)}"><summary>ഫോട്ടോ ബാക്കി <span class="en">(Not yet attended)</span> · ${pend.length} <span class="rg-caret" aria-hidden="true">▾</span></summary><div class="rg-pendlist">`+pend.map(p=>`<div class="rg-pl rg-pendrow" data-rpid="${esc(p.id)}"><div class="rg-pn"><b>${esc(p.n)}</b>${p.t?`<small>${esc(p.t)}</small>`:''}</div><div class="rg-bt">${cam(p.id,'📷 <span class="rg-blab">ഫോട്ടോ ചേർക്കുക</span>')}</div></div>`).join('')+`</div></details>`}
+  const secHead=(sec,places)=>{const dn=places.filter(p=>tg.has(p.id)).length;const t=sec?secToday(sec,wkLeave):null;const who=sec?secWhoHTML(sec,wkLeave):'';
+    const warn=t&&t.miss.length?`<div class="rg-secw" role="note">⚠️ ${esc(t.miss.join(', '))} ലീവിലാണ് – പകരം ആളെ നൽകിയിട്ടില്ല. ഫോട്ടോയിൽ പേര് ചേർക്കുക. <span class="en">(On leave, no replacement – add names on the photos.)</span></div>`:'';
+    return `<div class="rg-sech" data-rgsec="${sec?esc(sec.id):'_'}"><div class="rg-sech-t"><b>📍 ${esc(sec?sec.n:'മറ്റ് സ്ഥലങ്ങൾ')}</b><span class="rg-cntp">അറ്റൻഡ് ${dn} / ${places.length}</span></div>${sec?(who?`<div class="rg-sech-w">👷 ${who}</div>`:'<div class="rg-sech-w mut">👷 ജോലിക്കാരെ നൽകിയിട്ടില്ല – പൊതുവായ സ്ഥിരം പേരുകൾ വരും</div>'):''}${warn}</div>`};
+  for(const r of all.filter(r=>ids.includes(r.id))){
+    const part=(places,key,sid)=>{const pend=[],done=[];places.forEach(p=>(tg.has(p.id)?done:pend).push(p));let o='';
+      if(done.length){const attN=done.reduce((n,p)=>n+attPh(p.id).length,0);
+        const bulk=attN>1?(sid?`<button type="button" class="rg-wkall" data-wksecall="${esc(r.id)}|${esc(sid)}">👷 ഈ ഭാഗത്തെ എല്ലാ ഫോട്ടോകളിലും <span class="en">(Apply to every attendance photo in this section)</span></button>`:`<button type="button" class="rg-wkall" data-wkrouteall="${esc(r.id)}">👷 ഈ റൂട്ടിലെ എല്ലാ ഫോട്ടോകളിലും <span class="en">(Apply to every attendance photo on this route)</span></button>`):'';
+        o+=`<div class="rg-ah">അറ്റൻഡ് ചെയ്തവ <span class="en">(Attended)</span> · ${done.length}</div>`+bulk+done.map(p=>`<div class="rg-pl done" data-rpid="${esc(p.id)}"><div class="rg-pn"><b>✓ ${esc(p.n)}</b><small>${tg.get(p.id)?tg.get(p.id)+' ഫോട്ടോ':'പ്രത്യേക ജോലി'}</small></div><div class="rg-thumbs">${thumbs(p.id)}</div><div class="rg-bt">${cam(p.id,'📷 ഫോട്ടോ ചേർക്കുക')}</div></div>`).join('')}
+      if(pend.length){const pendOpen=rgPendOpen.has(key)?' open':'';
+        o+=`<details class="rg-pendbox"${pendOpen} data-rgpend="${esc(key)}"><summary>ഫോട്ടോ ബാക്കി <span class="en">(Not yet attended)</span> · ${pend.length} <span class="rg-caret" aria-hidden="true">▾</span></summary><div class="rg-pendlist">`+pend.map(p=>`<div class="rg-pl rg-pendrow" data-rpid="${esc(p.id)}"><div class="rg-pn"><b>${esc(p.n)}</b>${p.t?`<small>${esc(p.t)}</small>`:''}</div><div class="rg-bt">${cam(p.id,'📷 <span class="rg-blab">ഫോട്ടോ ചേർക്കുക</span>')}</div></div>`).join('')+`</div></details>`}
+      return o};
+    h+=`<div class="rg-r" data-rgid="${esc(r.id)}"><div class="rg-rh"><b>🛣️ ${esc(r.name)}</b><span class="rg-cntp">അറ്റൻഡ് ചെയ്തത് ${r.places.filter(p=>tg.has(p.id)).length} / ആകെ ${r.places.length}</span>${wkSumPill(wkPhotosOfRoute(r.id),'route:'+r.id)}</div>`;
+    const secs=rtSecs(r);
+    if(secs.length){const groups=secs.map(s=>({sec:s,places:r.places.filter(p=>p.s===s.id)})).filter(g=>g.places.length);const un=r.places.filter(p=>!p.s||!rtSecById(r,p.s));if(un.length&&groups.length)groups.push({sec:null,places:un});
+      if(!groups.length)h+=part(r.places,r.id);else groups.forEach(g=>{h+=`<div class="rg-sg">${secHead(g.sec,g.places)}${part(g.places,r.id+':'+(g.sec?g.sec.id:'_'),g.sec?g.sec.id:'')}</div>`})}
+    else h+=part(r.places,r.id);
     h+=swRouteHTML(r)+`</div>`}
   body.innerHTML=h;wkSyncApplyBtn()}catch(e){}}
 
@@ -1404,6 +1426,11 @@ function rgWkApplyRoute(rid){const R=rtRoutes.find(r=>r.id===rid);if(!R)return;
   const ph=wkWorkLive().filter(p=>!p.sw&&p.rp&&ids.has(p.rp));
   const src=ph.find(p=>wkHas(p.wk));if(!src)return toast('⚠️ പേരുകളില്ല (No names to copy)');
   return wkCopyTo(src,ph.filter(p=>p.id!==src.id),'ഈ റൂട്ടിലെ മറ്റ് ഫോട്ടോകളിൽ മറ്റ് പേരുകളുണ്ട്. മാറ്റണോ? (Other attendance photos on this route have different names. Replace them?)')}
+function rgWkApplySection(rid,sid){const R=rtRoutes.find(r=>r.id===rid);if(!R)return;
+  const ids=new Set((R.places||[]).filter(p=>p.s===sid).map(p=>p.id));
+  const ph=wkWorkLive().filter(p=>!p.sw&&p.rp&&ids.has(p.rp));
+  const src=ph.find(p=>wkHas(p.wk));if(!src)return toast('⚠️ പേരുകളില്ല (No names to copy)');
+  return wkCopyTo(src,ph.filter(p=>p.id!==src.id),'ഈ ഭാഗത്തെ മറ്റ് ഫോട്ടോകളിൽ മറ്റ് പേരുകളുണ്ട്. മാറ്റണോ? (Other attendance photos in this section have different names. Replace them?)')}
 function initRgUi(){if(initRgUi.ok)return;initRgUi.ok=1;initLvUi();const w=$('#fRgWrap');
   if(w){w.addEventListener('toggle',ev=>{const d=ev.target.closest&&ev.target.closest('details.rg-pendbox');if(!d)return;const id=d.dataset.rgpend;if(!id)return;if(d.open)rgPendOpen.add(id);else rgPendOpen.delete(id)},true);
     w.addEventListener('change',ev=>{if(ev.target.id==='fRgShow'){rgOn=ev.target.checked;rgRender();persistDraft()}});
@@ -1412,6 +1439,8 @@ function initRgUi(){if(initRgUi.ok)return;initRgUi.ok=1;initLvUi();const w=$('#f
       if(c){const id=c.dataset.rgroute;if(!rgSel)rgSel=rgAutoIds();rgSel=rgSel.includes(id)?rgSel.filter(x=>x!==id):[...rgSel,id];rgRender();persistDraft();return}
       const t=ev.target.closest('[data-rgwk]');
       if(t){ev.preventDefault();const id=t.dataset.rgwk;if(rgWkOpen.has(id))rgWkOpen.delete(id);else rgWkOpen.add(id);rgRender();return}
+      const sa=ev.target.closest('[data-wksecall]');
+      if(sa){ev.preventDefault();const [a,b]=String(sa.dataset.wksecall).split('|');void rgWkApplySection(a,b);return}
       const all=ev.target.closest('[data-wkrouteall]');
       if(all){ev.preventDefault();void rgWkApplyRoute(all.dataset.wkrouteall)}})}
   const tn=$('#rgTxtN');
@@ -1464,10 +1493,19 @@ function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new 
     work.filter(p=>p.sw&&ids.has(pp[p.id])).forEach(p=>used.add(p));
     const names={};places.forEach(pl=>names[pl.i]=pl.n);
     const swH=(Array.isArray(e.swItems)?e.swItems:[]).filter(it=>it&&it.r===R.id).map(it=>swBlockHTML(e,work,used,it,names)).join('');
-    secs.push({R,places,done,cells,swH,sharedWk})});
+    secs.push({R,places,done,cells,swH,sharedWk,cs:built.map(x=>x.pl.s||'')})});
   const wn=names.slice(0,5).join(', ');
   const html=secs.map((S,i)=>{const col=S.cells.some(c=>c.includes('rg-ph'))?3:4;
-    const rows=[];for(let k=0;k<S.cells.length;k+=col)rows.push(`<div class="rg-row rg-c${col}">${S.cells.slice(k,k+col).join('')}</div>`);
+    const rowsOf=cl=>{const o=[];for(let k=0;k<cl.length;k+=col)o.push(`<div class="rg-row rg-c${col}">${cl.slice(k,k+col).join('')}</div>`);return o};
+    let rows;const scl=Array.isArray(S.R.sc)?S.R.sc:[];
+    if(scl.length&&S.cs.some(s=>s&&scl.some(x=>x.i===s))){rows=[];
+      const parts=scl.map(sc=>({sc,ix:S.cs.map((s,ix)=>s===sc.i?ix:-1).filter(ix=>ix>=0)})).filter(p=>p.ix.length);
+      const un=S.cs.map((s,ix)=>(!s||!scl.some(x=>x.i===s))?ix:-1).filter(ix=>ix>=0);if(un.length)parts.push({sc:null,ix:un});
+      parts.forEach(p=>{const cl=p.ix.map(ix=>S.cells[ix]);const a=cl.filter(c=>c.includes('rg-ph')).length;
+        const who=p.sc?secWhoHTML({id:p.sc.i,n:p.sc.n,w:p.sc.w},e.wkLeave):'';
+        rows.push(`<div class="rg-sh"><b>${esc(p.sc?p.sc.n:'മറ്റ് സ്ഥലങ്ങൾ')}</b>${who?` · <span class="rg-sw">${who}</span>`:''} · <span class="rg-sc">അറ്റൻഡ് ${a}/${cl.length}</span></div>`);
+        rowsOf(cl).forEach(r=>rows.push(r))})}
+    else rows=rowsOf(S.cells);
     const last=i===secs.length-1;const pct=S.places.length?Math.round(S.done/S.places.length*100):0;
     const pill=`<div class="rg-official"><span>For Official Use Only</span></div>`;
     const swH=S.swH||'';
@@ -1481,7 +1519,8 @@ function rgStatusHTML(e,photos){const g=e&&e.routeGrid;if(!g||!g.show||!Array.is
   (Array.isArray(e.swItems)?e.swItems:[]).forEach(it=>{const ph=(photos||[]).filter(p=>p.sw===it.i);if(!ph.length)return;(it.p||[]).forEach(id=>have.add(id));ph.forEach(p=>{const id=pp[p.id];if(id)have.add(id)})});
   const lines=g.routes.map(R=>{const pl=R.p||[];const dn=pl.filter(x=>have.has(x.i));const pend=pl.filter(x=>!have.has(x.i));
     const pn=pend.slice(0,12).map(x=>esc(x.n)).join(', ')+(pend.length>12?` +${pend.length-12}`:'');
-    return `<div class="rg-sline"><b>🛣️ ${esc(R.n||'')}</b> · അറ്റൻഡ് ചെയ്തത് ${dn.length} / ആകെ ${pl.length}${pend.length?`<div class="rg-pend">ഫോട്ടോ ഇല്ലാത്തവ: ${pn}</div>`:''}</div>`}).join('');
+    const st=Array.isArray(R.sc)&&R.sc.length?R.sc.map(s=>{const m=pl.filter(x=>x.s===s.i);return m.length?`${esc(s.n)} ${m.filter(x=>have.has(x.i)).length}/${m.length}`:''}).filter(Boolean).join(' · '):'';
+    return `<div class="rg-sline"><b>🛣️ ${esc(R.n||'')}</b> · അറ്റൻഡ് ചെയ്തത് ${dn.length} / ആകെ ${pl.length}${st?` <span class="rg-ssec">(${st})</span>`:''}${pend.length?`<div class="rg-pend">ഫോട്ടോ ഇല്ലാത്തവ: ${pn}</div>`:''}</div>`}).join('');
   return `<div class="rg-stat"><div class="rp-sub">🛣️ റൂട്ട് ഗ്രിഡ് <i>Route grid</i></div>${lines}</div>`}
 function phNoteFieldHTML(p,ph){const n=String(p&&p.note||''),len=Math.min(n.length,PH_NOTE_MAX);
   return `<div class="phnote-w"><textarea class="phnote" lang="ml" rows="4" maxlength="${PH_NOTE_MAX}" placeholder="${ph}" data-id="${p.id}" aria-describedby="phn-${p.id}">${esc(n)}</textarea><div class="phnote-cnt" id="phn-${p.id}" aria-live="polite"><span class="phnote-n">${len}</span> / ${PH_NOTE_MAX}</div></div>`}
@@ -1644,7 +1683,7 @@ let route=[],rtRoutes=[],rtRidMap=new Map(),rtCurId='',rtDirty=false,rtEditId=''
 const RT_ROUTES_MAX=10,RT_RNAME_MAX=60,RT_TOTAL_MAX=1000;
 const rtKey=k=>'rt.'+k+'.'+(me&&me.uid||'x');
 function rtNorm(p){if(!p||typeof p!=='object')return null;const n=String(p.n||'').trim().slice(0,RT_NAME_MAX);if(!n)return null;
-  const lv=/^\d{4}-\d{2}-\d{2}$/.test(p.lv||'')?p.lv:'';return {id:String(p.id||rtNewId()).slice(0,24),n,t:String(p.t||'').trim().slice(0,RT_TYPE_MAX)||RT_TYPES[0],...(lv?{lv}:{})}}
+  const lv=/^\d{4}-\d{2}-\d{2}$/.test(p.lv||'')?p.lv:'';const s=String(p.s||'').slice(0,24);return {id:String(p.id||rtNewId()).slice(0,24),n,t:String(p.t||'').trim().slice(0,RT_TYPE_MAX)||RT_TYPES[0],...(lv?{lv}:{}),...(s?{s}:{})}}
 function rtNewId(){return 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function rtDow(s){const d=new Date((s||today())+'T12:00:00').getDay();return d===0?7:d}
 function rtWeekStart(s){return addDays(s,1-rtDow(s))}
@@ -1652,10 +1691,10 @@ function rtNewRid(){return 'g'+Date.now().toString(36)+Math.random().toString(36
 function rtDefName(i){return 'സ്ഥിരം റൂട്ട് '+i}
 /* v70 doc = {places:[…]} → one route; v71 doc = {routes:[{id,name,places}],last}. Place ids stay unique across routes. */
 function rtNormRoutes(d){let rs=[];
-  if(d&&Array.isArray(d.routes))rs=d.routes.map((r,i)=>r&&typeof r==='object'?{id:String(r.id||rtNewRid()).slice(0,24),name:String(r.name||'').trim().slice(0,RT_RNAME_MAX)||rtDefName(i+1),places:(Array.isArray(r.places)?r.places:[]).map(rtNorm).filter(Boolean)}:null).filter(Boolean);
+  if(d&&Array.isArray(d.routes))rs=d.routes.map((r,i)=>r&&typeof r==='object'?{id:String(r.id||rtNewRid()).slice(0,24),name:String(r.name||'').trim().slice(0,RT_RNAME_MAX)||rtDefName(i+1),places:(Array.isArray(r.places)?r.places:[]).map(rtNorm).filter(Boolean),...rtSecField(r.secs)}:null).filter(Boolean);
   else if(d&&Array.isArray(d.places))rs=[{id:'rt1',name:rtDefName(1),places:d.places.map(rtNorm).filter(Boolean)}];
   const seenR=new Set(),seenP=new Set();rs=rs.slice(0,RT_ROUTES_MAX);
-  rs.forEach(r=>{if(seenR.has(r.id))r.id=rtNewRid();seenR.add(r.id);r.places=r.places.slice(0,RT_MAX).filter(p=>{if(seenP.has(p.id))p.id=rtNewId();seenP.add(p.id);return true})});
+  rs.forEach(r=>{if(seenR.has(r.id))r.id=rtNewRid();seenR.add(r.id);r.places=r.places.slice(0,RT_MAX).filter(p=>{if(seenP.has(p.id))p.id=rtNewId();seenP.add(p.id);return true});const sid=new Set((r.secs||[]).map(s=>s.id));r.places.forEach(p=>{if(p.s&&!sid.has(p.s))delete p.s})});
   return rs}
 function rtRebuild(){route=rtRoutes.flatMap(r=>r.places);rtRidMap=new Map();rtRoutes.forEach(r=>r.places.forEach(p=>rtRidMap.set(p.id,r)));if(!rtRoutes.some(r=>r.id===rtCurId))rtCurId=(rtRoutes[0]||{}).id||''}
 function rtRouteOf(pid){return rtRidMap.get(pid)||null}
@@ -1674,18 +1713,124 @@ async function routeLoad(){rtLoadLocal();rvLoadIdx();rtLoaded=me.uid;refreshRtCh
     if(rtDirty){await rtPush();return}
     if(s.exists()){rtRoutes=rtNormRoutes(s.data());rtRebuild();rtSaveLocal();refreshRtChrome()}}catch(e){console.warn('routeLoad',e&&e.code)}}
 function rtPush(){rtDirty=true;rtRebuild();rtSaveLocal();refreshRtChrome();
-  const p=setDoc(doc(db,'users',me.uid,'prefs','route'),{v:2,routes:rtRoutes.slice(0,RT_ROUTES_MAX).map(r=>({id:r.id,name:r.name,places:r.places.slice(0,RT_MAX)})),last:rtLast(),updatedAt:serverTimestamp()});
+  const p=setDoc(doc(db,'users',me.uid,'prefs','route'),{v:2,routes:rtRoutes.slice(0,RT_ROUTES_MAX).map(r=>({id:r.id,name:r.name,places:r.places.slice(0,RT_MAX),...((r.secs&&r.secs.length)?{secs:r.secs}:{})})),last:rtLast(),updatedAt:serverTimestamp()});
   return p.then(()=>{rtDirty=false;rtSaveLocal();refreshRtChrome()}).catch(e=>{console.warn('rtPush',e);toast('⚠️ റൂട്ട് ക്ലൗഡിൽ സേവ് ആയില്ല (Route not saved to cloud): '+(e.code||e.message),5000)})}
 function refreshRtChrome(){const n=route.length,k=rtRoutes.length;const ci=$('#rtCardInfo');if(ci)ci.textContent=n||k?`${k} റൂട്ട് (routes) · ${n} സ്ഥലങ്ങൾ (places) ${rtDirty?'· ⏳ സിങ്ക് ബാക്കി (sync pending)':'· ☁️ സേവ് ആയി (saved)'}`:'ഇതുവരെ റൂട്ടുകൾ ഇല്ല (No routes yet) – കോടതി പരിസരം പോലെ ഓരോ റൂട്ടും പേരിട്ട് ഇവിടെ ചേർക്കുക.';
   const sy=$('#rtSync');if(sy)sy.textContent=rtDirty?'⏳ ഓഫ്‌ലൈൻ – നെറ്റ് വരുമ്പോൾ സിങ്ക് ആകും (Offline – will sync)':'☁️ സേവ് ആയി (Saved)';
   const w=$('#fRsWrap');if(w)w.hidden=!n;if($('#v-route')&&$('#v-route').classList.contains('active'))renderRtScreen()}
+
+/* ===== v84 route sections (ഭാഗങ്ങൾ): optional sub-areas of a route, each with its regular worker(s) ===== */
+const RT_SEC_MAX=30,RT_SEC_NAME_MAX=40,RT_SEC_SUGG=['കോടതിയുടെ പുറകുവശം','കോടതിയുടെ മുൻവശം'];
+function rtSecNewId(){return 's'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function rtSecNorm(list){const out=[],seen=new Set();
+  (Array.isArray(list)?list:[]).forEach(x=>{if(!x||typeof x!=='object'||out.length>=RT_SEC_MAX)return;
+    const n=String(x.n||x.name||'').replace(/\s+/g,' ').trim().slice(0,RT_SEC_NAME_MAX);if(!n)return;
+    let id=String(x.id||'').slice(0,24)||rtSecNewId();if(seen.has(id))id=rtSecNewId();seen.add(id);
+    out.push({id,n,w:wkNorm(x.w)})});
+  return out}
+function rtSecField(l){const s=rtSecNorm(l);return s.length?{secs:s}:{}}
+function rtSecs(R){return (R&&R.secs)||[]}
+function rtSecById(R,sid){return sid?(rtSecs(R).find(s=>s.id===sid)||null):null}
+function rtSecOfPlace(pid){const R=rtRouteOf(pid);if(!R)return null;const p=R.places.find(x=>x.id===pid);const sec=p&&p.s?rtSecById(R,p.s):null;return sec?{R,sec}:null}
+function rtAllSecs(){return rtRoutes.flatMap(R=>rtSecs(R).map(sec=>({R,sec})))}
+function rtSecLabel(R,sec){return rtRoutes.filter(r=>rtSecs(r).length).length>1?`${R.name} › ${sec.n}`:sec.n}
+function rtSecWhoText(sec){return wkNorm(sec&&sec.w).map(x=>x.n.join(', ')).join(', ')}
+/* who is on duty in a section today: regular workers minus those on leave, plus their replacement / neighbour-cover names */
+function secToday(sec,leave){const L=lvNorm(leave),out={wk:[],names:[],tags:{},off:[],miss:[]};if(!sec)return out;
+  const w=wkNorm(sec.w),inSec=new Set();w.forEach(x=>x.n.forEach(n=>inSec.add(nameKey(n))));
+  const recOf=n=>L.find(l=>nameKey(l.n)===nameKey(n));
+  const linked=L.filter(l=>l.sc===sec.id&&!inSec.has(nameKey(l.n)));
+  const roles=w.map(x=>({r:x.r,n:x.n.slice()}));
+  linked.forEach(l=>{const g=roles.find(x=>x.r===l.r);if(g)g.n.push(l.n);else roles.push({r:l.r,n:[l.n]})});
+  const have=new Set();roles.forEach(x=>x.n.forEach(n=>{if(!recOf(n))have.add(nameKey(n))}));
+  roles.forEach(x=>{const keep=[];
+    x.n.forEach(n=>{const rec=recOf(n);
+      if(!rec){keep.push(n);return}
+      out.off.push({n,k:rec.k||''});
+      const rep=rec.k==='sub'?rec.subs:rec.k==='nbr'?rec.nbr:[];const tag=rec.k==='sub'?'sub':'nbr';
+      if(!rep.length){out.miss.push(n);return}
+      rep.forEach(m=>{const key=nameKey(m);if(have.has(key))return;have.add(key);keep.push(m);out.tags[key]=tag})});
+    if(keep.length)out.wk.push({r:x.r,n:keep})});
+  out.wk=wkNorm(out.wk);out.wk.forEach(x=>x.n.forEach(n=>out.names.push({n,tag:out.tags[nameKey(n)]||''})));
+  return out}
+function secTagHTML(t,tag){return tag==='sub'?esc(t)+' <i>(പകരം)</i>':tag==='nbr'?esc(t)+' <i>(കവർ)</i>':esc(t)}
+function secWhoHTML(sec,leave){const t=secToday(sec,leave),bits=[];
+  if(t.names.length)bits.push(t.names.map(x=>secTagHTML(x.n,x.tag)).join(', '));
+  if(t.miss.length)bits.push(esc(t.miss.join(', '))+' ലീവ് – പകരം ആളില്ല');
+  else if(t.off.length&&t.names.length)bits.push(esc(t.off.map(x=>x.n).join(', '))+' ലീവ്');
+  return bits.join(' – ')}
+function wkPrefillFor(pid){const h=pid&&rtSecOfPlace(pid);if(h&&wkNorm(h.sec.w).length)return secToday(h.sec,wkLeave).wk;return wkPrefill()}
+function rtAssign(pids,sid){const R=rtCur();if(!R)return 0;const set=new Set(pids||[]);if(sid&&!rtSecById(R,sid))return 0;let n=0;
+  R.places.forEach(p=>{if(!set.has(p.id))return;if(sid){if(p.s!==sid){p.s=sid;n++}}else if(p.s){delete p.s;n++}});
+  if(n)rtPush();return n}
+let rtSecEditId='',rtSecDraft={n:'',w:[]},rtSelMode=false,rtSel=new Set();
+function rtSecReset(){rtSecEditId='';rtSecDraft={n:'',w:[]};rtSelMode=false;rtSel=new Set();const d=$('#rtSecForm');if(d)d.open=false;if($('#rtSecName'))$('#rtSecName').value='';if($('#rtSecWName'))$('#rtSecWName').value=''}
+function rtSecRoleList(){const out=[...WK_PRESET];wkNormCrew(wkCrew).forEach(x=>{if(!out.includes(x.r))out.push(x.r)});(wkRoles||[]).forEach(r=>{r=wkCleanRole(r);if(r&&!out.includes(r))out.push(r)});return out.slice(0,12)}
+function rtSecNameChips(){const out=[];const add=n=>{n=wkCleanName(n);if(n&&!out.includes(n))out.push(n)};
+  wkNormCrew(wkCrew).forEach(x=>x.n.forEach(i=>add(i.n)));(wkNames||[]).forEach(add);return out.slice(0,10)}
+function rtSecRenderForm(){if(!$('#rtSecForm'))return;
+  const R=rtCur();const used=new Set(rtSecs(R).map(s=>s.n));
+  $('#rtSecSug').innerHTML=RT_SEC_SUGG.filter(s=>!used.has(s)).map(s=>`<button type="button" class="lv-chip" data-rtsecsug="${esc(s)}">${esc(s)}</button>`).join('');
+  $('#rtSecSugWrap').hidden=!$('#rtSecSug').innerHTML;
+  const sel=$('#rtSecRole'),cur=sel.value;sel.innerHTML=rtSecRoleList().map(r=>`<option value="${esc(r)}">${esc(wkRoleLabel(r))}</option>`).join('')+'<option value="__other">➕ മറ്റ് ജോലി – ടൈപ്പ് ചെയ്യുക (Other – type)</option>';
+  if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur;$('#rtSecRoleOther').hidden=sel.value!=='__other';
+  $('#rtSecChips').innerHTML=rtSecNameChips().map(n=>`<button type="button" class="lv-chip" data-rtsecchip="${esc(n)}">${esc(n)}</button>`).join('');
+  $('#rtSecWorkers').innerHTML=wkNorm(rtSecDraft.w).map(x=>`<div class="rt-sw"><b>${esc(x.r)}</b>${x.n.map(n=>`<span class="lv-pill">${esc(n)}<button type="button" data-rtsecwx="${esc(x.r)}" data-n="${esc(n)}" aria-label="നീക്കം ചെയ്യുക (Remove)">×</button></span>`).join('')}</div>`).join('')||'<p class="hint" style="margin:4px 0">ജോലിക്കാരെ ചേർത്തിട്ടില്ല (No workers added)</p>';
+  $('#rtSecSave').innerHTML=rtSecEditId?'💾 ഭാഗം സേവ് ചെയ്യുക <span class="en">(Save section)</span>':'➕ ഭാഗം ചേർക്കുക <span class="en">(Add section)</span>';
+  $('#rtSecCancel').hidden=!rtSecEditId;$('#rtSecSum').innerHTML=rtSecEditId?'✏️ ഭാഗം തിരുത്തുന്നു <span class="en">(Editing section)</span>':'➕ പുതിയ ഭാഗം <span class="en">(New section)</span>'}
+function rtSecWAdd(){const sel=$('#rtSecRole');const r=wkCleanRole(sel.value==='__other'?$('#rtSecRoleOther').value:sel.value);const n=wkCleanName($('#rtSecWName').value);
+  if(!r){toast('ജോലിയുടെ പേര് നൽകുക (Enter the job name)');return}if(!n){toast('ജോലിക്കാരുടെ പേര് നൽകുക (Enter a worker name)');$('#rtSecWName').focus();return}
+  rtSecDraft.w=wkNorm([...wkNorm(rtSecDraft.w),{r,n:[n]}]);$('#rtSecWName').value='';rtSecRenderForm();$('#rtSecWName').focus()}
+function rtSecSave(){const R=rtCur();if(!R)return;const n=String($('#rtSecName').value||'').replace(/\s+/g,' ').trim().slice(0,RT_SEC_NAME_MAX);
+  if(!n){toast('ഭാഗത്തിന്റെ പേര് നൽകുക (Enter a section name)');$('#rtSecName').focus();return}
+  if($('#rtSecWName').value.trim())rtSecWAdd();
+  const list=rtSecs(R);if(list.some(s=>s.id!==rtSecEditId&&s.n.toLowerCase()===n.toLowerCase())){toast('ഈ പേരിൽ ഭാഗം ഉണ്ട് (A section with this name exists)');return}
+  const w=wkNorm(rtSecDraft.w);
+  if(rtSecEditId){const s=list.find(x=>x.id===rtSecEditId);if(s){s.n=n;s.w=w}}
+  else{if(list.length>=RT_SEC_MAX){toast(`പരമാവധി ${RT_SEC_MAX} ഭാഗങ്ങൾ (Max ${RT_SEC_MAX} sections)`);return}
+    R.secs=list.concat([{id:rtSecNewId(),n,w}])}
+  const was=!!rtSecEditId;rtSecReset();rtPush();renderRouteList();toast(was?'✅ ഭാഗം തിരുത്തി (Section updated)':'✅ ഭാഗം ചേർത്തു – ഇനി സ്ഥലങ്ങൾ ഈ ഭാഗത്തേക്ക് മാറ്റുക (Section added – now assign places)',3500)}
+function rtSecStart(id){const R=rtCur(),s=rtSecById(R,id);if(!s)return;rtSecEditId=id;rtSecDraft={n:s.n,w:wkClone(s.w)};$('#rtSecName').value=s.n;$('#rtSecForm').open=true;rtSecRenderForm();$('#rtSecForm').scrollIntoView({block:'center'});$('#rtSecName').focus()}
+async function rtSecDelete(id){const R=rtCur(),s=rtSecById(R,id);if(!R||!s)return;const k=R.places.filter(p=>p.s===id).length;
+  if(!await ask(`🗑️ «${s.n}» ഭാഗം നീക്കണോ? ഇതിലെ ${k} സ്ഥലങ്ങൾ റൂട്ടിൽ തന്നെ ഉണ്ടാകും (ഭാഗം ഇല്ലാതെ). (Delete this section? Its ${k} places stay in the route, unassigned.)`,{yes:'നീക്കുക',danger:true}))return;
+  R.places.forEach(p=>{if(p.s===id)delete p.s});R.secs=rtSecs(R).filter(x=>x.id!==id);if(!R.secs.length)delete R.secs;if(rtSecEditId===id)rtSecReset();rtPush();renderRouteList()}
+function rtSecMove(id,dir){const R=rtCur();if(!R)return;const a=rtSecs(R),i=a.findIndex(s=>s.id===id),j=i+dir;if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];rtPush();renderRouteList();const b=$(`#rtSecList [data-secmv="${dir}"][data-id="${id}"]`);if(b)b.focus()}
+function rtSecOptionsHTML(R,cur,none){return `<option value="">${none||'— ഭാഗമില്ല (No section) —'}</option>`+rtSecs(R).map(s=>`<option value="${esc(s.id)}"${s.id===cur?' selected':''}>${esc(s.n)}</option>`).join('')}
+function rtSecRenderList(){const R=rtCur();if(!$('#rtSecList'))return;const L=rtSecs(R);
+  $('#rtSecList').innerHTML=L.length?L.map((s,i)=>{const k=R.places.filter(p=>p.s===s.id).length,who=rtSecWhoText(s);
+    return `<div class="rt-row rt-secrow" data-sec="${esc(s.id)}"><div class="rt-main"><b>📍 ${esc(s.n)}</b><small>${k} സ്ഥലങ്ങൾ (places)${who?' · 👷 '+esc(who):' · ജോലിക്കാരെ നൽകിയിട്ടില്ല'}</small></div><div class="rt-acts"><button type="button" class="rt-ib" data-secmv="-1" data-id="${esc(s.id)}" aria-label="Move section up"${i?'':' disabled'}>▲</button><button type="button" class="rt-ib" data-secmv="1" data-id="${esc(s.id)}" aria-label="Move section down"${i<L.length-1?'':' disabled'}>▼</button><button type="button" class="rt-ib" data-secedit="${esc(s.id)}" aria-label="Edit section">✏️</button><button type="button" class="rt-ib del" data-secdel="${esc(s.id)}" aria-label="Delete section">🗑</button></div></div>`}).join('')
+    +(R.places.some(p=>!p.s)?`<p class="hint" style="margin:4px 0 0">ഭാഗം ഇല്ലാത്ത ${R.places.filter(p=>!p.s).length} സ്ഥലങ്ങൾ ഉണ്ട് (unassigned – allowed)</p>`:''):'<p class="hint" style="margin:2px 0 6px">ഭാഗങ്ങൾ ഇല്ല – റൂട്ട് പഴയതുപോലെ ഒറ്റ പട്ടികയായി കാണും. (No sections – the route works as one list.)</p>'}
+function rtSecRefreshBar(){const R=rtCur(),L=rtSecs(R),bar=$('#rtSelBar'),tg=$('#rtSelToggle');if(!bar||!tg)return;
+  tg.hidden=!L.length;tg.setAttribute('aria-pressed',String(rtSelMode&&!!L.length));bar.hidden=!(rtSelMode&&L.length);
+  const t=$('#rtSelTarget');if(t){const v=t.value;t.innerHTML=rtSecOptionsHTML(R,'','— ഭാഗമില്ല (Unassigned) —');if(v&&[...t.options].some(o=>o.value===v))t.value=v}
+  $('#rtSelCount').textContent=`${rtSel.size} തിരഞ്ഞെടുത്തു (selected)`}
+function rtSecRefreshPlaceSelects(){const R=rtCur(),has=rtSecs(R).length>0;
+  ['rtPlaceSec','rtBulkSec'].forEach(id=>{const s=$('#'+id);if(!s)return;const v=s.value;s.innerHTML=rtSecOptionsHTML(R,'');if(v&&[...s.options].some(o=>o.value===v))s.value=v;const w=$('#'+id+'Wrap');if(w)w.hidden=!has})}
+function rtSecInitUi(){if(!$('#rtSecForm')||rtSecInitUi.ok)return;rtSecInitUi.ok=1;
+  $('#rtSecName').oninput=()=>{rtSecDraft.n=$('#rtSecName').value};
+  $('#rtSecRole').onchange=()=>{$('#rtSecRoleOther').hidden=$('#rtSecRole').value!=='__other';if(!$('#rtSecRoleOther').hidden)$('#rtSecRoleOther').focus()};
+  $('#rtSecWAdd').onclick=rtSecWAdd;$('#rtSecSave').onclick=rtSecSave;$('#rtSecCancel').onclick=()=>{rtSecReset();rtSecRenderForm()};
+  $('#rtSecWName').onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();rtSecWAdd()}};$('#rtSecName').onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();$('#rtSecWName').focus()}};
+  $('#rtSecForm').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+    if(b.dataset.rtsecsug){$('#rtSecName').value=b.dataset.rtsecsug;rtSecDraft.n=b.dataset.rtsecsug;return}
+    if(b.dataset.rtsecchip){$('#rtSecWName').value=b.dataset.rtsecchip;rtSecWAdd();return}
+    if(b.dataset.rtsecwx){rtSecDraft.w=wkNorm(rtSecDraft.w).map(x=>x.r!==b.dataset.rtsecwx?x:{r:x.r,n:x.n.filter(n=>n!==b.dataset.n)}).filter(x=>x.n.length);rtSecRenderForm()}});
+  $('#rtSecList').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;if(d.secedit)rtSecStart(d.secedit);else if(d.secdel)void rtSecDelete(d.secdel);else if(d.secmv)rtSecMove(d.id,+d.secmv)};
+  $('#rtSelToggle').onclick=()=>{rtSelMode=!rtSelMode;if(!rtSelMode)rtSel=new Set();renderRouteList()};
+  $('#rtSelAll').onclick=()=>{$$('#rtList [data-rtpick]').forEach(c=>{rtSel.add(c.dataset.rtpick);c.checked=true});rtSecRefreshBar()};
+  $('#rtSelNone').onclick=()=>{rtSel=new Set();$$('#rtList [data-rtpick]').forEach(c=>{c.checked=false});rtSecRefreshBar()};
+  $('#rtSelApply').onclick=()=>{const R=rtCur();if(!R)return;if(!rtSel.size){toast('ആദ്യം സ്ഥലങ്ങൾ തിരഞ്ഞെടുക്കുക (Select places first)');return}
+    const sid=$('#rtSelTarget').value,s=rtSecById(R,sid),k=rtSel.size;rtAssign([...rtSel],sid);rtSel=new Set();renderRouteList();
+    toast(`✅ ${k} സ്ഥലങ്ങൾ ${s?'«'+s.n+'» ഭാഗത്തേക്ക് മാറ്റി':'ഭാഗമില്ലാതെ ആക്കി'} (assigned)`,3500)};
+  $('#rtList').addEventListener('change',ev=>{const sl=ev.target.closest('[data-rtsec]');if(sl){const R=rtCur();const s=rtSecById(R,sl.value);rtAssign([sl.dataset.rtsec],sl.value);renderRouteList();toast(s?`📍 «${s.n}»`:'📍 ഭാഗമില്ല (No section)',1800);return}
+    const pk=ev.target.closest('[data-rtpick]');if(pk){if(pk.checked)rtSel.add(pk.dataset.rtpick);else rtSel.delete(pk.dataset.rtpick);rtSecRefreshBar()}})}
 /* ---- settings screen ---- */
 function rtTypeOptions(sel){const ts=rtTypeOrder(route);const s=$(sel);if(!s)return;const v=s.value;s.innerHTML=ts.map(t=>`<option value="${esc(t)}">${esc(rtTypeLabel(t))}</option>`).join('')+`<option value="__other">➕ മറ്റുള്ളവ – ടൈപ്പ് ചെയ്യുക (Other – type)</option>`;if(v&&[...s.options].some(o=>o.value===v))s.value=v}
 function rtTypeFrom(sel,other){const v=$(sel).value;return v==='__other'?$(other).value.trim().slice(0,RT_TYPE_MAX):v}
 function rtMode(){return $('#rtEditPanel').hidden?'list':'edit'}
 function openRoute(from,rid){rtReturn=from||'v-set';rtDirect=!!rid;if(rid&&rtRoutes.some(r=>r.id===rid)){rtCurId=rid;showRtEdit()}else showRtList();show('v-route')}
 function showRtList(){$('#rtRoutesPanel').hidden=false;$('#rtEditPanel').hidden=true;rtRnCancel();renderRtScreen();window.scrollTo(0,0)}
-function showRtEdit(){if(!rtCur())return showRtList();$('#rtRoutesPanel').hidden=true;$('#rtEditPanel').hidden=false;rtTypeOptions('#rtType');rtTypeOptions('#rtBulkType');rtCancelEdit();renderRtScreen();window.scrollTo(0,0)}
+function showRtEdit(){if(!rtCur())return showRtList();$('#rtRoutesPanel').hidden=true;$('#rtEditPanel').hidden=false;rtTypeOptions('#rtType');rtTypeOptions('#rtBulkType');rtCancelEdit();rtSecReset();renderRtScreen();window.scrollTo(0,0)}
 function renderRtScreen(){if(!$('#rtRoutesPanel'))return;if(rtMode()==='list')renderRoutesPanel();else renderRouteList()}
 /* routes list */
 function renderRoutesPanel(){const box=$('#rtRoutesList');$('#rtrCount').textContent=`${rtRoutes.length} / ${RT_ROUTES_MAX}`;$('#rtTitleSub').textContent='';
@@ -1703,26 +1848,27 @@ async function rtRouteDelete(id){const r=rtRoutes.find(x=>x.id===id);if(!r)retur
   if(!await ask(`🗑️ «${r.name}» റൂട്ടും അതിലെ ${r.places.length} സ്ഥലങ്ങളും നീക്കണോ? (Delete this route and its places?)\nപഴയ എൻട്രികളിലെ ഫോട്ടോ ടാഗുകൾ മാറില്ല (Old entries keep their place names).`,{yes:'നീക്കുക',danger:true}))return;
   rtRoutes=rtRoutes.filter(x=>x.id!==id);if(rtLast()===id)rtSetLast('');if(rtRnEdit===id)rtRnCancel();rtPush();renderRoutesPanel()}
 /* place editor (current route) */
-function rtCancelEdit(){rtEditId='';if(!$('#rtName'))return;$('#rtName').value='';$('#rtType').selectedIndex=0;$('#rtTypeOther').value='';$('#rtTypeOther').hidden=true;$('#rtSave').innerHTML='➕ ചേർക്കുക <span class="en">(Add place)</span>';$('#rtCancel').hidden=true;$('#rtFormH').innerHTML='➕ സ്ഥലം ചേർക്കുക <span class="en">(Add a place)</span>'}
-function rtStartEdit(id){const p=rtById(id);if(!p)return;rtEditId=id;rtTypeOptions('#rtType');$('#rtName').value=p.n;if([...$('#rtType').options].some(o=>o.value===p.t))$('#rtType').value=p.t;else{$('#rtType').value='__other';$('#rtTypeOther').value=p.t}$('#rtTypeOther').hidden=$('#rtType').value!=='__other';$('#rtSave').innerHTML='💾 മാറ്റം സേവ് ചെയ്യുക <span class="en">(Save change)</span>';$('#rtCancel').hidden=false;$('#rtFormH').innerHTML='✏️ തിരുത്തുന്നു <span class="en">(Editing)</span>';$('#rtName').scrollIntoView({block:'center'});$('#rtName').focus()}
+function rtCancelEdit(){const wasEd=!!rtEditId;rtEditId='';if(!$('#rtName'))return;if(wasEd&&$('#rtPlaceSec'))$('#rtPlaceSec').value='';$('#rtName').value='';$('#rtType').selectedIndex=0;$('#rtTypeOther').value='';$('#rtTypeOther').hidden=true;$('#rtSave').innerHTML='➕ ചേർക്കുക <span class="en">(Add place)</span>';$('#rtCancel').hidden=true;$('#rtFormH').innerHTML='➕ സ്ഥലം ചേർക്കുക <span class="en">(Add a place)</span>'}
+function rtStartEdit(id){const p=rtById(id);if(!p)return;rtEditId=id;rtTypeOptions('#rtType');$('#rtName').value=p.n;if([...$('#rtType').options].some(o=>o.value===p.t))$('#rtType').value=p.t;else{$('#rtType').value='__other';$('#rtTypeOther').value=p.t}$('#rtTypeOther').hidden=$('#rtType').value!=='__other';rtSecRefreshPlaceSelects();if($('#rtPlaceSec'))$('#rtPlaceSec').value=p.s&&[...$('#rtPlaceSec').options].some(o=>o.value===p.s)?p.s:'';$('#rtSave').innerHTML='💾 മാറ്റം സേവ് ചെയ്യുക <span class="en">(Save change)</span>';$('#rtCancel').hidden=false;$('#rtFormH').innerHTML='✏️ തിരുത്തുന്നു <span class="en">(Editing)</span>';$('#rtName').scrollIntoView({block:'center'});$('#rtName').focus()}
 function rtSaveOne(){const R=rtCur();if(!R)return;const n=$('#rtName').value.trim().slice(0,RT_NAME_MAX);if(!n){toast('സ്ഥലത്തിന്റെ പേര് നൽകുക (Enter a place name)');$('#rtName').focus();return}
   const t=rtTypeFrom('#rtType','#rtTypeOther');if(!t){toast('തരം ടൈപ്പ് ചെയ്യുക (Type the group name)');$('#rtTypeOther').focus();return}
-  if(rtEditId){const p=rtById(rtEditId);if(p){p.n=n;p.t=t}}
+  const sv=($('#rtPlaceSec')&&$('#rtPlaceSec').value)||'';const svOk=rtSecById(R,sv)?sv:'';
+  if(rtEditId){const p=rtById(rtEditId);if(p){p.n=n;p.t=t;if(svOk)p.s=svOk;else delete p.s}}
   else{if(R.places.length>=RT_MAX||route.length>=RT_TOTAL_MAX){toast(`പരമാവധി ${RT_MAX} സ്ഥലങ്ങൾ ഒരു റൂട്ടിൽ (Max ${RT_MAX} places per route)`);return}
     if(R.places.some(p=>p.n.toLowerCase()===n.toLowerCase()&&p.t===t)){toast('ഈ സ്ഥലം ഇതിനകം ഈ റൂട്ടിലുണ്ട് (Already in this route)');return}
-    R.places.push(rtNorm({id:rtNewId(),n,t}))}
+    R.places.push(rtNorm({id:rtNewId(),n,t,s:svOk}))}
   const wasEdit=!!rtEditId;rtCancelEdit();rtPush();rtTypeOptions('#rtType');rtTypeOptions('#rtBulkType');$('#rtType').value=t;renderRouteList();toast(wasEdit?'✅ തിരുത്തി (Updated)':'✅ ചേർത്തു (Added)')}
 function rtBulkAdd(){const R=rtCur();if(!R)return;const lines=$('#rtBulk').value.split(/\r?\n/).map(s=>s.trim().slice(0,RT_NAME_MAX)).filter(Boolean);if(!lines.length){toast('ഓരോ വരിയിലും ഒരു സ്ഥലം (One place per line)');return}
   const t=rtTypeFrom('#rtBulkType','#rtBulkTypeOther');if(!t){toast('തരം ടൈപ്പ് ചെയ്യുക (Type the group name)');return}
-  const have=new Set(R.places.map(p=>p.t+'|'+p.n.toLowerCase()));let add=0,skip=0;
-  for(const n of lines){const k=t+'|'+n.toLowerCase();if(have.has(k)||R.places.length>=RT_MAX||route.length+add>=RT_TOTAL_MAX){skip++;continue}have.add(k);R.places.push(rtNorm({id:rtNewId(),n,t}));add++}
+  const have=new Set(R.places.map(p=>p.t+'|'+p.n.toLowerCase()));let add=0,skip=0;const bsv=($('#rtBulkSec')&&$('#rtBulkSec').value)||'',bs=rtSecById(R,bsv)?bsv:'';
+  for(const n of lines){const k=t+'|'+n.toLowerCase();if(have.has(k)||R.places.length>=RT_MAX||route.length+add>=RT_TOTAL_MAX){skip++;continue}have.add(k);R.places.push(rtNorm({id:rtNewId(),n,t,s:bs}));add++}
   $('#rtBulk').value='';rtPush();rtTypeOptions('#rtType');rtTypeOptions('#rtBulkType');renderRouteList();toast(`✅ ${add} സ്ഥലങ്ങൾ ചേർത്തു (added)${skip?` · ${skip} ഒഴിവാക്കി (skipped – duplicate/limit)`:''}`,4000)}
 function rtMove(id,dir){const R=rtCur();if(!R)return;const a=R.places,i=a.findIndex(p=>p.id===id),j=i+dir;if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];rtPush();renderRouteList();const b=$(`#rtList [data-rtmv="${dir}"][data-id="${id}"]`);if(b)b.focus()}
 async function rtDelete(id){const R=rtCur(),p=rtById(id);if(!R||!p)return;if(!await ask(`🗑️ «${p.n}» റൂട്ടിൽ നിന്ന് നീക്കണോ? (Remove from route?)\nപഴയ എൻട്രികളിൽ പേര് നിലനിൽക്കും (Old entries keep the name).`,{yes:'നീക്കുക',danger:true}))return;R.places=R.places.filter(x=>x.id!==id);if(rtEditId===id)rtCancelEdit();rtPush();renderRouteList()}
 function renderRouteList(){const box=$('#rtList');if(!box)return;const R=rtCur();if(!R){showRtList();return}const L=R.places;const q=($('#rtFilter')&&$('#rtFilter').value||'').trim().toLowerCase();
-  $('#rtCount').textContent=`${L.length} / ${RT_MAX}`;$('#rtEditName').textContent=R.name;
+  $('#rtCount').textContent=`${L.length} / ${RT_MAX}`;$('#rtEditName').textContent=R.name;rtSecRenderList();rtSecRenderForm();rtSecRefreshPlaceSelects();rtSecRefreshBar();
   if(!L.length){box.innerHTML='<p class="hint">ഇതുവരെ സ്ഥലങ്ങൾ ഇല്ല. മുകളിൽ ചേർക്കുക അല്ലെങ്കിൽ ഒരുമിച്ച് പേസ്റ്റ് ചെയ്യുക. (No places yet – add above or bulk paste.)</p>';return}
-  box.innerHTML=L.map((p,i)=>{if(q&&!(p.n.toLowerCase().includes(q)||p.t.toLowerCase().includes(q)))return '';return `<div class="rt-row"><div class="rt-main"><b>${i+1}. ${esc(p.n)}</b><small>${esc(p.t)} · ${esc(rvLastText(p.id,today(),''))}</small></div><div class="rt-acts"><button type="button" class="rt-ib" data-rtmv="-1" data-id="${p.id}" aria-label="Move up"${i?'':' disabled'}>▲</button><button type="button" class="rt-ib" data-rtmv="1" data-id="${p.id}" aria-label="Move down"${i<L.length-1?'':' disabled'}>▼</button><button type="button" class="rt-ib" data-rted="${p.id}" aria-label="Edit">✏️</button><button type="button" class="rt-ib del" data-rtdel="${p.id}" aria-label="Delete">🗑</button></div></div>`}).join('')||'<p class="hint">ഒന്നും കണ്ടില്ല (No match)</p>'}
+  box.innerHTML=L.map((p,i)=>{if(q&&!(p.n.toLowerCase().includes(q)||p.t.toLowerCase().includes(q)))return '';const hasS=rtSecs(R).length>0;return `<div class="rt-row">${hasS&&rtSelMode?`<label class="rt-pk"><input type="checkbox" data-rtpick="${p.id}"${rtSel.has(p.id)?' checked':''} aria-label="തിരഞ്ഞെടുക്കുക (Select)"></label>`:''}<div class="rt-main"><b>${i+1}. ${esc(p.n)}</b><small>${esc(p.t)} · ${esc(rvLastText(p.id,today(),''))}</small>${hasS?`<label class="rt-sl"><span aria-hidden="true">📍</span><select class="rt-sel" data-rtsec="${p.id}" aria-label="ഭാഗം (Section)">${rtSecOptionsHTML(R,p.s||'')}</select></label>`:''}</div><div class="rt-acts"><button type="button" class="rt-ib" data-rtmv="-1" data-id="${p.id}" aria-label="Move up"${i?'':' disabled'}>▲</button><button type="button" class="rt-ib" data-rtmv="1" data-id="${p.id}" aria-label="Move down"${i<L.length-1?'':' disabled'}>▼</button><button type="button" class="rt-ib" data-rted="${p.id}" aria-label="Edit">✏️</button><button type="button" class="rt-ib del" data-rtdel="${p.id}" aria-label="Delete">🗑</button></div></div>`}).join('')||'<p class="hint">ഒന്നും കണ്ടില്ല (No match)</p>'}
 function rtBack(){if(rtMode()==='edit'&&!rtDirect){showRtList();return}show(rtReturn||'v-set')}
 function initRouteUi(){if(!$('#v-route'))return;
   $('#rtOpen').onclick=()=>openRoute('v-set');$('#rtBack').onclick=rtBack;$('#rtSave').onclick=rtSaveOne;$('#rtCancel').onclick=rtCancelEdit;$('#rtBulkAdd').onclick=rtBulkAdd;
@@ -1735,7 +1881,7 @@ function initRouteUi(){if(!$('#v-route'))return;
   $('#rtList').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.rtmv)rtMove(b.dataset.id,+b.dataset.rtmv);else if(b.dataset.rted)rtStartEdit(b.dataset.rted);else if(b.dataset.rtdel)rtDelete(b.dataset.rtdel)};
   if($('#fRsShow'))$('#fRsShow').addEventListener('change',persistDraft);
   $('#rtName').onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();rtSaveOne()}};
-  initRpSheet();initWkUi();initWkCrewUi();initRgUi()}
+  rtSecInitUi();initRpSheet();initWkUi();initWkCrewUi();initRgUi()}
 /* ---- visit index: entryId -> {d:date, p:[placeIds]} for MY entries only (local cache, no extra reads) ---- */
 function rvLoadIdx(){try{rvIdx=JSON.parse(localStorage.getItem(rtKey('idx'))||'{}')||{}}catch(e){rvIdx={}}try{rvMonths=JSON.parse(localStorage.getItem(rtKey('mon'))||'{}')||{}}catch(e){rvMonths={}}}
 let rvSaveT=0;function rvSaveIdx(){clearTimeout(rvSaveT);rvSaveT=setTimeout(()=>{try{const cut=addDays(today(),-400);for(const k in rvIdx)if(rvIdx[k].d<cut)delete rvIdx[k];localStorage.setItem(rtKey('idx'),JSON.stringify(rvIdx));localStorage.setItem(rtKey('mon'),JSON.stringify(rvMonths))}catch(e){}},300)}
@@ -1809,7 +1955,9 @@ function renderRpList(){const box=$('#rpList');const q=$('#rpSearch').value.trim
   if(q&&!all){const n=route.filter(p=>match(p)&&!base.includes(p)).length;if(n)h+=`<button type="button" class="rp-more" data-rpall="1">🔎 മറ്റ് റൂട്ടുകളിൽ ${n} ഫലം കൂടി – എല്ലാ റൂട്ടുകളിലും തിരയുക <small>(${n} more in other routes – search all routes)</small></button>`}
   box.innerHTML=h||'<p class="hint" style="padding:10px">ഒന്നും കണ്ടില്ല (No match) – ഫ്രീ ടെക്സ്റ്റ് ആയി എഴുതാം.</p>';$('#rpClear').hidden=!cur}
 function rpSortMode(){const m=localStorage.getItem('rt.sort')||'stale';return ['stale','az','type'].includes(m)?m:'stale'}
-function rpPick(pid){const p=curPhotos.find(x=>x.id===rpFor);if(!p)return closeRpSheet();p.rp=pid||'';if(pid)rgNoteTag(pid);{const r=pid&&rtRouteOf(pid);if(r)rtSetLast(r.id)}closeRpSheet();renderFormPhotos();persistDraft();void rvEnsureFor(formDate())}
+function rpPick(pid){const p=curPhotos.find(x=>x.id===rpFor);if(!p)return closeRpSheet();p.rp=pid||'';
+  if(pid&&!p.sw&&!isTeamKind(p.kind)&&rtSecOfPlace(pid)&&(!wkHas(p.wk)||wkSig(p.wk)===wkSig(wkPrefill()))){const sw=wkPrefillFor(pid);if(wkHas(sw))p.wk=wkClone(sw)}
+ if(pid)rgNoteTag(pid);{const r=pid&&rtRouteOf(pid);if(r)rtSetLast(r.id)}closeRpSheet();renderFormPhotos();persistDraft();void rvEnsureFor(formDate())}
 function initRpSheet(){const sh=$('#rpSheet');if(!sh)return;
   $('#rpSearch').oninput=renderRpList;$('#rpSort').onclick=ev=>{const b=ev.target.closest('button[data-sort]');if(!b)return;try{localStorage.setItem('rt.sort',b.dataset.sort)}catch(e){}renderRpList()};$('#rpClose').onclick=closeRpSheet;sh.onclick=ev=>{if(ev.target===sh)closeRpSheet()};
   $('#rpList').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.pid)rpPick(b.dataset.pid);else if(b.dataset.rpall){rpRoute='*';renderRpChips();renderRpList()}else if(b.dataset.rpgo){closeRpSheet();openRoute('v-new')}};
@@ -1827,7 +1975,7 @@ function rpSnapshotFromForm(entryDate){const live=curPhotos.filter(p=>!p.removed
   const show=!!($('#fRsShow')&&$('#fRsShow').checked&&route.length);
   /* v71: only routes that have a tagged photo in this entry (all routes if none is tagged); rows capped to keep the entry doc small */
   const tagged=rtRoutes.filter(R=>R.places.some(p=>rpv.includes(p.id)));const use=tagged.length?tagged:rtRoutes;let budget=400;const groups=[];
-  if(show)for(const R of use){const rows=[];for(const pl of R.places){if(budget<=0)break;budget--;const on=rpv.includes(pl.id),c=rvCounts(pl.id,entryDate,ex,on);rows.push({i:pl.id,n:pl.n,t:pl.t,lv:rvLast(pl.id,entryDate,ex,on),w:c.w,m:c.m})}if(rows.length)groups.push({n:R.name,rows})}
+  if(show)for(const R of use){const rows=[];for(const pl of R.places){if(budget<=0)break;budget--;const on=rpv.includes(pl.id),c=rvCounts(pl.id,entryDate,ex,on);rows.push({i:pl.id,n:pl.n,t:pl.t,lv:rvLast(pl.id,entryDate,ex,on),w:c.w,m:c.m,...(pl.s?{s:pl.s}:{})})}const sc=rtSecs(R).map(s=>({i:s.id,n:s.n,w:wkClone(s.w)}));if(rows.length)groups.push({n:R.name,rows,...(sc.length?{sc}:{})})}
   const routeSum=show?{show:true,routes:groups}:{show:false};
   return {phPlaces,rpv,rpStats,routeSum}}
 /* ---- PDF / report ---- */
@@ -1836,6 +1984,7 @@ function rpCapHTML(p,e,opts){const pid=p&&p.id&&e&&e.phPlaces&&e.phPlaces[p.id];
   const nm=opts&&opts.noName?'':`<b>📍 ${esc(s.n)}</b>`;
   return `<div class="rp-cap">${nm}${rn}<div class="rp-c2"><span class="nw">ഈ ആഴ്ച ${+s.w||0} തവണ</span> · <span class="nw">ഈ മാസം ${+s.m||0} തവണ</span></div></div>`}
 function lvCoverNameSet(e){const s=new Set();lvNorm(e&&e.wkLeave).forEach(x=>(x.nbr||[]).forEach(n=>{const t=String(n||'').trim();if(t)s.add(nameKey(t))}));return s}
+function lvSubNameSet(e){const s=new Set();lvNorm(e&&e.wkLeave).forEach(x=>(x.subs||[]).forEach(n=>{const t=String(n||'').trim();if(t)s.add(nameKey(t))}));return s}
 function lvLeaveNameSet(e){const s=new Set();lvNorm(e&&e.wkLeave).forEach(x=>{const t=String(x.n||'').trim();if(t)s.add(nameKey(t))});return s}
 function entryWorkerNames(e,photos){const cover=lvCoverNameSet(e),onLv=lvLeaveNameSet(e),out=[],seen=new Set();
   const add=(n,asCover)=>{const t=String(n||'').trim();if(!t)return;const k=nameKey(t);if(seen.has(k))return;if(onLv.has(k))return;if(cover.has(k)&&!asCover)return;seen.add(k);out.push({n:t,cover:!!(asCover||cover.has(k))})};
@@ -1844,22 +1993,28 @@ function entryWorkerNames(e,photos){const cover=lvCoverNameSet(e),onLv=lvLeaveNa
   return out}
 function rsPlaceId(row){return String(row&&(row.i||row.id||row.p)||'')}
 function rsCleanedByHTML(e,row,photos){if(!e||!row||row.lv!==e.date)return '–';
-  const pid=rsPlaceId(row),pname=nameKey(row.n),cover=lvCoverNameSet(e),ph=workPhotosOf(photos||[]);
+  const pid=rsPlaceId(row),pname=nameKey(row.n),cover=lvCoverNameSet(e),subs=lvSubNameSet(e),ph=workPhotosOf(photos||[]);
   const swIds=new Set();(e.swItems||[]).forEach(it=>{const ids=(it.p||it.places||[]).map(String);if((pid&&ids.includes(pid))||(!pid&&pname&&ids.some(id=>nameKey(typeof rpPlaceName==='function'?rpPlaceName(id):'')===pname)))swIds.add(String(it.i||it.id||''))});
   const hit=p=>{if(p.sw)return swIds.has(String(p.sw));
     if(pid&&String(p.rp||'')===pid)return true;
     if(!pid&&pname&&p.rp&&typeof rpPlaceName==='function')return nameKey(rpPlaceName(p.rp)||'')===pname;
     return false};
   const names=[],seen=new Set();
-  ph.filter(hit).forEach(p=>wkOf(p).forEach(x=>(x.n||[]).forEach(n=>{const t=String(n||'').trim();if(!t)return;const k=nameKey(t);if(seen.has(k))return;seen.add(k);names.push(cover.has(k)?esc(t)+' <i>(കവർ)</i>':esc(t))})));
+  ph.filter(hit).forEach(p=>wkOf(p).forEach(x=>(x.n||[]).forEach(n=>{const t=String(n||'').trim();if(!t)return;const k=nameKey(t);if(seen.has(k))return;seen.add(k);names.push(cover.has(k)?esc(t)+' <i>(കവർ)</i>':subs.has(k)?esc(t)+' <i>(പകരം)</i>':esc(t))})));
   return names.length?names.join(', '):'–'}
 function routeSummaryHTML(e,photos){const r=e&&e.routeSum;if(!r||!r.show)return '';
   const groups=(Array.isArray(r.routes)?r.routes:(Array.isArray(r.rows)?[{n:'',rows:r.rows}]:[])).filter(g=>g&&Array.isArray(g.rows)&&g.rows.length);if(!groups.length)return '';
   const all=groups.flatMap(g=>g.rows),done=all.filter(x=>x.lv===e.date).length;
   const lvCell=lv=>{if(!lv)return '<span class="rs-nv">ഇതുവരെ ഇല്ല</span>';const n=rtDaysBetween(lv,e.date);return n<=0?'<b>ഇന്ന് ✓</b>':`${esc(fmtDate(lv))} <i>(${n} ദിവസം മുമ്പ്)</i>`};
   const head='<thead><tr><th class="rs-ty">തരം <i>Type</i></th><th>സ്ഥലം <i>Place</i></th><th class="rs-by">ഇന്ന് ശുചീകരിച്ചവർ <i>Cleaned today by</i></th><th>അവസാനം പോയത് <i>Last visit</i></th><th>ഈ ആഴ്ച <i>Week</i></th><th>ഈ മാസം <i>Month</i></th></tr></thead>';
-  const blocks=groups.map(g=>{const body=rtTypeOrder(g.rows).map(t=>g.rows.filter(x=>x.t===t).map(x=>`<tr class="${x.lv===e.date?'done':''}"><td class="rs-ty">${esc(t)}</td><td>${esc(x.n)}</td><td class="rs-by">${rsCleanedByHTML(e,x,photos)}</td><td>${lvCell(x.lv)}</td><td class="c">${+x.w||0}</td><td class="c">${+x.m||0}</td></tr>`).join('')).join('');
-    return (g.n?`<div class="rp-sub rs-h">🛣️ ${esc(g.n)} · ${g.rows.length}</div>`:'')+`<table class="rs-tbl">${head}<tbody>${body}</tbody></table>`}).join('');
+  const tbl=rows=>{const body=rtTypeOrder(rows).map(t=>rows.filter(x=>x.t===t).map(x=>`<tr class="${x.lv===e.date?'done':''}"><td class="rs-ty">${esc(t)}</td><td>${esc(x.n)}</td><td class="rs-by">${rsCleanedByHTML(e,x,photos)}</td><td>${lvCell(x.lv)}</td><td class="c">${+x.w||0}</td><td class="c">${+x.m||0}</td></tr>`).join('')).join('');
+    return `<table class="rs-tbl">${head}<tbody>${body}</tbody></table>`};
+  const blocks=groups.map(g=>{const sc=Array.isArray(g.sc)?g.sc:[];
+    if(sc.length&&g.rows.some(x=>x.s&&sc.some(s=>s.i===x.s))){
+      const parts=sc.map(s=>({s,rows:g.rows.filter(x=>x.s===s.i)})).filter(p=>p.rows.length);const un=g.rows.filter(x=>!x.s||!sc.some(s=>s.i===x.s));if(un.length)parts.push({s:null,rows:un});
+      return parts.map(p=>{const dn=p.rows.filter(x=>x.lv===e.date).length;const who=p.s?secWhoHTML({id:p.s.i,n:p.s.n,w:p.s.w},e.wkLeave):'';
+        return `<div class="rp-sub rs-h rs-sh">🛣️ ${esc(g.n||'')} › <b>${esc(p.s?p.s.n:'മറ്റ് സ്ഥലങ്ങൾ')}</b>${who?' · '+who:''} · അറ്റൻഡ് ${dn}/${p.rows.length}</div>`+tbl(p.rows)}).join('')}
+    return (g.n?`<div class="rp-sub rs-h">🛣️ ${esc(g.n)} · ${g.rows.length}</div>`:'')+tbl(g.rows)}).join('');
   return `<div class="rs-pdf"><div class="rp-sub rs-title">🛣️ റൂട്ട് സംഗ്രഹം <i>Route summary</i> – ${esc(fmtDate(e.date))}</div><p class="rs-note">ഇന്ന് പോയത് (Visited today): <b>${done}</b> / ${all.length} · ആഴ്ച = തിങ്കൾ–ഞായർ (Mon–Sun) · മാസം = ഈ തീയതി വരെ (month to date)</p>${blocks}</div>`}
 
 function rsEvenSizes(n,pages){n=+n||0;pages=Math.max(1,+pages||1);if(n<=0)return [];
@@ -1894,17 +2049,22 @@ function balanceRouteSummary(root,pageH,widthPx){if(!root||!pageH)return;
       const c=collect(clone);if(!c.stream.length)return {sizes:[c.stream.length]};
       const titleH=c.title?outerH(c.title):0,noteH=c.note?outerH(c.note):0;
       const padCs=getComputedStyle(clone);const pad=(parseFloat(padCs.paddingTop)||0)+(parseFloat(padCs.paddingBottom)||0)+(parseFloat(padCs.marginTop)||0)+(parseFloat(padCs.marginBottom)||0);
-      const headH=Math.max(0,...c.groups.map(g=>g.head.reduce((n,r)=>n+outerH(r),0)));
-      const grpH=Math.max(0,...c.groups.map(g=>g.h?outerH(g.h):0));
       const rowHs=c.stream.map(x=>Math.max(1,outerH(x.row)));
-      const maxRow=Math.max(1,...rowHs),slack=10;
-      const budFirst=Math.max(maxRow,pageH-(pad+titleH+noteH+grpH+headH+slack));
-      const budCont=Math.max(maxRow,pageH-(pad+titleH+grpH+headH+slack));
-      const needed=(()=>{let pages=1,used=0;for(const h of rowHs){const bud=pages===1?budFirst:budCont;if(used>0&&used+h>bud){pages++;used=h}else used+=h}return pages})();
-      const fits=sizes=>{let i=0;for(let p=0;p<sizes.length;p++){const sum=rowHs.slice(i,i+sizes[p]).reduce((a,b)=>a+b,0);if(sum>(p===0?budFirst:budCont)+1)return false;i+=sizes[p]}return true};
-      let pages=needed,sizes=rsEvenSizes(c.stream.length,pages);
-      while(!fits(sizes)&&pages<c.stream.length){pages++;sizes=rsEvenSizes(c.stream.length,pages)}
-      return {sizes,rowHs,budFirst,budCont};
+      const slack=10,N=c.stream.length;
+      /* every page repeats the group heading + table head of each group it shows, so cost is measured per page (sections add several small groups) */
+      const gCost=c.groups.map(g=>(g.h?outerH(g.h)+16:0)+g.head.reduce((n,r)=>n+outerH(r),0)+Math.max(0,outerH(g.table)-g.head.reduce((n,r)=>n+outerH(r),0)-g.body.reduce((n,r)=>n+outerH(r),0)));
+      const cost=(a,b,first)=>{let s=pad+titleH+(first?noteH:0)+slack;const seen=new Set();for(let i=a;i<b;i++){s+=rowHs[i];const gi=c.stream[i].gi;if(!seen.has(gi)){seen.add(gi);s+=gCost[gi]}}return s};
+      const fits=sizes=>{let i=0;for(let p=0;p<sizes.length;p++){if(sizes[p]<1)return false;if(cost(i,i+sizes[p],p===0)>pageH+1&&sizes[p]>1)return false;i+=sizes[p]}return true};
+      const needed=(()=>{let pages=1,a=0;for(let i=0;i<N;i++){if(i>a&&cost(a,i+1,pages===1)>pageH){pages++;a=i}}return pages})();
+      let pages=Math.max(1,needed),sizes=rsEvenSizes(N,pages);
+      while(!fits(sizes)&&pages<N){pages++;sizes=rsEvenSizes(N,pages)}
+      /* a section heading must not be left alone with one row at the bottom of a page when a neighbouring row can move without breaking the even split */
+      const evenOk=z=>Math.max(...z)-Math.min(...z)<=1;
+      for(let p=0,start=0;p<sizes.length-1;p++){const end=start+sizes[p],last=c.stream[end-1],g=c.groups[last.gi];
+        if(last.ix===0&&g.body.length>1&&sizes[p]>1){let z=sizes.slice();z[p]--;z[p+1]++;
+          if(evenOk(z)&&fits(z))sizes=z;else if(c.stream[end]&&c.stream[end].gi===last.gi){z=sizes.slice();z[p]++;z[p+1]--;if(z[p+1]>0&&evenOk(z)&&fits(z))sizes=z}}
+        start+=sizes[p]}
+      return {sizes,rowHs};
     }finally{host.remove()}
   };
   boxes.forEach(box=>{
@@ -2374,6 +2534,12 @@ async function preparePrintSheet(html,meta,orient){
   ps.querySelectorAll('.rg-sec').forEach(sec=>{
     const cells=[...sec.querySelectorAll(':scope > .rg-row .rg-cell, :scope > .rg-endwrap .rg-cell')];
     if(!cells.length)return;
+    if(sec.querySelector(':scope > .rg-sh')){const hasPh=!!sec.querySelector('.rg-ph, .rg-c3');const endw=sec.querySelector(':scope > .rg-endwrap');const pill=endw&&endw.querySelector('.rg-official');let grid=null;
+      [...sec.children].forEach(k=>{if(k.classList.contains('rg-sh')){grid=null;return}
+        if(k.classList.contains('rg-row')||k.classList.contains('rg-endwrap')){if(!grid){grid=document.createElement('div');grid.className='rg-grid'+(hasPh?' rg-hasph':'');k.before(grid)}
+          [...k.querySelectorAll('.rg-cell')].forEach(c=>grid.appendChild(c));k.remove()}});
+      if(pill){const gs=sec.querySelectorAll(':scope > .rg-grid');const lg=gs[gs.length-1];if(lg)lg.after(pill)}
+      return}
     const grid=document.createElement('div');grid.className='rg-grid'+(sec.querySelector('.rg-ph, .rg-c3')?' rg-hasph':'');
     const head=sec.querySelector(':scope > .rg-head');
     const endw=sec.querySelector(':scope > .rg-endwrap');
@@ -2685,7 +2851,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
   balanceRouteSummary(sheet,PAGE_H,W);
   // split blocks taller than a page: group their children into page-sized chunks, each wrapped in a shallow copy of the parent
   const LIM=PAGE_H*0.98, FIT=0.92;
-  const hd=c=>c.classList.contains('rp-sub')||c.classList.contains('ba-cat-h')||c.classList.contains('ewt-h')||c.classList.contains('rv-h')||c.classList.contains('rv-sub')||c.classList.contains('rs-note')||c.classList.contains('rg-head')||c.classList.contains('sw-head')||c.classList.contains('wk-pack')||c.classList.contains('wk-crewbox')||c.classList.contains('rg-banner')||/^H[1-4]$/.test(c.tagName);const isHead=el=>hd(el)||(el.children.length>0&&el.children.length<=2&&[...el.children].every(hd));
+  const hd=c=>c.classList.contains('rp-sub')||c.classList.contains('ba-cat-h')||c.classList.contains('ewt-h')||c.classList.contains('rv-h')||c.classList.contains('rv-sub')||c.classList.contains('rs-note')||c.classList.contains('rg-head')||c.classList.contains('rg-sh')||c.classList.contains('sw-head')||c.classList.contains('wk-pack')||c.classList.contains('wk-crewbox')||c.classList.contains('rg-banner')||/^H[1-4]$/.test(c.tagName);const isHead=el=>hd(el)||(el.children.length>0&&el.children.length<=2&&[...el.children].every(hd));
   const outerH=el=>{const cs=getComputedStyle(el);return el.getBoundingClientRect().height+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0)};
   const spanH=(a,b)=>!a||!b?0:(b.offsetTop+b.offsetHeight)-a.offsetTop;
   const splitTable=(table,lim)=>{lim=lim||LIM;if(table.offsetHeight<=LIM||!table.rows||table.rows.length<3)return [table];
@@ -2834,7 +3000,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
     const ewtEl=pg.querySelector('.ewt-wrap,.ewt-block');
     const ewtBottom=ewtEl?(ewtEl.getBoundingClientRect().bottom-pr.top):0;
     const ewtComplete=!ewtEl||(ewtBottom<=Math.max(pr.height,PAGE_H)+1&&ewtEl.getBoundingClientRect().top-pr.top>=-1);
-    pageInfo.push({i,rs:!!pg.querySelector('.rs-pdf'),rows:pg.querySelectorAll('.rs-tbl tbody tr').length,title:(pg.querySelector('.rs-title')?.textContent||'').replace(/\s+/g,' ').trim(),cont:!!(pg.querySelector('.rs-title.rs-cont')||/തുടരുന്നു/.test(pg.querySelector('.rs-title')?.textContent||'')),thead:!!pg.querySelector('.rs-tbl thead'),h:Math.ceil(pg.scrollHeight||pr.height||0),swEmpty:!![...pg.querySelectorAll('.sw-sec')].some(s=>/ഫോട്ടോ ഇല്ല/.test(s.textContent||'')),official:!!pg.querySelector('.rg-official'),leave:!!pg.querySelector('.lv-pdf'),ewt:!!pg.querySelector('.ewt-block'),overflow:Math.ceil(overflow),pageW:Math.round(pr.width||W),ewtBottom:Math.ceil(ewtBottom),ewtComplete,p1core:!!pg.querySelector('.p1core')});
+    pageInfo.push({i,rs:!!pg.querySelector('.rs-pdf'),rows:pg.querySelectorAll('.rs-tbl tbody tr').length,title:(pg.querySelector('.rs-title')?.textContent||'').replace(/\s+/g,' ').trim(),cont:!!(pg.querySelector('.rs-title.rs-cont')||/തുടരുന്നു/.test(pg.querySelector('.rs-title')?.textContent||'')),thead:!!pg.querySelector('.rs-tbl thead'),h:Math.ceil(pg.scrollHeight||pr.height||0),swEmpty:!![...pg.querySelectorAll('.sw-sec')].some(s=>/ഫോട്ടോ ഇല്ല/.test(s.textContent||'')),official:!!pg.querySelector('.rg-official'),sh:pg.querySelectorAll('.rg-sh,.rs-sh').length,shOrphan:[...pg.querySelectorAll('.rg-sh,.rs-sh')].some(h=>{const n=h.nextElementSibling;return !n||!(n.matches('.rg-row,.rg-grid,.rs-tbl')||n.querySelector('.rg-cell,tr'))}),rgcells:pg.querySelectorAll('.rg-cell').length,leave:!!pg.querySelector('.lv-pdf'),ewt:!!pg.querySelector('.ewt-block'),overflow:Math.ceil(overflow),pageW:Math.round(pr.width||W),ewtBottom:Math.ceil(ewtBottom),ewtComplete,p1core:!!pg.querySelector('.p1core')});
     if(pg.firstElementChild){const firstM=parseFloat(getComputedStyle(pg.firstElementChild).marginTop)||0;pg.firstElementChild.style.marginTop='0'}
     const onlyEnd=!!pg.querySelector('.endwrap')&&!pg.querySelector('.rvwrap,.rv-h,.cov,.lh,.rp-e,.dr-e');
     if(onlyEnd){pg.style.minHeight=PAGE_H+'px';pg.style.display='flex';pg.style.flexDirection='column';const ew=pg.querySelector('.endwrap');if(ew){ew.style.flex='1';ew.style.display='flex';ew.style.flexDirection='column';ew.style.justifyContent='space-between';ew.style.minHeight='0'}}
@@ -3189,7 +3355,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
   }).catch(()=>{})}
 window.__show=show;window.__ask=ask;window.__saCtx=()=>({name:me?(meDoc?.name||me.displayName||''):'',circle:me?(($('#fCircle')&&$('#fCircle').value)||JD_CIRCLE_DEFAULT):''});
 initRouteUi();
-window.__app={APP_VER,route:()=>route,routes:()=>rtRoutes,setRoutes:r=>{rtRoutes=rtNormRoutes({routes:r});rtRebuild();rtSaveLocal();refreshRtChrome();if(typeof rgRender==='function')rgRender()},rtNormRoutes,rtRouteOf,rpPlaceName,rtPush,routeLoad,rvCounts,rvIdx:()=>rvIdx,rvEnsureFor,rvIngest,rpSnapshotFromForm,rpCapHTML,routeSummaryHTML,rsCleanedByHTML,entryWorkerNames,lvCoverNameSet,balanceRouteSummary,layoutPrintRouteSummary,rsEvenSizes,rsPrintMetrics,hoistRsPdf,openRpSheet,openRoute,rtWeekStart,rtDow,curPhotosRef:()=>curPhotos,rvOrd,formOrd,refreshFormOrd,ordHTML,rvLast,editEntry,PH_CAT_ORDER,phCatOf,inferredPhotoCat,workPhotoCat,catHeadingHTML,photoKindPacksHTML,squadAlertsHTML,saSnapshotFromForm,nightOfficersHTML,noSnapshotFromForm,noNormMob,noPretty,noItem,fillNoForm,clearNoForm,noRowsFromForm,noRemember,noRecent,saWindow,saMaskNum,saBodyOf,saCleanName,renderFormSa,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,packPhotoRows,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isRouteKind,isRoutePhoto,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,rgGridHTML,rgSnapshotFromForm,rgIds,rgRender,rgStatusHTML,rgTexts,RG_TXT_N0,swSnapshotFromForm,swStatusHTML,swItemsRef:()=>swItems,get swItems(){return swItems},setSwItems(a){swItems=a||[]},swTitlesRef:()=>swTitles,get rgOn(){return rgOn},set rgOn(v){rgOn=v},get rgSel(){return rgSel},set rgSel(v){rgSel=v},wkNorm,wkOf,wkText,wkSig,wkHas,wkClone,wkAddName,wkRemoveName,wkRemember,wkLoad,wkPush,wkCapHTML,wkPackHTML,wkBlockHTML,wkMeName,wkPrevOf,wkSamePlace,wkSameCat,wkSameRoute,wkCellText,wkWorkLive,wkCommitPending,wkPrefill,wkApplyDefaultsToEntry,wkOpenSheet,wkCloseSheet,wkScrollToBadge,wkCycleMissing,wkBadgeHTML,wkSumPill,wkPhotosOfRoute,wkPhotosOfCat,wkFlatNames,get wkSheetId(){return wkSheetId},wkPinName,wkPinRole,wkNormCrew,wkCrewBoxHTML,wkEmptyCrew,renderWkCrew,lvNorm,lvRender,lvPDFHTML,lvSnapshotFromForm,lvSubNames,lvCrewPeople,lvSuggestPeople,lvAddPerson,lvCommitPending,lvOpenCrewSheet,initLvUi,obsNorm,obsCaption,obsAdd,obsToggleChip,OBS_CHIPS,get obsDraft(){return obsDraft},setObsDraft(a){obsDraft=a&&typeof a==='object'?{t:String(a.t||''),p:String(a.p||''),chip:String(a.chip||'')}:{t:'',p:'',chip:''}},wkLoadLocal,wkWipeMem(){wkCrew=wkEmptyCrew()},get wkObs(){return wkObs},setWkObs(a){wkObs=obsNorm(a);if(typeof lvRender==='function')lvRender()},get wkLeave(){return wkLeave},setWkLeave(a){wkLeave=lvNorm(a);if(typeof lvRender==='function')lvRender()},get wkSubs(){return wkSubs},setWkSubs(a){wkSubs=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_SUBS_MAX)},phFullSrc,coverRasterImgs,WK_PRESET,get wkCrew(){return wkCrew},setWkCrew(a){wkCrew=wkNormCrew(a);wkSaveLocal();if(typeof renderWkCrew==='function')renderWkCrew()},WK_ROLES_MAX,WK_NAMES_MAX,get wkNames(){return wkNames},get wkRoles(){return wkRoles},setWkNames(a){wkNames=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_MRU_MAX)},fs:{getDocs,getDoc,collection,doc,updateDoc,setDoc,deleteDoc,query,where}};
+window.__app={APP_VER,secToday,secWhoHTML,rtSecs,rtSecNorm,rtAssign,rtSecOfPlace,rtSecLabel,wkPrefillFor,lvResolveSec,lvSecFor,rtCur:()=>rtCur(),setCur:id=>{rtCurId=id},route:()=>route,routes:()=>rtRoutes,setRoutes:r=>{rtRoutes=rtNormRoutes({routes:r});rtRebuild();rtSaveLocal();refreshRtChrome();if(typeof rgRender==='function')rgRender()},rtNormRoutes,rtRouteOf,rpPlaceName,rtPush,routeLoad,rvCounts,rvIdx:()=>rvIdx,rvEnsureFor,rvIngest,rpSnapshotFromForm,rpCapHTML,routeSummaryHTML,rsCleanedByHTML,entryWorkerNames,lvCoverNameSet,balanceRouteSummary,layoutPrintRouteSummary,rsEvenSizes,rsPrintMetrics,hoistRsPdf,openRpSheet,openRoute,rtWeekStart,rtDow,curPhotosRef:()=>curPhotos,rvOrd,formOrd,refreshFormOrd,ordHTML,rvLast,editEntry,PH_CAT_ORDER,phCatOf,inferredPhotoCat,workPhotoCat,catHeadingHTML,photoKindPacksHTML,squadAlertsHTML,saSnapshotFromForm,nightOfficersHTML,noSnapshotFromForm,noNormMob,noPretty,noItem,fillNoForm,clearNoForm,noRowsFromForm,noRemember,noRecent,saWindow,saMaskNum,saBodyOf,saCleanName,renderFormSa,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,packPhotoRows,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isRouteKind,isRoutePhoto,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,rgGridHTML,rgSnapshotFromForm,rgIds,rgRender,rgStatusHTML,rgTexts,RG_TXT_N0,swSnapshotFromForm,swStatusHTML,swItemsRef:()=>swItems,get swItems(){return swItems},setSwItems(a){swItems=a||[]},swTitlesRef:()=>swTitles,get rgOn(){return rgOn},set rgOn(v){rgOn=v},get rgSel(){return rgSel},set rgSel(v){rgSel=v},wkNorm,wkOf,wkText,wkSig,wkHas,wkClone,wkAddName,wkRemoveName,wkRemember,wkLoad,wkPush,wkCapHTML,wkPackHTML,wkBlockHTML,wkMeName,wkPrevOf,wkSamePlace,wkSameCat,wkSameRoute,wkCellText,wkWorkLive,wkCommitPending,wkPrefill,wkApplyDefaultsToEntry,wkOpenSheet,wkCloseSheet,wkScrollToBadge,wkCycleMissing,wkBadgeHTML,wkSumPill,wkPhotosOfRoute,wkPhotosOfCat,wkFlatNames,get wkSheetId(){return wkSheetId},wkPinName,wkPinRole,wkNormCrew,wkCrewBoxHTML,wkEmptyCrew,renderWkCrew,lvNorm,lvRender,lvPDFHTML,lvSnapshotFromForm,lvSubNames,lvCrewPeople,lvSuggestPeople,lvAddPerson,lvCommitPending,lvOpenCrewSheet,initLvUi,obsNorm,obsCaption,obsAdd,obsToggleChip,OBS_CHIPS,get obsDraft(){return obsDraft},setObsDraft(a){obsDraft=a&&typeof a==='object'?{t:String(a.t||''),p:String(a.p||''),chip:String(a.chip||'')}:{t:'',p:'',chip:''}},wkLoadLocal,wkWipeMem(){wkCrew=wkEmptyCrew()},get wkObs(){return wkObs},setWkObs(a){wkObs=obsNorm(a);if(typeof lvRender==='function')lvRender()},get wkLeave(){return wkLeave},setWkLeave(a){wkLeave=lvNorm(a);if(typeof lvRender==='function')lvRender();if(typeof rgRender==='function')rgRender()},get wkSubs(){return wkSubs},setWkSubs(a){wkSubs=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_SUBS_MAX)},phFullSrc,coverRasterImgs,WK_PRESET,get wkCrew(){return wkCrew},setWkCrew(a){wkCrew=wkNormCrew(a);wkSaveLocal();if(typeof renderWkCrew==='function')renderWkCrew()},WK_ROLES_MAX,WK_NAMES_MAX,get wkNames(){return wkNames},get wkRoles(){return wkRoles},setWkNames(a){wkNames=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_MRU_MAX)},fs:{getDocs,getDoc,collection,doc,updateDoc,setDoc,deleteDoc,query,where}};
 (function initDock(){syncDock();if(window.ResizeObserver){const d=$('#bottomDock');if(d)new ResizeObserver(syncDock).observe(d)}
   addEventListener('resize',syncDock);addEventListener('orientationchange',()=>setTimeout(syncDock,80));
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncDock).catch(()=>{});
