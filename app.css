@@ -1721,3 +1721,11 @@ body.pf #printSheet .cov-lv,body.pf #printSheet .cov-loc,body.pf #printSheet .cr
 body.pf #printSheet .ba-pack,body.pf #printSheet .ba-pack.ba-route{break-inside:auto!important;page-break-inside:auto!important}
 @media (max-width:480px){#reportOut .rp-tbl{max-width:100%;table-layout:fixed}#reportOut .rp-tbl th,#reportOut .rp-tbl td{overflow-wrap:anywhere;word-break:normal;min-width:0}}
 @media print and (orientation:landscape){body.pf #printSheet .cov{zoom:.86}}
+/* v87: section duty under route photos */
+.rp-sx{margin-top:2px;font-size:11px;line-height:1.3;font-weight:600;color:#14532d}
+.rp-sx b{font-weight:800}.rp-sx i{font-style:normal;font-weight:700;color:#7c2d12}
+.rp-sx .rp-sn{font-size:10.5px;font-weight:600;color:#444}
+.rg-sec .rp-sx,.rg-sec .rp-sx .rp-sn{font-size:8px!important;line-height:1.25!important}
+.rp-sxl{padding:0 4px;font-size:12px}
+.rp-sxl .rp-sx{font-size:12px}
+.rp-sxl .rp-sn{font-size:11.5px}
