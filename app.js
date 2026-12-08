@@ -1,4 +1,4 @@
-const APP_VER='v87';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v88';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -394,10 +394,10 @@ function routeCoverage(list){const tot=new Set(),vis=new Set();
 const entryIsRoute=e=>!!(e&&e.routeGrid&&e.routeGrid.show&&Array.isArray(e.routeGrid.routes)&&e.routeGrid.routes.length);
 /* everyone who worked on an entry: main worker, ticked crew, other names, photo names, replacements / covers (people on leave are excluded) */
 function reportNamesOf(e,photos){const out=[],seen=new Set(),cover=lvCoverNameSet(e),subs=lvSubNameSet(e),onLv=lvLeaveNameSet(e);
-  const add=(n,tag)=>{const t=String(n||'').trim();if(!t)return;const k=nameKey(t);if(seen.has(k)||onLv.has(k))return;seen.add(k);out.push({n:t,tag:tag||(cover.has(k)?'കവർ':subs.has(k)?'പകരം':'')})};
+  const add=(n,tag)=>{const t=String(n||'').trim();if(!t)return;const k=nameKey(t);if(seen.has(k)||onLv.has(k))return;seen.add(k);out.push({n:t,tag:tag||(cover.has(k)?'കവർ ചെയ്തു':subs.has(k)?'പകരം':'')})};
   add(e&&e.workerName);crewOf(e||{}).forEach(n=>add(n));
   if(photos)workPhotosOf(photos).forEach(p=>wkOf(p).forEach(x=>(x.n||[]).forEach(n=>add(n))));
-  lvNorm(e&&e.wkLeave).forEach(x=>{(x.nbr||[]).forEach(n=>add(n,'കവർ'));(x.subs||[]).forEach(n=>add(n,'പകരം'))});
+  lvNorm(e&&e.wkLeave).forEach(x=>{(x.nbr||[]).forEach(n=>add(n,'കവർ ചെയ്തു'));(x.subs||[]).forEach(n=>add(n,'പകരം'))});
   return out}
 const reportLeaveOf=e=>lvNorm(e&&e.wkLeave).map(x=>({n:x.n,r:x.r}));
 function ringHTML(v){const r=52,c=2*Math.PI*r,p=v==null?0:Math.max(0,Math.min(1,v/100));return `<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="11"/>${p>0?`<circle cx="60" cy="60" r="${r}" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-dasharray="${(c*p).toFixed(1)} ${c.toFixed(1)}"/>`:''}</svg><div class="v">${v??'–'}</div></div>`}
@@ -958,7 +958,7 @@ function lvRender(){const wrap=$('#fLeaveWrap'),box=$('#fLeaveList');if(!wrap||!
           <input type="text" class="lv-in" lang="ml" maxlength="${WK_NAME_MAX}" placeholder="പേര് ചേർക്കുക (Add name)" aria-label="പകരം ആളുടെ പേര്" enterkeyhint="done" data-lvaddin="${esc(key)}" data-lvk="sub">
         </div>`:''}
         <label class="lv-opt${k==='none'?' on':''}"><input type="radio" name="lvk-${esc(key)}" data-lvkind="${esc(key)}" value="none" ${k==='none'?'checked':''}><span><b>പകരം ആരെയും വിട്ടില്ല</b> <span class="en">(No replacement)</span></span></label>
-        <label class="lv-opt${k==='nbr'?' on':''}"><input type="radio" name="lvk-${esc(key)}" data-lvkind="${esc(key)}" value="nbr" ${k==='nbr'?'checked':''}><span><b>തൊട്ടടുത്ത റൂട്ടിലെ ജോലിക്കാർ സ്വന്തം ജോലി കഴിഞ്ഞ് ചെയ്തു</b> <span class="en">(Covered by a neighbouring route after their own duty)</span></span></label>
+        <label class="lv-opt${k==='nbr'?' on':''}"><input type="radio" name="lvk-${esc(key)}" data-lvkind="${esc(key)}" value="nbr" ${k==='nbr'?'checked':''}><span><b>കവർ ചെയ്തു</b> – തൊട്ടടുത്ത റൂട്ടിലെ ജോലിക്കാർ സ്വന്തം ജോലി കഴിഞ്ഞ് ചെയ്തു <span class="en">(Covered by a neighbouring route after their own duty)</span></span></label>
         ${k==='nbr'?`<div class="lv-pad">
           <div class="lv-subh">പേരുകൾ <span class="en">(Names)</span></div>
           <div class="lv-chips">${lvPickNames([p.n,...(rec.nbr||[])]).map(n=>`<button type="button" class="lv-chip" data-lvadd="${esc(key)}" data-lvk="nbr" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
@@ -1071,7 +1071,7 @@ function lvPDFHTML(e){const L=lvNorm(e&&e.wkLeave),O=obsNorm(e&&e.wkObs);if(!L.l
   const secT=x=>x.scn&&x.sc!=='-'?` <i class="lv-pdf-sc">· ഭാഗം: ${esc(x.scn)}</i>`:'';
   const row=x=>{
     if(x.k==='nbr'){const who=(x.nbr||[]).join(', ')||'—';const bits=[who?`<b>${esc(who)}</b>`:'',x.from?esc(x.from):'',x.at?`~${esc(x.at)}`:''].filter(Boolean).join(' · ');
-      return `<div class="lv-pdf-r"><span class="lv-pdf-who"><b>${esc(x.n)}</b> <i>${esc(wkRoleLabel(x.r))}</i>${secT(x)}</span><span class="lv-pdf-s">തൊട്ടടുത്ത റൂട്ട് <i>Neighbour cover</i>: ${bits}</span></div>`}
+      return `<div class="lv-pdf-r"><span class="lv-pdf-who"><b>${esc(x.n)}</b> <i>${esc(wkRoleLabel(x.r))}</i>${secT(x)}</span><span class="lv-pdf-s">കവർ ചെയ്തു <i>Covered</i>: ${bits}</span></div>`}
     if(x.k==='sub'||(x.subs&&x.subs.length)||x.sub){const who=(x.subs&&x.subs.length?x.subs.join(', '):x.sub)||'—';
       return `<div class="lv-pdf-r"><span class="lv-pdf-who"><b>${esc(x.n)}</b> <i>${esc(wkRoleLabel(x.r))}</i>${secT(x)}</span><span class="lv-pdf-s">പകരം ആളെ വിട്ടു: <b>${esc(who)}</b> <i>Replacement</i></span></div>`}
     return `<div class="lv-pdf-r"><span class="lv-pdf-who"><b>${esc(x.n)}</b> <i>${esc(wkRoleLabel(x.r))}</i>${secT(x)}</span><span class="lv-pdf-s">പകരം ആരെയും വിട്ടില്ല <i>No replacement</i></span></div>`};
@@ -1373,7 +1373,11 @@ function rgSnapshotFromForm(){const ids=rgIds(),R=rtRoutes.filter(r=>ids.include
   if(!rgOn||!R.length)return {routeGrid:{show:false}};
   let budget=RG_PLACES_MAX;const routes=[];
   for(const r of R){const p=[];for(const pl of r.places){if(budget<=0)break;budget--;p.push({i:pl.id,n:pl.n,...(pl.s?{s:pl.s}:{})})}const sc=rtSecs(r).map(s=>({i:s.id,n:s.n,w:wkClone(s.w)}));if(p.length)routes.push({id:r.id,n:r.name,p,...(sc.length?{sc}:{})})}
-  return {routeGrid:{show:routes.length>0,routes,t0:rgTexts().n}}}
+  const mn={};routes.forEach(r=>r.p.forEach(x=>{const v=String(rgMissNotes[x.i]||'').trim().slice(0,RG_MISS_NOTE_MAX);if(v)mn[x.i]=v}));
+  return {routeGrid:{show:routes.length>0,routes,t0:rgTexts().n,...(Object.keys(mn).length?{mn}:{})}}}
+/* v88: optional short note per unvisited route place (printed in the 'not visited' table) */
+const RG_MISS_NOTE_MAX=80;let rgMissNotes={};
+function rgMissNorm(m){const o={};if(m&&typeof m==='object')Object.keys(m).forEach(k=>{const v=String(m[k]||'').trim().slice(0,RG_MISS_NOTE_MAX);if(v)o[k]=v});return o}
 let rgPendOpen=new Set();
 function rgRender(){try{if(typeof wkCommitPending==='function')wkCommitPending();const box=$('#fRgWrap');if(!box)return;
   const has=can.work()&&rtRoutes.some(r=>r.places.length);box.hidden=!has;if(!has)return;
@@ -1397,7 +1401,7 @@ function rgRender(){try{if(typeof wkCommitPending==='function')wkCommitPending()
         const bulk=attN>1?(sid?`<button type="button" class="rg-wkall" data-wksecall="${esc(r.id)}|${esc(sid)}">👷 ഈ ഭാഗത്തെ എല്ലാ ഫോട്ടോകളിലും <span class="en">(Apply to every attendance photo in this section)</span></button>`:`<button type="button" class="rg-wkall" data-wkrouteall="${esc(r.id)}">👷 ഈ റൂട്ടിലെ എല്ലാ ഫോട്ടോകളിലും <span class="en">(Apply to every attendance photo on this route)</span></button>`):'';
         o+=`<div class="rg-ah">അറ്റൻഡ് ചെയ്തവ <span class="en">(Attended)</span> · ${done.length}</div>`+bulk+done.map(p=>`<div class="rg-pl done" data-rpid="${esc(p.id)}"><div class="rg-pn"><b>✓ ${esc(p.n)}</b><small>${tg.get(p.id)?tg.get(p.id)+' ഫോട്ടോ':'പ്രത്യേക ജോലി'}</small></div><div class="rg-thumbs">${thumbs(p.id)}</div><div class="rg-bt">${cam(p.id,'📷 ഫോട്ടോ ചേർക്കുക')}</div></div>`).join('')}
       if(pend.length){const pendOpen=rgPendOpen.has(key)?' open':'';
-        o+=`<details class="rg-pendbox"${pendOpen} data-rgpend="${esc(key)}"><summary>ഫോട്ടോ ബാക്കി <span class="en">(Not yet attended)</span> · ${pend.length} <span class="rg-caret" aria-hidden="true">▾</span></summary><div class="rg-pendlist">`+pend.map(p=>`<div class="rg-pl rg-pendrow" data-rpid="${esc(p.id)}"><div class="rg-pn"><b>${esc(p.n)}</b>${p.t?`<small>${esc(p.t)}</small>`:''}</div><div class="rg-bt">${cam(p.id,'📷 <span class="rg-blab">ഫോട്ടോ ചേർക്കുക</span>')}</div></div>`).join('')+`</div></details>`}
+        o+=`<details class="rg-pendbox"${pendOpen} data-rgpend="${esc(key)}"><summary>ഫോട്ടോ ബാക്കി <span class="en">(Not yet attended)</span> · ${pend.length} <span class="rg-caret" aria-hidden="true">▾</span></summary><div class="rg-pendlist">`+pend.map(p=>`<div class="rg-pl rg-pendrow" data-rpid="${esc(p.id)}"><div class="rg-pn"><b>${esc(p.n)}</b>${p.t?`<small>${esc(p.t)}</small>`:''}</div><div class="rg-bt">${cam(p.id,'📷 <span class="rg-blab">ഫോട്ടോ ചേർക്കുക</span>')}</div><input type="text" class="rg-mnin" lang="ml" maxlength="${RG_MISS_NOTE_MAX}" data-rgmn="${esc(p.id)}" value="${esc(rgMissNotes[p.id]||'')}" placeholder="കുറിപ്പ് (ഐച്ഛികം)" aria-label="${esc(p.n)} – കുറിപ്പ് (Note)"></div>`).join('')+`</div></details>`}
       return o};
     h+=`<div class="rg-r" data-rgid="${esc(r.id)}"><div class="rg-rh"><b>🛣️ ${esc(r.name)}</b><span class="rg-cntp">അറ്റൻഡ് ചെയ്തത് ${r.places.filter(p=>tg.has(p.id)).length} / ആകെ ${r.places.length}</span>${wkSumPill(wkPhotosOfRoute(r.id),'route:'+r.id)}</div>`;
     const secs=rtSecs(r);
@@ -1495,6 +1499,7 @@ function rgWkApplySection(rid,sid){const R=rtRoutes.find(r=>r.id===rid);if(!R)re
   return wkCopyTo(src,ph.filter(p=>p.id!==src.id),'ഈ ഭാഗത്തെ മറ്റ് ഫോട്ടോകളിൽ മറ്റ് പേരുകളുണ്ട്. മാറ്റണോ? (Other attendance photos in this section have different names. Replace them?)')}
 function initRgUi(){if(initRgUi.ok)return;initRgUi.ok=1;initLvUi();const w=$('#fRgWrap');
   if(w){w.addEventListener('toggle',ev=>{const d=ev.target.closest&&ev.target.closest('details.rg-pendbox');if(!d)return;const id=d.dataset.rgpend;if(!id)return;if(d.open)rgPendOpen.add(id);else rgPendOpen.delete(id)},true);
+    w.addEventListener('input',ev=>{const t=ev.target.closest&&ev.target.closest('[data-rgmn]');if(!t)return;const v=t.value.slice(0,RG_MISS_NOTE_MAX);if(v.trim())rgMissNotes[t.dataset.rgmn]=v;else delete rgMissNotes[t.dataset.rgmn];persistDraft()});
     w.addEventListener('change',ev=>{if(ev.target.id==='fRgShow'){rgOn=ev.target.checked;rgRender();persistDraft()}});
     w.addEventListener('click',ev=>{
       const c=ev.target.closest('[data-rgroute]');
@@ -1556,27 +1561,45 @@ function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new 
     work.filter(p=>p.sw&&ids.has(pp[p.id])).forEach(p=>used.add(p));
     const names={};places.forEach(pl=>names[pl.i]=pl.n);
     const swH=(Array.isArray(e.swItems)?e.swItems:[]).filter(it=>it&&it.r===R.id).map(it=>swBlockHTML(e,work,used,it,names)).join('');
-    secs.push({R,places,done,cells,swH,sharedWk,cs:built.map(x=>x.pl.s||'')})});
+    secs.push({R,places,done,cells,swH,sharedWk,cs:built.map(x=>x.pl.s||''),hp:built.map(x=>!!x.p),pls:built.map(x=>x.pl)})});
   const wn=names.slice(0,16).join(', ');
   const html=secs.map((S,i)=>{const col=S.cells.some(c=>c.includes('rg-ph'))?3:4;
     const rowsOf=cl=>{const o=[];for(let k=0;k<cl.length;k+=col)o.push(`<div class="rg-row rg-c${col}">${cl.slice(k,k+col).join('')}</div>`);return o};
     let rows;const scl=Array.isArray(S.R.sc)?S.R.sc:[];
-    if(scl.length&&S.cs.some(s=>s&&scl.some(x=>x.i===s))){rows=[];
+    const hasSec=!!(scl.length&&S.cs.some(s=>s&&scl.some(x=>x.i===s)));
+    const secNameOf=ix=>{const s=S.cs[ix];const sc=s&&scl.find(x=>x.i===s);return sc?sc.n:''};
+    if(hasSec){rows=[];
       const parts=scl.map(sc=>({sc,ix:S.cs.map((s,ix)=>s===sc.i?ix:-1).filter(ix=>ix>=0)})).filter(p=>p.ix.length);
       const un=S.cs.map((s,ix)=>(!s||!scl.some(x=>x.i===s))?ix:-1).filter(ix=>ix>=0);if(un.length)parts.push({sc:null,ix:un});
-      parts.forEach(p=>{const cl=p.ix.map(ix=>S.cells[ix]);const a=cl.filter(c=>c.includes('rg-ph')).length;
+      parts.forEach(p=>{const cl=p.ix.filter(ix=>S.hp[ix]).map(ix=>S.cells[ix]);const a=cl.length,tot=p.ix.length;if(!cl.length)return;
         const who=p.sc?secWhoHTML({id:p.sc.i,n:p.sc.n,w:p.sc.w},e.wkLeave):'';
-        rows.push(`<div class="rg-sh"><b>${esc(p.sc?p.sc.n:'മറ്റ് സ്ഥലങ്ങൾ')}</b>${who?` · <span class="rg-sw">${who}</span>`:''} · <span class="rg-sc">അറ്റൻഡ് ${a}/${cl.length}</span></div>`);
+        rows.push(`<div class="rg-sh"><b>${esc(p.sc?p.sc.n:'മറ്റ് സ്ഥലങ്ങൾ')}</b>${who?` · <span class="rg-sw">${who}</span>`:''} · <span class="rg-sc">അറ്റൻഡ് ${a}/${tot}</span></div>`);
         rowsOf(cl).forEach(r=>rows.push(r))})}
-    else rows=rowsOf(S.cells);
+    else rows=rowsOf(S.cells.filter((c,ix)=>S.hp[ix]));
+    /* v88: places not visited today → compact table (serial, place [+ section], note column) */
+    const miss=S.pls.map((pl,ix)=>({pl,ix})).filter(x=>!S.hp[x.ix]);
+    const mn=(e.routeGrid&&e.routeGrid.mn)||{};
+    const missH=miss.length?`<div class="rg-miss-wrap"><div class="rg-miss-h">അറ്റൻഡ് ചെയ്യാത്ത സ്ഥലങ്ങൾ <i>Places not visited</i> · ${miss.length}</div><table class="rg-mtbl"><colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup><thead><tr><th>#</th><th>സ്ഥലം <i>Place</i></th><th>കുറിപ്പ് <i>Note</i></th></tr></thead><tbody>${miss.map((x,k)=>`<tr><td class="rg-msn">${k+1}</td><td class="rg-mpn"><b>${esc(x.pl.n)}</b>${hasSec&&secNameOf(x.ix)?`<span class="rg-msec">${esc(secNameOf(x.ix))}</span>`:''}${obsCaption(e,x.pl.i)}</td><td class="rg-mnote">${mn[x.pl.i]?esc(mn[x.pl.i]):''}</td></tr>`).join('')}</tbody></table></div>`:'';
     const last=i===secs.length-1;const pct=S.places.length?Math.round(S.done/S.places.length*100):0;
     const pill=`<div class="rg-official"><span>For Official Use Only</span></div>`;
     const swH=S.swH||'';
-    let tail=swH+(last?pill:'');
-    if(rows.length&&last&&!swH)rows[rows.length-1]=`<div class="rg-endwrap">${rows[rows.length-1]}${pill}</div>`,tail=swH;else if(last&&!rows.length&&!swH)rows.push(pill),tail='';
+    const endPill=last&&!swH&&!missH;
+    let tail=swH+missH+(last?pill:'');
+    if(rows.length&&endPill)rows[rows.length-1]=`<div class="rg-endwrap">${rows[rows.length-1]}${pill}</div>`,tail=swH;else if(!rows.length&&endPill)rows.push(pill),tail='';
     const wkL=S.sharedWk?wkCrewBoxHTML(S.sharedWk):'';
     return `<section class="rg-sec"><div class="rg-head"><div class="rg-pill">TMC / ${esc(circle)}</div><div class="rg-title">റൂട്ട് ഹാജർ <i>Route Attendance</i></div><div class="rg-route">റൂട്ട് <i>Route</i>: <u>${esc(S.R.n||'')}</u></div><div class="rg-by">ശുചീകരണ ജോലിക്കാർ <i>Name of sanitation Worker</i>: <b>${esc(wn)}</b></div><div class="rg-banner"><div class="rg-bn"><span>അറ്റൻഡ് ചെയ്തത്</span><b>${S.done}</b><i>/</i><span>ആകെ</span><b>${S.places.length}</b></div><div class="rg-bar"><i style="width:${pct}%"></i></div></div>${wkL}</div>${rows.join('')}${tail}</section>`}).join('');
   return {html,used}}
+/* v88: daily report – the same 'places not visited' table without the route grid */
+function rgMissOnlyHTML(e,photos){const g=e&&e.routeGrid;if(!g||!g.show||!Array.isArray(g.routes)||!g.routes.length)return '';
+  const pp=e.phPlaces||{},work=(photos||[]).filter(p=>!isTeamKind(p.kind)),mn=g.mn||{};
+  return g.routes.map(R=>{const places=Array.isArray(R.p)?R.p:[];const ids=new Set(places.map(x=>x.i));
+    const swHere=(Array.isArray(e.swItems)?e.swItems:[]).filter(it=>it&&it.r===R.id);
+    const mine=work.filter(p=>ids.has(pp[p.id])||(p.sw&&swHere.some(it=>it.i===p.sw)));
+    const visited=pl=>{if(mine.some(p=>pp[p.id]===pl.i))return true;return mine.some(p=>p.sw&&swHere.some(it=>it.i===p.sw&&(it.p||[]).includes(pl.i)))};
+    const scl=Array.isArray(R.sc)?R.sc:[];const hasSec=scl.length&&places.some(x=>x.s&&scl.some(y=>y.i===x.s));
+    const miss=places.filter(pl=>!visited(pl));if(!miss.length)return '';
+    const sn=pl=>{const sc=pl.s&&scl.find(y=>y.i===pl.s);return sc?sc.n:''};
+    return `<div class="rg-miss-wrap"><div class="rg-miss-h">അറ്റൻഡ് ചെയ്യാത്ത സ്ഥലങ്ങൾ <i>Places not visited</i> · ${esc(R.n||'')} · ${miss.length}</div><table class="rg-mtbl"><colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup><thead><tr><th>#</th><th>സ്ഥലം <i>Place</i></th><th>കുറിപ്പ് <i>Note</i></th></tr></thead><tbody>${miss.map((pl,k)=>`<tr><td class="rg-msn">${k+1}</td><td class="rg-mpn"><b>${esc(pl.n)}</b>${hasSec&&sn(pl)?`<span class="rg-msec">${esc(sn(pl))}</span>`:''}${obsCaption(e,pl.i)}</td><td class="rg-mnote">${mn[pl.i]?esc(mn[pl.i]):''}</td></tr>`).join('')}</tbody></table></div>`}).join('')}
 function rgStatusHTML(e,photos){const g=e&&e.routeGrid;if(!g||!g.show||!Array.isArray(g.routes))return '';
   const pp=e.phPlaces||{};const have=new Set((photos||[]).map(p=>pp[p.id]).filter(Boolean));
   (Array.isArray(e.swItems)?e.swItems:[]).forEach(it=>{const ph=(photos||[]).filter(p=>p.sw===it.i);if(!ph.length)return;(it.p||[]).forEach(id=>have.add(id));ph.forEach(p=>{const id=pp[p.id];if(id)have.add(id)})});
@@ -1826,7 +1849,7 @@ function secToday(sec,leave){const L=lvNorm(leave),out={wk:[],names:[],tags:{},o
     if(keep.length)out.wk.push({r:x.r,n:keep})});
   out.wk=wkNorm(out.wk);out.wk.forEach(x=>x.n.forEach(n=>out.names.push({n,tag:out.tags[nameKey(n)]||''})));
   return out}
-function secTagHTML(t,tag){return tag==='sub'?esc(t)+' <i>(പകരം)</i>':tag==='nbr'?esc(t)+' <i>(കവർ)</i>':esc(t)}
+function secTagHTML(t,tag){return tag==='sub'?esc(t)+' <i>(പകരം)</i>':tag==='nbr'?esc(t)+' <i>(കവർ ചെയ്തു)</i>':esc(t)}
 function secWhoHTML(sec,leave){const t=secToday(sec,leave),bits=[];
   if(t.names.length)bits.push(t.names.map(x=>secTagHTML(x.n,x.tag)).join(', '));
   if(t.miss.length)bits.push(esc(t.miss.join(', '))+' ലീവ് – പകരം ആളില്ല');
@@ -2055,7 +2078,7 @@ function secSnapFor(pid,leave,old){const h=pid&&rtSecOfPlace(pid);if(!h)return (
   const w=t.wk.map(g=>({r:g.r,n:g.n.map(n=>{const tg=t.tags[nameKey(n)]||'';const f=tg==='nbr'?from[nameKey(n)]:'';return {n,...(tg?{t:tg}:{}),...(f?{f}:{})}})}));
   return {id:h.sec.id,n:h.sec.n,sig,w,...(t.off.length?{off:t.off.map(x=>x.n)}:{}),...(t.miss.length?{miss:t.miss}:{})}}
 function secCapHTML(x){if(!x||!x.n)return '';
-  const roles=(x.w||[]).map(g=>`<span class="nw">${esc(g.r)} ${(g.n||[]).map(m=>esc(m.n)+(m.t==='sub'?' <i>(പകരം)</i>':m.t==='nbr'?' <i>(കവർ)</i>':'')).join(', ')}</span>`).join(' · ');
+  const roles=(x.w||[]).map(g=>`<span class="nw">${esc(g.r)} ${(g.n||[]).map(m=>esc(m.n)+(m.t==='sub'?' <i>(പകരം)</i>':m.t==='nbr'?' <i>(കവർ ചെയ്തു)</i>':'')).join(', ')}</span>`).join(' · ');
   const notes=(x.w||[]).flatMap(g=>(g.n||[]).filter(m=>m.t==='nbr')).map(m=>`<div class="rp-sn"><b>${esc(m.n)}</b>: സ്വന്തം റൂട്ട് തീർത്ത ശേഷം ഈ ഭാഗത്ത് ജോലി ചെയ്തു${m.f?' ('+esc(m.f)+')':''}</div>`).join('');
   const off=(x.miss&&x.miss.length)?`<div class="rp-sn">${esc(x.miss.join(', '))} ലീവ് – പകരം ആളില്ല</div>`:(x.off&&x.off.length?`<div class="rp-sn">${esc(x.off.join(', '))} ലീവ്</div>`:'');
   return `<div class="rp-sx"><b>🧭 ${esc(x.n)}</b>${roles?`<div>${roles}</div>`:''}${notes}${off}</div>`}
@@ -2091,7 +2114,7 @@ function rsCleanedByHTML(e,row,photos){if(!e||!row||row.lv!==e.date)return '–'
     if(!pid&&pname&&prp&&typeof rpPlaceName==='function')return nameKey(rpPlaceName(prp)||'')===pname;
     return false};
   const names=[],seen=new Set();
-  ph.filter(hit).forEach(p=>wkOf(p).forEach(x=>(x.n||[]).forEach(n=>{const t=String(n||'').trim();if(!t)return;const k=nameKey(t);if(seen.has(k))return;seen.add(k);names.push(cover.has(k)?esc(t)+' <i>(കവർ)</i>':subs.has(k)?esc(t)+' <i>(പകരം)</i>':esc(t))})));
+  ph.filter(hit).forEach(p=>wkOf(p).forEach(x=>(x.n||[]).forEach(n=>{const t=String(n||'').trim();if(!t)return;const k=nameKey(t);if(seen.has(k))return;seen.add(k);names.push(cover.has(k)?esc(t)+' <i>(കവർ ചെയ്തു)</i>':subs.has(k)?esc(t)+' <i>(പകരം)</i>':esc(t))})));
   return names.length?names.join(', '):'–'}
 function routeSummaryHTML(e,photos){const r=e&&e.routeSum;if(!r||!r.show)return '';
   const groups=(Array.isArray(r.routes)?r.routes:(Array.isArray(r.rows)?[{n:'',rows:r.rows}]:[])).filter(g=>g&&Array.isArray(g.rows)&&g.rows.length);if(!groups.length)return '';
@@ -2194,7 +2217,7 @@ function layoutPrintRouteSummary(root,orient){if(!root)return;
 
 
 function formSnapshot(){return{at:Date.now(),date:$('#fDate')&&$('#fDate').value,time:$('#fTime')&&$('#fTime').value,place:$('#fPlace')&&$('#fPlace').value,notes:$('#fNotes')&&$('#fNotes').value,circle:$('#fCircle')&&$('#fCircle').value,teamMode,
-  photos:curPhotos.filter(p=>!p.removed).map(p=>({id:p.id,kind:p.kind,cat:phCatOf(p)||'',inline:p.inline||p.src,thumb:p.thumb||'',note:p.note||'',name:p.name||'',ts:p.ts,rp:p.rp||'',sw:p.sw||'',g:p.g||null,wk:wkClone(p.wk),isNew:p.isNew!==false})),rsShow:!!($('#fRsShow')&&$('#fRsShow').checked),rgOn,rgSel,swItems:swSnapshotFromForm().swItems,wkLeave:lvNorm(wkLeave),wkObs:obsNorm(wkObs)}}
+  photos:curPhotos.filter(p=>!p.removed).map(p=>({id:p.id,kind:p.kind,cat:phCatOf(p)||'',inline:p.inline||p.src,thumb:p.thumb||'',note:p.note||'',name:p.name||'',ts:p.ts,rp:p.rp||'',sw:p.sw||'',g:p.g||null,wk:wkClone(p.wk),isNew:p.isNew!==false})),rsShow:!!($('#fRsShow')&&$('#fRsShow').checked),rgOn,rgSel,swItems:swSnapshotFromForm().swItems,wkLeave:lvNorm(wkLeave),wkObs:obsNorm(wkObs),rgMn:rgMissNorm(rgMissNotes)}}
 function photoDraftSig(live){return live.map(p=>p.id+':'+(p.inline||p.src||'').length+':'+(p.thumb||'').length+':'+(p.isNew?1:0)).join('|')}
 function persistDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{void persistDraftNow()},700)}
 async function persistDraftNow(){if(typeof wkCommitPending==='function')wkCommitPending();const live=curPhotos.filter(p=>!p.removed);if(!live.length)return;const snap=formSnapshot();const sig=photoDraftSig(live);
@@ -2203,11 +2226,11 @@ async function persistDraftNow(){if(typeof wkCommitPending==='function')wkCommit
   else draftPhotoSig=sig;
   return draftPut(snap)}
 async function restoreDraft(){try{const d=await draftGet();if(!d||!Array.isArray(d.photos)||!d.photos.length)return false;if(Date.now()-(d.at||0)>3*864e5){await draftClear();return false}if(curPhotos.some(p=>!p.removed))return false;
-  if(d.date)$('#fDate').value=d.date;if(d.time)$('#fTime').value=d.time;if(d.place&&$('#fPlace'))$('#fPlace').value=d.place;if(d.notes)$('#fNotes').value=d.notes;if(d.circle&&$('#fCircle'))$('#fCircle').value=d.circle;if($('#fRsShow'))$('#fRsShow').checked=!!d.rsShow;rgOn=d.rgOn!==false;rgSel=Array.isArray(d.rgSel)?d.rgSel:null;if(Array.isArray(d.swItems))swLoadFromEntry({swItems:d.swItems});wkLeave=lvNorm(d.wkLeave);wkObs=obsNorm(d.wkObs);if(typeof lvRender==='function')lvRender();
+  if(d.date)$('#fDate').value=d.date;if(d.time)$('#fTime').value=d.time;if(d.place&&$('#fPlace'))$('#fPlace').value=d.place;if(d.notes)$('#fNotes').value=d.notes;if(d.circle&&$('#fCircle'))$('#fCircle').value=d.circle;if($('#fRsShow'))$('#fRsShow').checked=!!d.rsShow;rgOn=d.rgOn!==false;rgSel=Array.isArray(d.rgSel)?d.rgSel:null;if(Array.isArray(d.swItems))swLoadFromEntry({swItems:d.swItems});wkLeave=lvNorm(d.wkLeave);wkObs=obsNorm(d.wkObs);rgMissNotes=rgMissNorm(d.rgMn);if(typeof lvRender==='function')lvRender();
   curPhotos=d.photos.map(p=>{const inline=p.inline||p.src;return {...p,inline,thumb:p.thumb||'',src:p.thumb||inline,isNew:p.isNew!==false,removed:false,blob:undefined}});setTeamMode(d.teamMode||inferTeamMode(curPhotos));draftPhotoSig=photoDraftSig(curPhotos.filter(p=>!p.removed));renderFormPhotos();toast('💾 സേവ് ആകാത്ത ഫോട്ടോകൾ തിരിച്ചുവെച്ചു (Restored unsaved photos)',5000);return true}catch(e){console.warn('restoreDraft',e);return false}}
 function photoWriteData(p){const n=phNoteOf(p),nm=teamNameOf(p),w=wkNorm(p.wk);if(!p.url&&!p.inline)throw Object.assign(new Error('photo has no data'),{code:'failed-precondition'});
   return {kind:p.kind,ts:p.ts||Date.now(),by:me.uid,...(p.url?{url:p.url,path:p.path}:{data:p.inline}),...(n?{note:n}:{}),...(nm?{name:nm}:{}),...(w.length?{wk:w}:{}),...(phCatOf(p)?{cat:phCatOf(p)}:{}),...(p.sw?{sw:String(p.sw).slice(0,24)}:{}),...(p.g&&p.g.la!=null?{g:{la:+p.g.la,lo:+p.g.lo,...(p.g.ac?{ac:+p.g.ac}:{})}}:{})}}
-function resetForm(){editing=null;curPhotos=[];rgOn=true;rgSel=null;swItems=[];wkLeave=[];wkObs=[];if(typeof lvRender==='function')lvRender();draftPhotoSig='';gps=null;if($('#fRsShow'))$('#fRsShow').checked=false;if($('#fSaShow')){$('#fSaShow').checked=false;$('#fSaShow').dataset.ready=''}$('#fDate').value=today();$('#fTime').value=nowTime();if($('#fCircle'))$('#fCircle').value=JD_CIRCLE_DEFAULT;{const ap=activePlaces();$('#fPlace').value=ap.length===1?ap[0].id:''}
+function resetForm(){editing=null;curPhotos=[];rgOn=true;rgSel=null;rgMissNotes={};swItems=[];wkLeave=[];wkObs=[];if(typeof lvRender==='function')lvRender();draftPhotoSig='';gps=null;if($('#fRsShow'))$('#fRsShow').checked=false;if($('#fSaShow')){$('#fSaShow').checked=false;$('#fSaShow').dataset.ready=''}$('#fDate').value=today();$('#fTime').value=nowTime();if($('#fCircle'))$('#fCircle').value=JD_CIRCLE_DEFAULT;{const ap=activePlaces();$('#fPlace').value=ap.length===1?ap[0].id:''}
   $$('#fWork input').forEach(i=>{i.checked=false;i.closest('.chip').classList.remove('on')});$('#fWorkOther').value='';$('#fWorkOther').style.display='none';renderDailyChips();
   ['#fWorkers','#fWaste','#fNotes','#fMassOther','#fMassPlace','#fMassWard','#fMassArea','#fCrewOther'].forEach(s=>$(s).value='');$('#fWorkers').dataset.manual='';$$('#fCrew input').forEach(i=>i.checked=false);renderCrewChips();$('#fDaily').checked=true;$('#fMass').checked=false;$('#fSpecial').checked=false;if($('#fNight'))$('#fNight').checked=false;if($('#fNightOther')){$('#fNightOther').value='';$('#fNightOther').style.display='none'}if($('#fNightWork')){$$('#fNightWork input').forEach(i=>{i.checked=false;const l=i.closest('.chip');if(l)l.classList.remove('on')});renderNightChips();}$('#fType').value='';$$('#fMassWork input').forEach(i=>i.checked=false);renderMassChips();syncMassForm();$('#fWasteUnit').selectedIndex=0;setTeamMode('group');renderFormPhotos();renderGPS();clearNoForm();renderFormSa();refreshFormOrd();
   $('#formTitle').innerHTML='📝 പുതിയ ജോലി <span class="en">(New Work Entry)</span>';$('#cancelEdit').style.display='none';resetFormReview()}
@@ -2215,7 +2238,7 @@ $('#cancelEdit').onclick=()=>{resetForm();show('v-dash')};
 async function editEntry(e){resetForm();editing=e;if(e.placeId&&!isActivePlace(places.find(p=>p.id===e.placeId)))renderPlaces();$('#fDate').value=e.date;resetFormReview();$('#fTime').value=e.time||'';if($('#fCircle'))$('#fCircle').value=circleName(e.circle);$('#fPlace').value=e.placeId||'';
   renderDailyChips();$$('#fWork input').forEach(i=>{i.checked=(e.works||[]).includes(i.value);i.closest('.chip').classList.toggle('on',i.checked)});$('#fWorkOther').value=e.workOther||'';$('#fWorkOther').style.display=(e.works||[]).includes('other')?'block':'none';
   $('#fWorkers').value=e.workers??'';$('#fWaste').value=e.waste??'';if(e.wasteUnit)$('#fWasteUnit').value=e.wasteUnit;$('#fNotes').value=e.notes||'';gps=e.gps||null;renderGPS();
-  {const g=e.routeGrid;rgOn=g?!!g.show:true;rgSel=g&&g.show&&Array.isArray(g.routes)?g.routes.map(r=>r.id):null;swLoadFromEntry(e);wkLeave=lvNorm(e.wkLeave);wkObs=obsNorm(e.wkObs);if(typeof lvRender==='function')lvRender()}
+  {const g=e.routeGrid;rgOn=g?!!g.show:true;rgSel=g&&g.show&&Array.isArray(g.routes)?g.routes.map(r=>r.id):null;rgMissNotes=rgMissNorm(e.routeGrid&&e.routeGrid.mn);swLoadFromEntry(e);wkLeave=lvNorm(e.wkLeave);wkObs=obsNorm(e.wkObs);if(typeof lvRender==='function')lvRender()}
   const ps=await getDocs(collection(db,'entries',e.id,'photos'));curPhotos=ps.docs.map(d=>{const x=d.data();return {id:d.id,...x,isNew:false,inline:x.data,src:x.url||x.data,note:x.note||'',note0:phNoteOf(x),name:x.name||'',name0:teamNameOf(x),ts:+x.ts||x.ts,ts0:+x.ts||0,rp:(e.phPlaces&&e.phPlaces[d.id])||'',sw:x.sw||'',wk:wkNorm(x.wk),wk0:wkNorm(x.wk)}});setTeamMode(inferTeamMode(curPhotos,e));renderFormPhotos();
   void (async()=>{for(const p of curPhotos){if(p.thumb||!(p.src||p.inline))continue;try{const im=await loadImage(p.src||p.inline);const c=scaleCanvas(im,240);p.thumb=c.toDataURL('image/jpeg',0.6);c.width=c.height=0;p.src=p.thumb}catch(e){}}renderFormPhotos()})();
   renderCrewChips();$$('#fCrew input').forEach(i=>{i.checked=(e.crew||[]).includes(i.value);i.closest('.mwc').classList.toggle('on',i.checked)});$('#fCrewOther').value=e.crewOther||'';{const n=crewCount(),namesOnly=formCrewNames().length,stored=e.workers,manual=stored!=null&&stored!==namesOnly&&stored!==n;$('#fWorkers').dataset.manual=manual?'1':'';$('#fWorkers').value=manual?stored:(n||'');$('#fCrewN').textContent=n?`✓ ${n} പേര് (names)`:''}
@@ -2415,6 +2438,7 @@ function dailyEntryHTML(e,photos,rs,withPh){const sc=e.score!=null?`<span class=
   <tr><td>📋 നില (Status)</td><td>${proof}${e.remarkCount?` · 💬 ${e.remarkCount}`:''}</td></tr>${e.notes?`<tr><td>📝 കുറിപ്പ് (Notes)</td><td>${esc(e.notes)}</td></tr>`:''}</table>
   ${nightOfficersHTML(e)}
   ${withPh?photoFramesHTML(e,ph):''}
+  ${withPh?rgMissOnlyHTML(e,ph):''}
   ${routeSummaryHTML(e,photos)}
   ${squadAlertsHTML(e)}
   ${remarksHTML(rs)}</div>`}
@@ -2561,7 +2585,7 @@ function entryPdfHTML(e,photos,remarks,fieldRs){
   const proof=photoStatus(e,ph);
   const t=typeInfo(placeTypeOf(e),e);
   const named=entryWorkerNames(e,ph),regular=named.filter(x=>!x.cover);
-  const who=e.workerName?esc(workerLabel(e.workerName)||e.workerName)+(lvCoverNameSet(e).has(nameKey(e.workerName))?' <i>(കവർ)</i>':''):'';
+  const who=e.workerName?esc(workerLabel(e.workerName)||e.workerName)+(lvCoverNameSet(e).has(nameKey(e.workerName))?' <i>(കവർ ചെയ്തു)</i>':''):'';
   const nameLines=regular.map((x,i)=>`${i+1}. ${esc(workerLabel(x.n)||x.n)}`).join('<br>');
   const rows=[['📅 തീയതി (Date)',esc(fmtDate(e.date))],['🕐 സമയം (Time)',esc(e.time||'')],['📍 സ്ഥലം / വാർഡ് (Place / ward)',esc([e.placeName,e.ward,e.area].filter(Boolean).join(', '))+(e.mass&&!e.placeId?' <span class="en">(one-off)</span>':'')],
     ['🏛️ അധികാര പരിധി (Jurisdiction)',esc(jdLine(e.circle))],['🏷️ സ്ഥല തരം (Place type)',''],['👷 തൊഴിലാളി (Worker)',who],['👥 തൊഴിലാളികളുടെ എണ്ണം (Workers)',regular.length?esc(String(regular.length)):''],['📝 തൊഴിലാളികളുടെ പേരുകൾ (Workers\' names)',nameLines],
@@ -2647,7 +2671,7 @@ async function preparePrintSheet(html,meta,orient){
   await Promise.all([...ps.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
   packPhotoRows(ps);
   document.body.classList.add('pf');
-  layoutPrintRouteSummary(ps,(typeof orient==='string'&&orient)||(meta&&meta.printOrient)||'portrait');
+  layoutPrintRouteSummary(ps,(typeof orient==='string'&&orient)||(meta&&meta.printOrient)||undefined);/* v88: build both portrait- and landscape-balanced route summaries; print CSS shows the one matching the page orientation */
   return ps}
 async function printFormal(html,meta){
   await preparePrintSheet(html,meta);
@@ -2949,7 +2973,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
   balanceRouteSummary(sheet,PAGE_H,W);
   // split blocks taller than a page: group their children into page-sized chunks, each wrapped in a shallow copy of the parent
   const LIM=PAGE_H*0.98, FIT=0.92;
-  const hd=c=>c.classList.contains('rp-sub')||c.classList.contains('ba-cat-h')||c.classList.contains('ewt-h')||c.classList.contains('rv-h')||c.classList.contains('rv-sub')||c.classList.contains('rs-note')||c.classList.contains('rg-head')||c.classList.contains('rg-sh')||c.classList.contains('sw-head')||c.classList.contains('wk-pack')||c.classList.contains('wk-crewbox')||c.classList.contains('rg-banner')||/^H[1-4]$/.test(c.tagName);const isHead=el=>hd(el)||(el.children.length>0&&el.children.length<=2&&[...el.children].every(hd));
+  const hd=c=>c.classList.contains('rp-sub')||c.classList.contains('ba-cat-h')||c.classList.contains('ewt-h')||c.classList.contains('rv-h')||c.classList.contains('rv-sub')||c.classList.contains('rs-note')||c.classList.contains('rg-head')||c.classList.contains('rg-sh')||c.classList.contains('sw-head')||c.classList.contains('wk-pack')||c.classList.contains('wk-crewbox')||c.classList.contains('rg-miss-h')||c.classList.contains('rg-banner')||/^H[1-4]$/.test(c.tagName);const isHead=el=>hd(el)||(el.children.length>0&&el.children.length<=2&&[...el.children].every(hd));
   const outerH=el=>{const cs=getComputedStyle(el);return el.getBoundingClientRect().height+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0)};
   const spanH=(a,b)=>!a||!b?0:(b.offsetTop+b.offsetHeight)-a.offsetTop;
   const splitTable=(table,lim)=>{lim=lim||LIM;if(table.offsetHeight<=LIM||!table.rows||table.rows.length<3)return [table];
@@ -3100,6 +3124,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
     const ewtEl=pg.querySelector('.ewt-wrap,.ewt-block');
     const ewtBottom=ewtEl?(ewtEl.getBoundingClientRect().bottom-pr.top):0;
     const ewtComplete=!ewtEl||(ewtBottom<=Math.max(pr.height,PAGE_H)+1&&ewtEl.getBoundingClientRect().top-pr.top>=-1);
+    pdf.__missRows=(pdf.__missRows||0)+pg.querySelectorAll('.rg-mtbl tbody tr').length;
     pageInfo.push({i,txt:(pg.innerText||pg.textContent||'').replace(/\s+/g,' ').trim(),rs:!!pg.querySelector('.rs-pdf'),rows:pg.querySelectorAll('.rs-tbl tbody tr').length,title:(pg.querySelector('.rs-title')?.textContent||'').replace(/\s+/g,' ').trim(),cont:!!(pg.querySelector('.rs-title.rs-cont')||/തുടരുന്നു/.test(pg.querySelector('.rs-title')?.textContent||'')),thead:!!pg.querySelector('.rs-tbl thead'),h:Math.ceil(pg.scrollHeight||pr.height||0),swEmpty:!![...pg.querySelectorAll('.sw-sec')].some(s=>/ഫോട്ടോ ഇല്ല/.test(s.textContent||'')),official:!!pg.querySelector('.rg-official'),sh:pg.querySelectorAll('.rg-sh,.rs-sh').length,shOrphan:[...pg.querySelectorAll('.rg-sh,.rs-sh')].some(h=>{const n=h.nextElementSibling;return !n||!(n.matches('.rg-row,.rg-grid,.rs-tbl')||n.querySelector('.rg-cell,tr'))}),rgcells:pg.querySelectorAll('.rg-cell').length,leave:!!pg.querySelector('.lv-pdf'),ewt:!!pg.querySelector('.ewt-block'),overflow:Math.ceil(overflow),pageW:Math.round(pr.width||W),ewtBottom:Math.ceil(ewtBottom),ewtComplete,p1core:!!pg.querySelector('.p1core')});
     if(pg.firstElementChild){const firstM=parseFloat(getComputedStyle(pg.firstElementChild).marginTop)||0;pg.firstElementChild.style.marginTop='0'}
     const onlyEnd=!!pg.querySelector('.endwrap')&&!pg.querySelector('.rvwrap,.rv-h,.cov,.lh,.rp-e,.dr-e');
