@@ -1369,7 +1369,7 @@ body.pf #printSheet .rs-print-land{display:none}
 .rg-cell{margin:0;min-width:0;display:flex;flex-direction:column;gap:4px;break-inside:avoid}
 .rg-box{aspect-ratio:3/4;border-radius:12px;overflow:hidden;border:1.2px solid #c7d2cb;background:#f1f3ee!important;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%}
 .rg-sec .rg-box{overflow:hidden;aspect-ratio:4/3;background:#eef2ef;border:1px solid #c5cfc8;border-radius:3px}
-.rg-sec .rg-ph .rg-box img{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center;display:block;margin:0!important;border:0!important;border-radius:0!important;aspect-ratio:auto!important}
+.rg-sec .rg-ph .rg-box img{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;object-position:center bottom;display:block;margin:0!important;border:0!important;border-radius:0!important;aspect-ratio:auto!important}
 .rg-sec figcaption{font-size:11px!important;line-height:1.35!important;color:#142018!important;text-align:center;font-weight:600!important;padding:2px 1px 0!important;overflow-wrap:anywhere;word-break:keep-all;display:flex;flex-direction:column;gap:2px}
 .rg-sec figcaption b{font-weight:800;font-size:12.5px!important;color:#142018;line-height:1.3}
 .rg-sec .rg-k{color:#14532d;font-weight:800;font-size:9px}
@@ -1754,3 +1754,15 @@ body.pf #printSheet .ba-pack,body.pf #printSheet .ba-pack.ba-route{break-inside:
 /* v89: the daily-report entry card header + badges + details table stay together on one page (print and PDF) */
 .dr-top{break-inside:avoid;page-break-inside:avoid}
 body.pf #printSheet .dr-top{break-inside:avoid;page-break-inside:avoid}
+
+/* v90: route-grid photos are shown whole (never cropped, so a camera app's bottom time stamp stays visible). The prepared image keeps the full photo
+   (+ our GPS band) on a dark band-coloured background at the sides when it is portrait; the cell is a fixed 4:3 so the grid stays tidy. */
+/* v90: route-grid photos shown whole; dark band-coloured background at the sides of portrait photos; fixed 4:3 cell keeps the grid tidy */
+.rg-sec .rg-ph .rg-box{aspect-ratio:4/3!important;background:#10201a!important}
+
+/* v90: fixed-routes sub-option under the daily-cleaning category (form + PDF) */
+.kc-sub{flex:1 1 100%;padding-left:26px;margin-top:-2px}
+.kc-sub .mwc{width:100%;box-sizing:border-box}
+.pcl.ewt .pci.sub{margin-left:26px;width:calc(100% - 26px)}
+/* v90: category summary on page 1 of the daily report cover (with the fixed-routes sub-count) */
+.cov .cov-cats .catsum{margin:6px 0;text-align:left;font-size:12px}

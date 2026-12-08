@@ -1,4 +1,4 @@
-const APP_VER='v89';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v90';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -92,6 +92,9 @@ const KIND={daily:['🧹','ദൈനം ദിന ശുചീകരണ പ്�
 const kindsOf=e=>{if(!e)return [];if(Array.isArray(e.cats)&&e.cats.length)return Object.keys(KIND).filter(k=>e.cats.includes(k));
   if(!e.mass)return ['daily'];const mk=Array.isArray(e.massKind)&&e.massKind.length?e.massKind.filter(k=>KIND[k]&&k!=='daily'):['mass'];return ((e.works||[]).length?['daily']:[]).concat(mk)};
 const catMarks=(e,en)=>{const ks=kindsOf(e);return Object.entries(KIND).map(([k,v])=>`${ks.includes(k)?'☑':'☐'} ${en?v[2]:v[1]}`).join('  ')};
+/* v90: 'സ്ഥിര റൂട്ടുകൾ' (fixed routes) is a markable sub-option under the heading 'ദൈനം ദിന ശുചീകരണ പ്രവർത്തനങ്ങൾ'. Stored on the entry as fixedRoute (true/false); older entries: auto when the entry is a route entry. */
+const fixedRouteOf=e=>{if(!e)return false;if(typeof e.fixedRoute==='boolean')return e.fixedRoute;return typeof entryIsRoute==='function'&&entryIsRoute(e)};
+const catMarksV=(e,en)=>{const ks=kindsOf(e);const out=[];Object.entries(KIND).forEach(([k,v])=>{out.push(`${ks.includes(k)?'☑':'☐'} ${en?v[2]:v[1]}`);if(k==='daily')out.push(`↳ ${fixedRouteOf(e)?'☑':'☐'} ${en?'Fixed routes':'സ്ഥിര റൂട്ടുകൾ'}`)});return out.join('  ')};
 const regWorksText=(e,en)=>(e.works||[]).map(w=>dailyLabelOf(w,e,en,!en)).join(', ');
 const kindText=(e,en,icons=true)=>kindsOf(e).map(k=>(icons?KIND[k][0]+' ':'')+(en?KIND[k][2]:KIND[k][1])).join(' + ');
 const kindBadge=e=>{const ks=kindsOf(e);if(!e.mass&&!ks.includes('night'))return '';return ks.map(k=>`<span class="badge mwb${k==='special'?' spb':k==='daily'?' dlb':k==='night'?' ndb':''}">${KIND[k][0]} ${KIND[k][1]}</span>`).join(' ')+' '};
@@ -1537,14 +1540,16 @@ async function rgFitStamped(p){try{if(!p||p.__fit)return;const src=phFullSrc(p);
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
   const col=x.getImageData(1,0,1,h).data;let bh=0;
   for(let y=h-1;y>=0;y--){const i=y*4;if(Math.abs(col[i]-16)<=16&&Math.abs(col[i+1]-32)<=16&&Math.abs(col[i+2]-26)<=16)bh++;else break}
-  if(bh<10||bh>h*0.4){c.width=c.height=0;return}
-  const bd=x.getImageData(0,h-bh,w,bh).data;let br=0;for(let i=0;i<bd.length;i+=16)if(bd[i]>200&&bd[i+1]>200&&bd[i+2]>200)br++;
-  if(br<12){c.width=c.height=0;return}
-  const h0=h-bh,tr=4/3,OW=Math.min(w,900),PH=Math.round(OW*0.75),BH=Math.max(1,Math.round(bh*OW/w));let sx=0,sy=0,sw=w,sh=h0;
-  if(w/h0>tr){sw=h0*tr;sx=(w-sw)/2}else{sh=w/tr;sy=(h0-sh)/2}
-  const o=document.createElement('canvas');o.width=OW;o.height=PH+BH;const ox=o.getContext('2d');
-  ox.drawImage(im,sx,sy,sw,sh,0,0,OW,PH);ox.drawImage(im,0,h0,w,bh,0,PH,OW,BH);
-  p.__fit={src:o.toDataURL('image/jpeg',0.88),ar:OW+'/'+(PH+BH),bh:BH,ph:PH};c.width=c.height=0;o.width=o.height=0}catch(err){}}
+  if(bh<10||bh>h*0.4)bh=0;
+  if(bh){const bd=x.getImageData(0,h-bh,w,bh).data;let br=0;for(let i=0;i<bd.length;i+=16)if(bd[i]>200&&bd[i+1]>200&&bd[i+2]>200)br++;if(br<12)bh=0}
+  /* v90: the WHOLE photo is kept (a camera app burns its own time stamp into the bottom of portrait photos, which a 4:3 crop removed).
+     Only the band colour is filled at the sides when the photo is portrait, so the cell looks tidy; nothing is cropped or stretched. */
+  const h0=h-bh,W0=Math.min(w,900),SH=Math.round(h0*W0/w),BH=Math.max(0,Math.round(bh*W0/w));
+  const OW=Math.max(W0,Math.round(SH*4/3));
+  const o=document.createElement('canvas');o.width=OW;o.height=SH+BH;const ox=o.getContext('2d');
+  ox.fillStyle='#10201a';ox.fillRect(0,0,OW,SH+BH);
+  ox.drawImage(im,0,0,w,h0,(OW-W0)/2,0,W0,SH);if(bh)ox.drawImage(im,0,h0,w,bh,0,SH,OW,BH);
+  p.__fit={src:o.toDataURL('image/jpeg',0.9),ar:OW+'/'+(SH+BH),bh:BH,ph:SH};c.width=c.height=0;o.width=o.height=0}catch(err){}}
 async function rgFitStampedAll(photos,e){const ids=new Set(Object.keys((e&&e.phPlaces)||{}));await Promise.all((photos||[]).filter(p=>p&&(p.rp||ids.has(p.id))&&!p.sw).map(rgFitStamped))}
 function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new Set()};if(!g||!g.show||!Array.isArray(g.routes)||!g.routes.length)return none;
   const pp=e.phPlaces||{},used=new Set();const tN=String(g.t0||RG_TXT_N0);
@@ -1584,7 +1589,7 @@ function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new 
       const wt=!shared&&wkHas(x.p.wk)?wkCellText(x.p.wk):'';
       const when=(()=>{const t=+(x.p.ts||0);if(!t)return '';const d=new Date(t);if(isNaN(d))return '';const p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`})();
       const fit=x.p.__fit;const src=fit?fit.src:phFullSrc(x.p);
-      return `<figure class="rg-cell rg-ph"><div class="rg-box"${fit?` style="aspect-ratio:${fit.ar}"`:''}><img src="${src}" alt=""><span class="rg-ok">✓ അറ്റൻഡ്</span>${when&&!fit?`<time class="rg-when">${esc(when)}</time>`:''}${more}</div><figcaption>${x.st||`<b>${esc(x.pl.n)}</b>`}${x.cat?`<span class="rg-k">${esc(x.cat)}</span>`:''}${wt?`<span class="rg-w">${esc(wt)}</span>`:''}${x.nt?`<span class="rg-n">${esc(x.nt)}</span>`:''}${obsCaption(e,x.pl.i)}</figcaption></figure>`});
+      return `<figure class="rg-cell rg-ph"><div class="rg-box"><img src="${src}" alt=""><span class="rg-ok">✓ അറ്റൻഡ്</span>${''}${more}</div><figcaption>${x.st||`<b>${esc(x.pl.n)}</b>`}${x.cat?`<span class="rg-k">${esc(x.cat)}</span>`:''}${wt?`<span class="rg-w">${esc(wt)}</span>`:''}${x.nt?`<span class="rg-n">${esc(x.nt)}</span>`:''}${obsCaption(e,x.pl.i)}</figcaption></figure>`});
     work.filter(p=>p.sw&&ids.has(pp[p.id])).forEach(p=>used.add(p));
     const names={};places.forEach(pl=>names[pl.i]=pl.n);
     const swH=(Array.isArray(e.swItems)?e.swItems:[]).filter(it=>it&&it.r===R.id).map(it=>swBlockHTML(e,work,used,it,names)).join('');
@@ -2257,7 +2262,11 @@ async function restoreDraft(){try{const d=await draftGet();if(!d||!Array.isArray
   curPhotos=d.photos.map(p=>{const inline=p.inline||p.src;return {...p,inline,thumb:p.thumb||'',src:p.thumb||inline,isNew:p.isNew!==false,removed:false,blob:undefined}});setTeamMode(d.teamMode||inferTeamMode(curPhotos));draftPhotoSig=photoDraftSig(curPhotos.filter(p=>!p.removed));renderFormPhotos();toast('💾 സേവ് ആകാത്ത ഫോട്ടോകൾ തിരിച്ചുവെച്ചു (Restored unsaved photos)',5000);return true}catch(e){console.warn('restoreDraft',e);return false}}
 function photoWriteData(p){const n=phNoteOf(p),nm=teamNameOf(p),w=wkNorm(p.wk);if(!p.url&&!p.inline)throw Object.assign(new Error('photo has no data'),{code:'failed-precondition'});
   return {kind:p.kind,ts:p.ts||Date.now(),by:me.uid,...(p.url?{url:p.url,path:p.path}:{data:p.inline}),...(n?{note:n}:{}),...(nm?{name:nm}:{}),...(w.length?{wk:w}:{}),...(phCatOf(p)?{cat:phCatOf(p)}:{}),...(p.sw?{sw:String(p.sw).slice(0,24)}:{}),...(p.g&&p.g.la!=null?{g:{la:+p.g.la,lo:+p.g.lo,...(p.g.ac?{ac:+p.g.ac}:{})}}:{})}}
-function resetForm(){editing=null;curPhotos=[];rgOn=true;rgSel=null;rgMissNotes={};swItems=[];wkLeave=[];wkObs=[];if(typeof lvRender==='function')lvRender();draftPhotoSig='';gps=null;if($('#fRsShow'))$('#fRsShow').checked=false;if($('#fSaShow')){$('#fSaShow').checked=false;$('#fSaShow').dataset.ready=''}$('#fDate').value=today();$('#fTime').value=nowTime();if($('#fCircle'))$('#fCircle').value=JD_CIRCLE_DEFAULT;{const ap=activePlaces();$('#fPlace').value=ap.length===1?ap[0].id:''}
+
+/* v90: auto-tick the fixed-routes sub-option while the route grid is on, unless the user changed it by hand */
+function syncFixedRoute(){const f=$('#fFixedRoute');if(!f)return;const w=$('#fFixedWrap');if(w)w.style.display=($('#fDaily')&&!$('#fDaily').checked)?'none':'';if(f.dataset.manual==='1')return;f.checked=!!rgOn&&!($('#fDaily')&&!$('#fDaily').checked)}
+document.addEventListener('change',ev=>{const t=ev.target;if(!t)return;if(t.id==='fFixedRoute'){t.dataset.manual='1';return}if(t.id==='fRgShow'||t.id==='fDaily')syncFixedRoute()});
+function resetForm(){if($('#fFixedRoute')){$('#fFixedRoute').checked=true;$('#fFixedRoute').dataset.manual=''}editing=null;curPhotos=[];rgOn=true;rgSel=null;rgMissNotes={};swItems=[];wkLeave=[];wkObs=[];if(typeof lvRender==='function')lvRender();draftPhotoSig='';gps=null;if($('#fRsShow'))$('#fRsShow').checked=false;if($('#fSaShow')){$('#fSaShow').checked=false;$('#fSaShow').dataset.ready=''}$('#fDate').value=today();$('#fTime').value=nowTime();if($('#fCircle'))$('#fCircle').value=JD_CIRCLE_DEFAULT;{const ap=activePlaces();$('#fPlace').value=ap.length===1?ap[0].id:''}
   $$('#fWork input').forEach(i=>{i.checked=false;i.closest('.chip').classList.remove('on')});$('#fWorkOther').value='';$('#fWorkOther').style.display='none';renderDailyChips();
   ['#fWorkers','#fWaste','#fNotes','#fMassOther','#fMassPlace','#fMassWard','#fMassArea','#fCrewOther'].forEach(s=>$(s).value='');$('#fWorkers').dataset.manual='';$$('#fCrew input').forEach(i=>i.checked=false);renderCrewChips();$('#fDaily').checked=true;$('#fMass').checked=false;$('#fSpecial').checked=false;if($('#fNight'))$('#fNight').checked=false;if($('#fNightOther')){$('#fNightOther').value='';$('#fNightOther').style.display='none'}if($('#fNightWork')){$$('#fNightWork input').forEach(i=>{i.checked=false;const l=i.closest('.chip');if(l)l.classList.remove('on')});renderNightChips();}$('#fType').value='';$$('#fMassWork input').forEach(i=>i.checked=false);renderMassChips();syncMassForm();$('#fWasteUnit').selectedIndex=0;setTeamMode('group');renderFormPhotos();renderGPS();clearNoForm();renderFormSa();refreshFormOrd();
   $('#formTitle').innerHTML='📝 പുതിയ ജോലി <span class="en">(New Work Entry)</span>';$('#cancelEdit').style.display='none';resetFormReview()}
@@ -2265,7 +2274,7 @@ $('#cancelEdit').onclick=()=>{resetForm();show('v-dash')};
 async function editEntry(e){resetForm();editing=e;if(e.placeId&&!isActivePlace(places.find(p=>p.id===e.placeId)))renderPlaces();$('#fDate').value=e.date;resetFormReview();$('#fTime').value=e.time||'';if($('#fCircle'))$('#fCircle').value=circleName(e.circle);$('#fPlace').value=e.placeId||'';
   renderDailyChips();$$('#fWork input').forEach(i=>{i.checked=(e.works||[]).includes(i.value);i.closest('.chip').classList.toggle('on',i.checked)});$('#fWorkOther').value=e.workOther||'';$('#fWorkOther').style.display=(e.works||[]).includes('other')?'block':'none';
   $('#fWorkers').value=e.workers??'';$('#fWaste').value=e.waste??'';if(e.wasteUnit)$('#fWasteUnit').value=e.wasteUnit;$('#fNotes').value=e.notes||'';gps=e.gps||null;renderGPS();
-  {const g=e.routeGrid;rgOn=g?!!g.show:true;rgSel=g&&g.show&&Array.isArray(g.routes)?g.routes.map(r=>r.id):null;rgMissNotes=rgMissNorm(e.routeGrid&&e.routeGrid.mn);swLoadFromEntry(e);wkLeave=lvNorm(e.wkLeave);wkObs=obsNorm(e.wkObs);if(typeof lvRender==='function')lvRender()}
+  {const g=e.routeGrid;rgOn=g?!!g.show:true;rgSel=g&&g.show&&Array.isArray(g.routes)?g.routes.map(r=>r.id):null;rgMissNotes=rgMissNorm(e.routeGrid&&e.routeGrid.mn);if($('#fFixedRoute')){$('#fFixedRoute').checked=fixedRouteOf(e);$('#fFixedRoute').dataset.manual=''}swLoadFromEntry(e);wkLeave=lvNorm(e.wkLeave);wkObs=obsNorm(e.wkObs);if(typeof lvRender==='function')lvRender()}
   const ps=await getDocs(collection(db,'entries',e.id,'photos'));curPhotos=ps.docs.map(d=>{const x=d.data();return {id:d.id,...x,isNew:false,inline:x.data,src:x.url||x.data,note:x.note||'',note0:phNoteOf(x),name:x.name||'',name0:teamNameOf(x),ts:+x.ts||x.ts,ts0:+x.ts||0,rp:(e.phPlaces&&e.phPlaces[d.id])||'',sw:x.sw||'',wk:wkNorm(x.wk),wk0:wkNorm(x.wk)}});setTeamMode(inferTeamMode(curPhotos,e));renderFormPhotos();
   void (async()=>{for(const p of curPhotos){if(p.thumb||!(p.src||p.inline))continue;try{const im=await loadImage(p.src||p.inline);const c=scaleCanvas(im,240);p.thumb=c.toDataURL('image/jpeg',0.6);c.width=c.height=0;p.src=p.thumb}catch(e){}}renderFormPhotos()})();
   renderCrewChips();$$('#fCrew input').forEach(i=>{i.checked=(e.crew||[]).includes(i.value);i.closest('.mwc').classList.toggle('on',i.checked)});$('#fCrewOther').value=e.crewOther||'';{const n=crewCount(),namesOnly=formCrewNames().length,stored=e.workers,manual=stored!=null&&stored!==namesOnly&&stored!==n;$('#fWorkers').dataset.manual=manual?'1':'';$('#fWorkers').value=manual?stored:(n||'');$('#fCrewN').textContent=n?`✓ ${n} പേര് (names)`:''}
@@ -2295,7 +2304,7 @@ let saveBusy=false;$('#saveBtn').onclick=async()=>{if(saveBusy)return;if(typeof 
     if(useStorage){toast('⏫ ഫോട്ടോ അപ്‌ലോഡ് ചെയ്യുന്നു...');for(const p of newPh){try{const sr=S.ref(storage,`photos/${ref.id}/${p.id}.jpg`);await S.uploadBytes(sr,p.blob,{contentType:'image/jpeg'});p.url=await S.getDownloadURL(sr);p.path=sr.fullPath}catch(e){console.warn('storage upload failed, inline fallback',e)}}}
     const thumbP=workLive.find(p=>p.kind==='after')||workLive.find(p=>p.kind==='present')||workLive[0];let thumb=editing?.thumb||'';if(thumbP&&thumbP.thumb)thumb=thumbP.thumb;else if(!workLive.length)thumb='';
     else if(thumbP&&thumbP.id!==editing?.thumbId){try{thumb=(await toCanvasBlob(await loadImage(thumbP.src),240,0.6)).c.toDataURL('image/jpeg',0.6)}catch(e){}}
-    const data={date:$('#fDate').value||today(),time:$('#fTime').value,placeId:pl.id,placeName:pl.name,area:pl.area||'',ward:pl.ward||'',circle:circleName($('#fCircle')&&$('#fCircle').value),works,workLabels:works.filter(w=>w!=='other').map(id=>dailyById(id)?.ml||id),workOther:daily?$('#fWorkOther').value.trim():'',cats:[...(daily?['daily']:[]),...(night?['night']:[]),...mKind],mass,massWorks:mIds,massLabels:mIds.map(id=>massById(id)?.ml||id),massOther:mOther,oneOff,massKind:mKind,massPlace:mPlace,massWard:mWard,massArea:mArea,nightWorks:nWorks,nightLabels:nWorks.filter(w=>w!=='other').map(id=>nightById(id)?.ml||id),nightOther:nWorks.includes('other')||nOther?nOther:'',crew:cIds,crewNames:cIds.map((id,i)=>crewById(id)?.name||(editing?.crewNames||[])[(editing?.crew||[]).indexOf(id)]||id),crewOther:$('#fCrewOther').value.trim().slice(0,500),
+    const data={date:$('#fDate').value||today(),time:$('#fTime').value,placeId:pl.id,placeName:pl.name,area:pl.area||'',ward:pl.ward||'',circle:circleName($('#fCircle')&&$('#fCircle').value),works,workLabels:works.filter(w=>w!=='other').map(id=>dailyById(id)?.ml||id),workOther:daily?$('#fWorkOther').value.trim():'',fixedRoute:!!($('#fFixedRoute')&&$('#fFixedRoute').checked),cats:[...(daily?['daily']:[]),...(night?['night']:[]),...mKind],mass,massWorks:mIds,massLabels:mIds.map(id=>massById(id)?.ml||id),massOther:mOther,oneOff,massKind:mKind,massPlace:mPlace,massWard:mWard,massArea:mArea,nightWorks:nWorks,nightLabels:nWorks.filter(w=>w!=='other').map(id=>nightById(id)?.ml||id),nightOther:nWorks.includes('other')||nOther?nOther:'',crew:cIds,crewNames:cIds.map((id,i)=>crewById(id)?.name||(editing?.crewNames||[])[(editing?.crew||[]).indexOf(id)]||id),crewOther:$('#fCrewOther').value.trim().slice(0,500),
       workers:$('#fWorkers').value===''?null:+$('#fWorkers').value,waste:$('#fWaste').value===''?null:+$('#fWaste').value,wasteUnit:$('#fWasteUnit').value,notes:$('#fNotes').value.trim(),gps:gps||null,
       photoCount:workLive.length,hasBefore:workLive.some(p=>p.kind==='before'),hasAfter:workLive.some(p=>p.kind==='after'),hasPresent:workLive.some(p=>p.kind==='present'),hasRoute:workLive.some(p=>isRoutePhoto(p)&&!p.sw),hasSwPhoto:workLive.some(p=>!!p.sw),teamMode,teamPhotoCount:teamPhotosOf(live).length,thumb,thumbId:thumbP?.id||'',updatedAt:serverTimestamp(),date:entryDate,squadAlerts:saSnapshotFromForm(),...noSnapshotFromForm(),...rpSnapshotFromForm(entryDate) ,...rgSnapshotFromForm(),...swSnapshotFromForm(),...lvSnapshotFromForm()};Object.assign(data,ordSnapshotFromForm(entryDate,data.cats||[]));
     if(editing&&hasStoredType(editing)){data.placeType=editing.placeType||'';data.placeTypeOther=editing.placeTypeOther||''}
@@ -2460,7 +2469,7 @@ function dailyEntryHTML(e,photos,rs,withPh){const sc=e.score!=null?`<span class=
   return `<div class="dr-e"><div class="dr-top"><div class="hd"><span>📍 ${esc(e.placeName)}${e.ward?' · '+esc(e.ward):''}</span><span>🕐 ${esc(e.time||'')}</span></div>
   <div>${kindBadge(e)}${entryTypeBadge(e)} ${sc}</div>
   <table class="rp-tbl" style="margin:6px 0"><tr><td style="width:34%">🏛️ അധികാര പരിധി (Jurisdiction)</td><td>${esc(jdLine(e.circle))}</td></tr><tr><td>👷 തൊഴിലാളി (Worker)</td><td>${esc(workerLabel(e.workerName)||e.workerName||'')}${workersOf(e)?` · 👥 ${workersOf(e)}`:''}</td></tr>${namesRowHTML(e,ph)}
-  <tr><td>🗂️ വിഭാഗം (Category)</td><td class="catm">${esc(catMarks(e))}</td></tr>
+  <tr><td>🗂️ വിഭാഗം (Category)</td><td class="catm">${esc(catMarksV(e))}</td></tr>
   <tr><td>🧹 ജോലി (Work done)</td><td>${(e.works||[]).length?esc(regWorksText(e)):''}${e.mass?massBlockHTML(e,true):''}${e.waste!=null?` · 🗑️ ${e.waste} ${esc(e.wasteUnit||'')}`:''}</td></tr>
   <tr><td>📋 നില (Status)</td><td>${proof}${e.remarkCount?` · 💬 ${e.remarkCount}`:''}</td></tr>${e.notes?`<tr><td>📝 കുറിപ്പ് (Notes)</td><td>${esc(e.notes)}</td></tr>`:''}</table></div>
   ${nightOfficersHTML(e)}
@@ -2482,7 +2491,7 @@ function massBlockHTML(e,compact){const ks=kindsOf(e),pl=massPlaceOf(e),it=massI
 function massReportHTML(list,monthly){const m=list.filter(e=>e.mass);if(!m.length)return '';
   const nk=k=>m.filter(e=>kindsOf(e).includes(k)).length;return `<div class="rp-sub" style="font-size:15px">💪 ${KIND.mass[1]} / ⭐ ${KIND.special[1]} <span class="en">(Mass / special work)</span>: ${m.length} <span class="en">(മാസ് ${nk('mass')} · സ്പെഷ്യൽ ${nk('special')})</span></div>`+m.map(e=>`<div class="mwrep"><div class="mwrh"><b>📍 ${esc(e.placeName)}</b>${e.ward?` <span class="en">– ${esc(e.ward)}</span>`:''}${e.placeId?'':' <span class="badge">✍️ പ്രത്യേക സ്ഥലം (one-off)</span>'} ${kindBadge(e)}<div class="en">${monthly?'📅 '+fmtDate(e.date)+' · ':''}🕐 ${esc(e.time||'')} · 👷 ${esc(workerLabel(e.workerName)||e.workerName||'')}${workersOf(e)?' · 👥 '+workersOf(e):''}${crewOf(e).length?' · '+esc(crewOf(e).map(workerLabel).join(', ')):''}</div></div>${massBlockHTML(e,true)}</div>`).join('')}
 const catCount=(list,k)=>list.filter(e=>kindsOf(e).includes(k)).length;
-const catSumHTML=list=>`<div class="catsum">🗂️ വിഭാഗം <span class="en">(Category)</span>: ${Object.entries(KIND).map(([k,v])=>`${v[0]} ${v[1]} <b>${catCount(list,k)}</b>`).join(' · ')}</div>`;
+const catSumHTML=list=>`<div class="catsum">🗂️ വിഭാഗം <span class="en">(Category)</span>: ${Object.entries(KIND).map(([k,v])=>`${v[0]} ${v[1]} <b>${catCount(list,k)}</b>${k==='daily'?` (${'സ്ഥിര റൂട്ടുകൾ'} <b>${list.filter(e=>fixedRouteOf(e)).length}</b>)`:''}`).join(' · ')}</div>`;
 const catSumText=list=>'🗂️ '+Object.entries(KIND).map(([k,v])=>`${v[1]}: ${catCount(list,k)}`).join(' · ');
 const massShare=(list,monthly)=>{const m=list.filter(e=>e.mass);return m.length?`💪 ${KIND.mass[1]} / ⭐ ${KIND.special[1]} (Mass / special work): ${m.length}\n`+m.map(e=>{const ks=kindsOf(e),pl=massPlaceOf(e);return `📍 ${monthly?fmtDate(e.date)+' · ':''}${e.placeName}${e.ward?' – '+e.ward:''}\n   ${catMarks(e)}${massLocText(e)?`\n   📍 ചെയ്ത സ്ഥലം: ${massLocText(e)}`:''}\n${massLabels(e,false,false).map(x=>'   ✓ '+x).join('\n')}`}).join('\n'):''};
 /* places/roads checklist for reports: every place in scope with a ✓ box when it had work in the period */
@@ -2590,7 +2599,7 @@ function entryWorkTypesHTML(e){const works=e.works||[],ks=kindsOf(e),pl=massPlac
   const dailyOn=dailyItems(e).filter(t=>t.on),dailyOther=works.includes('other')||!!e.workOther;
   const nightOn=nightItems(e).filter(t=>t.on),nightOther=(e.nightWorks||[]).includes('other')||!!e.nightOther;
   const massOn=massItems(e).filter(t=>t.on),massOther=!!(e.mass&&e.massOther);
-  const cat=ks.map(k=>{const v=KIND[k];return boxItem(true,`${v[0]} <b>${v[1]}</b> <span class="en">(${v[2]})</span>`)}).join('');
+  const cat=ks.map(k=>{const v=KIND[k];return boxItem(true,`${v[0]} <b>${v[1]}</b> <span class="en">(${v[2]})</span>`)+(k==='daily'?`<div class="pci sub${fixedRouteOf(e)?' on':''}" style="grid-column:1/-1"><span class="pcb${fixedRouteOf(e)?' on':''}">${fixedRouteOf(e)?'✓':''}</span><span class="pcn">↳ <b>സ്ഥിര റൂട്ടുകൾ</b> <span class="en">(Fixed routes)</span></span></div>`:'')}).join('');
   const daily=dailyOn.map(t=>boxItem(true,`${esc(t.label)}${t.removed?' <span class="en">(ഒഴിവാക്കി · removed)</span>':''}`)).join('')
     +(dailyOther?boxItem(true,`➕ മറ്റുള്ളവ <span class="en">(Other)</span>${e.workOther?`: <b>${esc(e.workOther)}</b>`:''}`):'');
   const night=nightOn.map(t=>boxItem(true,`${esc(t.label)}${t.removed?' <span class="en">(ഒഴിവാക്കി · removed)</span>':''}`)).join('')
@@ -2615,9 +2624,8 @@ function entryPdfHTML(e,photos,remarks,fieldRs){
   const who=e.workerName?esc(workerLabel(e.workerName)||e.workerName)+(lvCoverNameSet(e).has(nameKey(e.workerName))?' <i>(കവർ ചെയ്തു)</i>':''):'';
   const mainK=nameKey(e.workerName),others=regular.filter(x=>nameKey(x.n)!==mainK);/* v89: main worker is in the Worker row; list only the others (no repeat) */
   const nameLines=others.map((x,i)=>`${i+1}. ${esc(workerLabel(x.n)||x.n)}`).join('<br>');
-  const isRouteDay=kindsOf(e).includes('daily')||!!(e.routeGrid&&e.routeGrid.show);
   const rows=[['📅 തീയതി (Date)',esc(fmtDate(e.date))],['🕐 സമയം (Time)',esc(e.time||'')],['📍 സ്ഥലം / വാർഡ് (Place / ward)',esc([e.placeName,e.ward,e.area].filter(Boolean).join(', '))+(e.mass&&!e.placeId?' <span class="en">(one-off)</span>':'')],
-    ['🏛️ അധികാര പരിധി (Jurisdiction)',esc(jdLine(e.circle))],['🏷️ സ്ഥല തരം (Place type)',''],['🧹 ജോലി തരം (Work type)',isRouteDay?'<b>ദൈനംദിന ശുചീകരണം / സ്ഥിര റൂട്ടുകൾ</b> <span class="en">(Daily cleaning / Fixed routes)</span>':''],['👷 തൊഴിലാളി (Worker)',who],['👥 തൊഴിലാളികളുടെ എണ്ണം (Workers)',regular.length?esc(String(regular.length)):''],[others.length?'📝 കൂടെയുള്ളവർ (Other workers)':'📝 തൊഴിലാളികളുടെ പേരുകൾ (Workers\' names)',nameLines],
+    ['🏛️ അധികാര പരിധി (Jurisdiction)',esc(jdLine(e.circle))],['🏷️ സ്ഥല തരം (Place type)',''],['👷 തൊഴിലാളി (Worker)',who],['👥 തൊഴിലാളികളുടെ എണ്ണം (Workers)',regular.length?esc(String(regular.length)):''],[others.length?'📝 കൂടെയുള്ളവർ (Other workers)':'📝 തൊഴിലാളികളുടെ പേരുകൾ (Workers\' names)',nameLines],
     ['🗑️ മാലിന്യം (Waste)',e.waste!=null?esc(e.waste+' '+(e.wasteUnit||'')):''],['📋 നില (Status)',proof+(e.score!=null?` · സ്കോർ (Score) <b>${e.score}</b>`:'')],
     ['🛰️ ലൊക്കേഷൻ (Location)',e.gps?`${e.gps.lat.toFixed(5)}, ${e.gps.lng.toFixed(5)}${e.gps.acc?` (±${Math.round(e.gps.acc)} m)`:''}<br><span class="en">maps.google.com/?q=${e.gps.lat.toFixed(5)},${e.gps.lng.toFixed(5)}</span>`:'<span class="en">– (GPS ഇല്ല / not recorded)</span>'],
     ['📝 കുറിപ്പ് (Remarks / notes)',esc(e.notes||'')]].filter(x=>x[1]!=='');
@@ -2865,9 +2873,9 @@ function reportCoverHTML(list,st,meta,month){const cs=uniqCircles(list||[]);
     <div class="cov-idrow"><div><div class="k">റിപ്പോർട്ട് നമ്പർ <i>Report No.</i></div><b>${esc(meta.id||'')}</b></div>
       <div><div class="k">തയ്യാറാക്കിയത് <i>Prepared by</i></div><b>${esc(meDoc?.name||'')}</b><div class="s">${esc(noEmoji((meDoc?.desig||'').trim()||ROLES[meDoc?.role]||''))}</div></div>
       <div><div class="k">തയ്യാറാക്കിയ സമയം <i>Generated</i></div><b>${esc(fmtGen(meta.gen||new Date()))}</b></div></div>
-    ${(list||[]).some(e=>kindsOf(e).includes('daily')||(e.routeGrid&&e.routeGrid.show))?'<div class="cov-wt">🧹 ജോലി തരം <i>Work type</i>: <b>ദൈനംദിന ശുചീകരണം / സ്ഥിര റൂട്ടുകൾ</b> <i>Daily cleaning / Fixed routes</i></div>':''}
     <div class="cov-kpis">${kpis.map(([v,ml,en])=>`<div class="cov-kpi"><b>${esc(String(v))}</b><span>${esc(ml)}</span><i>${esc(en)}</i></div>`).join('')}</div>
     ${month?'':coverLeaveHTML(list)}
+    ${month?'':`<div class="cov-cats">${catSumHTML(list)}</div>`}
     <p class="cov-qrnote">ഉദ്യോഗസ്ഥ / പൊതുജന QR കോഡുകൾ അവസാന പേജിൽ <i>Officer and public QR codes are on the last page</i></p>
     ${month?monthBarsHTML(list,month):''}
     <p class="cov-note">ഈ പേജിലെ കണക്കുകൾ ആപ്പിൽ സേവ് ചെയ്ത ജോലി എൻട്രികളിൽ നിന്ന് മാത്രമാണ്. ഇല്ലാത്ത വിവരം ചേർത്തിട്ടില്ല. <i>Figures are taken only from saved work entries. Nothing is invented.</i></p>
@@ -2960,7 +2968,7 @@ function coverRasterImgs(root){if(!root||!root.querySelectorAll)return;
     const box=img.closest('.rg-box')||img.parentElement;if(!box)return;
     const bw=Math.max(1,box.clientWidth||img.clientWidth||nw);
     const bh=Math.max(1,box.clientHeight||Math.round(bw*0.75));
-    const sc=Math.max(bw/nw,bh/nh);if(!Number.isFinite(sc)||sc<=0)return;
+    const sc=Math.min(bw/nw,bh/nh);/* v90: contain, whole photo incl. bottom camera stamp */if(!Number.isFinite(sc)||sc<=0)return;
     const w=Math.max(1,Math.round(nw*sc)),h=Math.max(1,Math.round(nh*sc));
     img.style.width=w+'px';img.style.height=h+'px';
     img.style.maxWidth='none';img.style.maxHeight='none';img.style.aspectRatio='auto';
