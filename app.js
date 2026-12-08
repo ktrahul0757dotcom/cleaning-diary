@@ -1,4 +1,4 @@
-const APP_VER='v90';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v91';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -95,6 +95,7 @@ const catMarks=(e,en)=>{const ks=kindsOf(e);return Object.entries(KIND).map(([k,
 /* v90: 'സ്ഥിര റൂട്ടുകൾ' (fixed routes) is a markable sub-option under the heading 'ദൈനം ദിന ശുചീകരണ പ്രവർത്തനങ്ങൾ'. Stored on the entry as fixedRoute (true/false); older entries: auto when the entry is a route entry. */
 const fixedRouteOf=e=>{if(!e)return false;if(typeof e.fixedRoute==='boolean')return e.fixedRoute;return typeof entryIsRoute==='function'&&entryIsRoute(e)};
 const catMarksV=(e,en)=>{const ks=kindsOf(e);const out=[];Object.entries(KIND).forEach(([k,v])=>{out.push(`${ks.includes(k)?'☑':'☐'} ${en?v[2]:v[1]}`);if(k==='daily')out.push(`↳ ${fixedRouteOf(e)?'☑':'☐'} ${en?'Fixed routes':'സ്ഥിര റൂട്ടുകൾ'}`)});return out.join('  ')};
+const catMarksHTML=e=>{const ks=kindsOf(e);return Object.entries(KIND).map(([k,v])=>`<div class="cs-r"><span class="cs-b">${ks.includes(k)?'☑':'☐'}</span> ${esc(v[1])}</div>`+(k==='daily'?`<div class="cs-r sub"><span class="cs-b">${fixedRouteOf(e)?'☑':'☐'}</span> ↳ സ്ഥിര റൂട്ടുകൾ</div>`:'')).join('')};
 const regWorksText=(e,en)=>(e.works||[]).map(w=>dailyLabelOf(w,e,en,!en)).join(', ');
 const kindText=(e,en,icons=true)=>kindsOf(e).map(k=>(icons?KIND[k][0]+' ':'')+(en?KIND[k][2]:KIND[k][1])).join(' + ');
 const kindBadge=e=>{const ks=kindsOf(e);if(!e.mass&&!ks.includes('night'))return '';return ks.map(k=>`<span class="badge mwb${k==='special'?' spb':k==='daily'?' dlb':k==='night'?' ndb':''}">${KIND[k][0]} ${KIND[k][1]}</span>`).join(' ')+' '};
@@ -141,7 +142,7 @@ const worksText=(e,en)=>{const r=(e.works||[]).map(w=>dailyLabelOf(w,e,!!en,!en)
 
 function show(v){if(v==='v-set')setTimeout(()=>{renderVer();if(typeof renderWkCrew==='function')renderWkCrew()},0);if(v==='v-new'&&typeof refreshFormOrd==='function')setTimeout(()=>{refreshFormOrd();if(typeof lvRender==='function')lvRender();if(can.work()&&me&&wkLoaded!==me.uid)void wkLoad();if(can.work()&&(formCatTicked('special')||formCatTicked('mass')))void rvEnsureFor(formDate())},0);$$('.view').forEach(e=>e.classList.toggle('active',e.id===v));$$('nav.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));window.scrollTo(0,0);
   if(v==='v-new')setTimeout(()=>{renderFormSa();refreshNoChrome()},0);if(v==='v-report'&&!$('#reportOut').innerHTML)makeReport();if(v==='v-dash'&&meDoc)renderDash();
-  if(v==='v-detail'){const e=entries.find(x=>x.id===detailId);if(e)$('#jdLines').textContent=jdLine(e.circle);else applyJd()}else applyJd()}
+  if(v==='v-detail'){const e=entries.find(x=>x.id===detailId);if(e)$('#jdLines').innerHTML=jdHTML(e.circle);else applyJd()}else applyJd()}
 const params=new URLSearchParams(location.search);const EMU=params.has('emulator');
 let cfg=window.FIREBASE_CONFIG;if(!cfg&&EMU)cfg={apiKey:'demo-key',authDomain:'demo-cleaning.firebaseapp.com',projectId:'demo-cleaning',storageBucket:'demo-cleaning.appspot.com',appId:'1:1:web:1'};
 const OPT=window.APP_OPTIONS||{};
@@ -259,24 +260,39 @@ function cleanup(){unsubs.forEach(u=>u());unsubs=[];entryUnsub&&entryUnsub();ent
 /* ---------- jurisdiction: fixed city + per-entry circle ---------- */
 const JD_CITY='തിരുവനന്തപുരം നഗരസഭ';
 const JD_CIRCLE_DEFAULT='സെക്രട്ടേറിയറ്റ് സർക്കിൾ';
+/* v91: the header location line is four editable team settings (നഗരസഭ / സർക്കിൾ / വാർഡ് / ഏരിയ), stored in meta/header.
+   Empty fields are left out (no dangling '/'). A job or report whose own circle differs from the team circle shows only
+   നഗരസഭ / that circle (the team ward/area belong to the team circle, so they are not claimed for another one). */
+const JD_DEFAULTS={city:JD_CITY,circle:JD_CIRCLE_DEFAULT,ward:'വഞ്ചിയൂർ',area:'കോടതി കോംപ്ലക്സിന് ചുറ്റുമുള്ള ഭാഗങ്ങൾ'};
+const jdClean=x=>String(x==null?'':x).replace(/\s*\/+\s*/g,' ').replace(/\s+/g,' ').trim();
+let JDC={...JD_DEFAULTS};
+try{const j=JSON.parse(localStorage.getItem('bhJd')||'null');if(j&&typeof j==='object')JDC={city:jdClean(j.city),circle:jdClean(j.circle),ward:jdClean(j.ward),area:jdClean(j.area)}}catch(_){}
 const CIRCLE_DEFAULT={id:'c_secretariat',ml:JD_CIRCLE_DEFAULT,active:true};
 let circles=[CIRCLE_DEFAULT];
-const circleName=c=>{const n=String(c||'').replace(/\s+/g,' ').trim();return n||JD_CIRCLE_DEFAULT};
-const jdLine=c=>`${JD_CITY} / ${circleName(c)}`;
+/* v91: the header location is also kept as a hidden record (id '__jdhdr') inside meta/circles, which the live rules already let
+   admin/supervisor write. So the team setting syncs without changing the live database rules. meta/header is read/written too when allowed. */
+const JD_HDR_ID='__jdhdr';let jdHdrRec=null,jdMetaRec=null,circlesRaw=[];
+const circleName=c=>{const n=String(c||'').replace(/\s+/g,' ').trim();return n||JDC.circle};
+const jdParts=c=>{const circ=circleName(c);const p=[JDC.city,circ];if(circ===JDC.circle){p.push(JDC.ward,JDC.area)}return p.filter(Boolean)};
+const jdLine=c=>jdParts(c).join(' / ');
+const jdWrapHTML=t=>{const p=String(t||'').split(' / ').filter(Boolean);return p.map((x,i)=>`<span class="jp">${esc(x)}${i<p.length-1?' /':''}</span>`).join(' ')};
+const jdHTML=c=>jdWrapHTML(jdLine(c));
 const jdLines=c=>[jdLine(c)];
-function uniqCircles(list){const s=[];for(const e of (list||[])){const n=circleName(e&&e.circle);if(!s.includes(n))s.push(n)}if(!s.length)s.push(JD_CIRCLE_DEFAULT);
-  return s.sort((a,b)=>a===JD_CIRCLE_DEFAULT?-1:b===JD_CIRCLE_DEFAULT?1:a.localeCompare(b,'ml'))}
+function uniqCircles(list){const s=[];for(const e of (list||[])){const n=circleName(e&&e.circle);if(!s.includes(n))s.push(n)}if(!s.length)s.push(JDC.circle);
+  return s.sort((a,b)=>a===JDC.circle?-1:b===JDC.circle?1:a.localeCompare(b,'ml'))}
 const jdOfficeLines=list=>{const cs=uniqCircles(list);return [jdLine(cs.join(', '))]};
-const jdReportHTML=list=>`<div class="rp-jd">🏛️ അധികാര പരിധി (Jurisdiction)<b>${esc(jdLine(uniqCircles(list).join(', ')))}</b></div>`;
+const jdReportHTML=list=>`<div class="rp-jd">🏛️ അധികാര പരിധി (Jurisdiction)<b>${jdHTML(uniqCircles(list).join(', '))}</b></div>`;
 const activeCircles=()=>circles.filter(c=>c.active!==false);
 const circleById=id=>circles.find(c=>c.id===id);
-function applyJd(){const el=$('#jdLines');if(!el)return;el.textContent=jdLine();const box=$('#jd');if(box)box.classList.add('on')}
-function fillCircleList(){const dl=$('#circleList');if(!dl)return;const names=[];for(const n of [JD_CIRCLE_DEFAULT,...activeCircles().map(c=>c.ml)])if(!names.includes(n))names.push(n);
-  dl.innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('');const inp=$('#fCircle');if(inp&&!inp.value)inp.value=JD_CIRCLE_DEFAULT}
-function saveCircles(next,msg){setDoc(doc(db,'meta','circles'),{types:next.map(t=>({id:t.id,ml:t.ml,active:t.active!==false})),updatedBy:me.uid,updatedAt:serverTimestamp()}).catch(e=>toast('⚠️ '+(e.code||e.message)));if(msg)toast(msg)}
+function applyJd(){const el=$('#jdLines');if(!el)return;el.innerHTML=jdHTML();const box=$('#jd');if(box)box.classList.add('on')}
+function fillCircleList(){const dl=$('#circleList');if(!dl)return;const names=[];for(const n of [JDC.circle,...activeCircles().map(c=>c.ml)])if(!names.includes(n))names.push(n);
+  dl.innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('');const inp=$('#fCircle');if(inp&&!inp.value)inp.value=JDC.circle}
+function jdHdrItem(o){return {id:JD_HDR_ID,ml:JD_HDR_ID,active:false,city:jdClean(o.city),circle:jdClean(o.circle),ward:jdClean(o.ward),area:jdClean(o.area)}}
+function circTypesOut(next,hdr){const out=next.filter(t=>t.id!==JD_HDR_ID).map(t=>({...t,active:t.active!==false}));const h=hdr!==undefined?hdr:jdHdrRec;if(h)out.push(jdHdrItem(h));return out}
+function saveCircles(next,msg){setDoc(doc(db,'meta','circles'),{types:circTypesOut(next),updatedBy:me.uid,updatedAt:serverTimestamp()}).catch(e=>toast('⚠️ '+(e.code||e.message)));if(msg)toast(msg)}
 async function ensureCircleInList(name){const n=circleName(name);if(circles.some(c=>c.ml===n))return;
   const next=(circles.length?circles.slice():[CIRCLE_DEFAULT]).concat([{id:'c_'+Date.now().toString(36),ml:n,active:true}]);
-  try{await setDoc(doc(db,'meta','circles'),{types:next.map(t=>({id:t.id,ml:t.ml,active:t.active!==false})),updatedBy:me.uid,updatedAt:serverTimestamp()})}catch(e){console.warn('circle add',e.code||e.message)}}
+  try{await setDoc(doc(db,'meta','circles'),{types:circTypesOut(next),updatedBy:me.uid,updatedAt:serverTimestamp()})}catch(e){console.warn('circle add',e.code||e.message)}}
 let editingCircle=null;
 function resetCircleForm(){editingCircle=null;if($('#ciMl'))$('#ciMl').value='';if($('#ciAdd'))$('#ciAdd').innerHTML=ico('plus')+'സർക്കിൾ ചേർക്കുക <span class="en">(Add circle)</span>';if($('#ciCancel'))$('#ciCancel').style.display='none';if($('#ciEditHint'))$('#ciEditHint').style.display='none'}
 function renderCircleManager(){if(!$('#ciList')||!can.sup())return;const act=activeCircles(),off=circles.filter(c=>c.active===false);
@@ -293,10 +309,33 @@ function renderCircleManager(){if(!$('#ciList')||!can.sup())return;const act=act
     if(editingCircle?.id===t.id)resetCircleForm();saveCircles(circles.map(x=>x.id===t.id?{...x,active:false}:x),'⏸ ഒഴിവാക്കി (Removed) – '+t.ml)});
   $$('#ciOffList [data-cion]').forEach(b=>b.onclick=()=>{const t=circleById(b.dataset.cion);saveCircles(circles.map(x=>x.id===t.id?{...x,active:true}:x),'✅ തിരികെ ചേർത്തു (Restored) – '+t.ml)})}
 if($('#ciCancel'))$('#ciCancel').onclick=resetCircleForm;
-if($('#ciAdd'))$('#ciAdd').onclick=()=>{const ml=circleName($('#ciMl').value);if(!ml||ml===JD_CIRCLE_DEFAULT&&!editingCircle)return toast('⚠️ സർക്കിളിൻ്റെ പേര് നൽകുക (Enter a circle name)');
+if($('#ciAdd'))$('#ciAdd').onclick=()=>{const ml=jdClean($('#ciMl').value);if(!ml)return toast('⚠️ സർക്കിളിൻ്റെ പേര് നൽകുക (Enter a circle name)');
   if(circles.some(t=>t.ml===ml&&t.id!==editingCircle?.id))return toast('⚠️ ഈ സർക്കിൾ ലിസ്റ്റിൽ ഉണ്ട് (Already in the list)');
   if(editingCircle){if(editingCircle.id===CIRCLE_DEFAULT.id)return toast('⚠️ സാധാരണ സർക്കിൾ മാറ്റാനാവില്ല (Default circle cannot be renamed)');saveCircles(circles.map(x=>x.id===editingCircle.id?{...x,ml}:x),'✅ മാറ്റം സേവ് ചെയ്തു (Saved)')}
   else saveCircles([...(circles.length?circles:[CIRCLE_DEFAULT]),{id:'c_'+Date.now().toString(36),ml,active:true}],'✅ ചേർത്തു (Added)');resetCircleForm()};
+/* v91: editable header location (team setting meta/header: city, circle, ward, area) */
+const JD_KEYS=['city','circle','ward','area'];
+function jdSetCfg(o,persistLocal=true){JDC={city:jdClean(o.city),circle:jdClean(o.circle),ward:jdClean(o.ward),area:jdClean(o.area)};
+  if(persistLocal){try{localStorage.setItem('bhJd',JSON.stringify(JDC))}catch(_){}}}
+function jdPickTeam(){const r=jdHdrRec||jdMetaRec;if(r)jdSetCfg(r);else jdSetCfg(JD_DEFAULTS,false);jdRefreshAll()}
+function jdCfgFromForm(){const g=k=>jdClean(($('#jc'+k[0].toUpperCase()+k.slice(1))||{}).value);return {city:g('city'),circle:g('circle'),ward:g('ward'),area:g('area')}}
+function jdCfgPreview(){const el=$('#jcPrev');if(!el)return;const o=jdCfgFromForm();const p=[o.city,o.circle,o.ward,o.area].filter(Boolean).join(' / ');el.innerHTML=p?jdWrapHTML(p):'<span class="en">(ശൂന്യം / empty)</span>'}
+function jdCfgFill(force){if(!$('#jcCity'))return;if(!force&&document.activeElement&&/^jc/.test(document.activeElement.id||''))return;
+  JD_KEYS.forEach(k=>{const el=$('#jc'+k[0].toUpperCase()+k.slice(1));if(el)el.value=JDC[k]});jdCfgPreview()}
+function jdRefreshAll(){applyJd();if(typeof fillCircleList==='function')fillCircleList();jdCfgFill(false);
+  try{if($('#v-detail')&&$('#v-detail').classList.contains('active')&&detailId){const e=entries.find(x=>x.id===detailId);if(e)$('#jdLines').innerHTML=jdHTML(e.circle)}}catch(_){}
+  try{if($('#v-dash')&&$('#v-dash').classList.contains('active')&&meDoc)renderDash()}catch(_){}}
+async function jdCfgSave(o,msg){if(!can.sup())return;jdSetCfg(o);jdRefreshAll();
+  let okT=false,err=null;
+  try{const base=circlesRaw.length?circlesRaw:(circles.length?circles:[CIRCLE_DEFAULT]);
+    await setDoc(doc(db,'meta','circles'),{types:circTypesOut(base,JDC),updatedBy:me.uid,updatedAt:serverTimestamp()});jdHdrRec={...JDC};okT=true}catch(e){err=e}
+  if(!okT){try{await setDoc(doc(db,'meta','header'),{city:JDC.city,circle:JDC.circle,ward:JDC.ward,area:JDC.area,updatedBy:me.uid,updatedAt:serverTimestamp()});okT=true}catch(e){err=err||e}}
+  if(okT)toast(msg||'✅ സേവ് ചെയ്തു (Saved)');
+  else{const e=err||{};toast('⚠️ ടീം സെറ്റിംഗ്സിൽ സേവ് ആയില്ല – ഈ ഫോണിൽ മാത്രം (Not saved to the team: '+(e.code||e.message)+')')}}
+['jcCity','jcCircle','jcWard','jcArea'].forEach(id=>{const el=$('#'+id);if(el)el.addEventListener('input',jdCfgPreview)});
+if($('#jcSave'))$('#jcSave').onclick=()=>jdCfgSave(jdCfgFromForm());
+if($('#jcReset'))$('#jcReset').onclick=async()=>{if(!await ask('തലക്കെട്ടിലെ സ്ഥലം സാധാരണ രീതിയിലേക്ക് മാറ്റണോ? (Reset the header location to the defaults?)'))return;jdSetCfg(JD_DEFAULTS);jdCfgFill(true);jdCfgSave(JD_DEFAULTS,'✅ സാധാരണ രീതിയിലേക്ക് മാറ്റി (Reset to defaults)')};
+jdCfgFill(true);
 applyJd();
 
 A.onAuthStateChanged(auth,async u=>{cleanup();me=u;meDoc=null;
@@ -345,7 +384,7 @@ function startApp(){if(officerReturn())return;unsubs.splice(1).forEach(u=>u());e
   const r=role();
   if(r==='none'||r==='pending'||r==='disabled'){$('#tabs').style.display='none';syncDock();$('#pendingMail').textContent=me.email+' · '+(ROLES[r]||'');show('v-pending');return}
   $('#tabs').style.display='flex';$('#tabNew').style.display=can.work()?'flex':'none';syncDock();
-  $('#placesCard').style.display=can.sup()?'block':'none';if($('#rtCard'))$('#rtCard').style.display=can.work()?'block':'none';if($('#wkCard'))$('#wkCard').style.display=can.work()?'block':'none';if(can.work()){wkLoadLocal();renderWkCrew();if(wkLoaded!==me.uid)void wkLoad()}if(can.work()&&rtLoaded!==me.uid)void routeLoad();$('#dwCard').style.display=can.sup()?'block':'none';$('#nwCard').style.display=can.sup()?'block':'none';$('#mwCard').style.display=can.sup()?'block':'none';$('#crCard').style.display=can.sup()?'block':'none';$('#ofCard').style.display=can.sup()?'block':'none';$('#tabFb').style.display=can.staff()?'flex':'none';$('#qrCard').style.display=can.staff()?'block':'none';$('#usersCard').style.display=can.admin()?'block':'none';$('#jdCard').style.display=can.sup()?'block':'none';
+  $('#placesCard').style.display=can.sup()?'block':'none';if($('#rtCard'))$('#rtCard').style.display=can.work()?'block':'none';if($('#wkCard'))$('#wkCard').style.display=can.work()?'block':'none';if(can.work()){wkLoadLocal();renderWkCrew();if(wkLoaded!==me.uid)void wkLoad()}if(can.work()&&rtLoaded!==me.uid)void routeLoad();$('#dwCard').style.display=can.sup()?'block':'none';$('#nwCard').style.display=can.sup()?'block':'none';$('#mwCard').style.display=can.sup()?'block':'none';$('#crCard').style.display=can.sup()?'block':'none';$('#ofCard').style.display=can.sup()?'block':'none';$('#tabFb').style.display=can.staff()?'flex':'none';$('#qrCard').style.display=can.staff()?'block':'none';$('#usersCard').style.display=can.admin()?'block':'none';$('#jdCard').style.display=can.sup()?'block':'none';if($('#jdCfgCard'))$('#jdCfgCard').style.display=can.sup()?'block':'none';
   $('#sName').value=meDoc.name||'';$('#sPhone').value=meDoc.phone||'';if(document.activeElement!==$('#sDesig'))$('#sDesig').value=meDoc.desig||'';if(typeof loadProfileSig==='function')loadProfileSig();$('#meInfo').textContent=`${me.email} · ${ROLES[r]}`;
   $('#phMode').textContent=OPT.storageEnabled?'☁️ ഫോട്ടോകൾ Firebase Storage-ൽ സൂക്ഷിക്കുന്നു (Photos stored in Cloud Storage)':`💾 ഫോട്ടോകൾ ചുരുക്കി ഡാറ്റാബേസിൽ സൂക്ഷിക്കുന്നു. മുമ്പ്/ശേഷം/ഇപ്പോൾ ആകെ ${WORK_PHOTO_MAX} വരെ + ഡ്യൂട്ടി ഫോട്ടോകൾ. (Free-plan: compressed photos in Firestore, up to ${WORK_PHOTO_MAX} work photos plus duty photos.)`;
   $('#aboutTxt').innerHTML=`ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം (Bhadram Ee Bhoomi – Daily Cleaning) · പതിപ്പ് (version) team-3 · Firebase: ${esc(cfg.projectId)}${EMU?' (emulator)':''} · Photos: ${OPT.storageEnabled?'Storage':'Firestore (free plan)'}`;
@@ -353,8 +392,9 @@ function startApp(){if(officerReturn())return;unsubs.splice(1).forEach(u=>u());e
   unsubs.push(onSnapshot(doc(db,'meta','crew'),s=>{const n=s.data()?.names;crewNames=Array.isArray(n)?n.filter(x=>x&&x.id&&x.name):[];renderCrewChips();renderCrewManager()},e=>console.warn('crew',e.code)));
   unsubs.push(onSnapshot(doc(db,'meta','dailyWorks'),s=>{const t=s.data()?.types;dailyTypes=Array.isArray(t)&&t.length?t.filter(x=>x&&x.id&&x.ml):DAILY_DEFAULT.slice();renderDailyChips();renderDailyManager()},e=>console.warn('dailyWorks',e.code)));
   unsubs.push(onSnapshot(doc(db,'meta','nightWorks'),s=>{const t=s.data()?.types;nightTypes=Array.isArray(t)&&t.length?t.filter(x=>x&&x.id&&x.ml):NIGHT_DEFAULT.slice();renderNightChips();renderNightManager()},e=>console.warn('nightWorks',e.code)));
-  unsubs.push(onSnapshot(doc(db,'meta','circles'),s=>{const t=s.data()?.types;const raw=Array.isArray(t)?t.filter(x=>x&&x.id&&x.ml):[];circles=raw.length?raw: [CIRCLE_DEFAULT];if(!circles.some(c=>c.id===CIRCLE_DEFAULT.id||c.ml===JD_CIRCLE_DEFAULT))circles=[CIRCLE_DEFAULT,...circles];fillCircleList();renderCircleManager();
-    if($('#v-detail')&&$('#v-detail').classList.contains('active')&&detailId){const e=entries.find(x=>x.id===detailId);if(e)$('#jdLines').textContent=jdLine(e.circle);else applyJd()}else applyJd()},e=>console.warn('circles',e.code)));
+  unsubs.push(onSnapshot(doc(db,'meta','header'),s=>{const d=s.exists()?s.data():null;jdMetaRec=(d&&JD_KEYS.some(k=>typeof d[k]==='string'))?{city:d.city,circle:d.circle,ward:d.ward,area:d.area}:null;jdPickTeam()},e=>console.warn('header',e.code)));
+  unsubs.push(onSnapshot(doc(db,'meta','circles'),s=>{const t=s.data()?.types;circlesRaw=Array.isArray(t)?t.filter(x=>x&&x.id&&x.ml):[];const hr=circlesRaw.find(x=>x.id===JD_HDR_ID);jdHdrRec=hr?{city:hr.city,circle:hr.circle,ward:hr.ward,area:hr.area}:null;jdPickTeam();const raw=circlesRaw.filter(x=>x.id!==JD_HDR_ID);circles=raw.length?raw: [CIRCLE_DEFAULT];if(!circles.some(c=>c.id===CIRCLE_DEFAULT.id||c.ml===JD_CIRCLE_DEFAULT))circles=[CIRCLE_DEFAULT,...circles];fillCircleList();renderCircleManager();
+    if($('#v-detail')&&$('#v-detail').classList.contains('active')&&detailId){const e=entries.find(x=>x.id===detailId);if(e)$('#jdLines').innerHTML=jdHTML(e.circle);else applyJd()}else applyJd()},e=>console.warn('circles',e.code)));
   unsubs.push(onSnapshot(doc(db,'meta','massWorks'),s=>{const t=s.data()?.types;massTypes=Array.isArray(t)&&t.length?t.filter(x=>x&&x.id&&x.ml):MASS_DEFAULT.slice();renderMassChips();renderMassManager()},e=>console.warn('massWorks',e.code)));
   unsubs.push(onSnapshot(doc(db,'meta','placeTypes'),s=>{customTypes=(s.data()?.types||[]).filter(t=>t&&t.id&&t.ml);renderPlaces();fillFilters();if($('#v-dash').classList.contains('active'))renderDash()},e=>console.error('types',e)));
   unsubs.push(onSnapshot(collection(db,'places'),s=>{places=s.docs.map(d=>({id:d.id,...d.data()})).sort(placeSort);renderPlaces();if(can.staff())fillSquadPlaces()},e=>console.error(e)));
@@ -423,7 +463,7 @@ function renderDash(){fillFilters();const list=filtered('d');const st=stats(list
   const byWard={};list.forEach(e=>{const k=(e.area?e.area+' · ':'')+(e.ward||e.placeName||'-');(byWard[k]=byWard[k]||[]).push(e)});
   const ward=Object.keys(byWard).length>1?`<div class="rp-sub">${ico('pin','sm')}വാർഡ് തിരിച്ച് <span class="en">(By ward)</span></div>`+Object.entries(byWard).map(([k,a])=>{const s=stats(a).avg;return `<div class="wardrow"><div>${esc(k)} <span class="en">(${a.length})</span></div><div class="bar"><i style="width:${s??0}%;background:${scoreColor(s)}"></i></div><b style="color:${scoreColor(s)}">${s??'–'}</b></div>`}).join(''):'';
   const kpi=(i,c,v,ml,en)=>`<div class="kpi"><div class="k">${hic(i,c)}<span>${ml}<br><span class="en">${en}</span></span></div><b>${v}</b></div>`;
-  $('#dStats').innerHTML=`<div class="dash-hero"><div class="dash-kicker">ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം</div><div class="dash-jd">${esc(jdLine())}</div></div><div class="kpis"><div class="scorecard">${ringHTML(st.avg)}<div class="lbl">ശുചിത്വ സ്കോർ<br><span class="en">Cleanliness score / 100</span></div></div>
+  $('#dStats').innerHTML=`<div class="dash-hero"><div class="dash-kicker">ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം</div><div class="dash-jd">${jdHTML()}</div></div><div class="kpis"><div class="scorecard">${ringHTML(st.avg)}<div class="lbl">ശുചിത്വ സ്കോർ<br><span class="en">Cleanliness score / 100</span></div></div>
     <div class="kgrid">${kpi('check2','','<span>'+list.length+'</span>','ജോലികൾ','Entries')}${kpi('badge','earth',st.awaiting,'അഭിപ്രായം ബാക്കി','Awaiting remark')}${kpi('camera','info',st.proof+'%','ഫോട്ടോ തെളിവ്','Before + after')}${kpi('users','warn',st.workers,'തൊഴിൽ','Worker-days')}</div></div>
     <div class="card"><div class="secttl">${hic('chart')}പ്രവർത്തനം <span class="en">(Activity – last 14 days)</span></div>${chartHTML(list)}</div>
     <div class="card dash-more">${fbDashHTML()}${sqDashHTML()}${typeDashHTML(list)}${ward}</div>`;
@@ -460,7 +500,7 @@ async function movePlace(id,dir){const act=activePlaces();const i=act.findIndex(
   [act[i],act[j]]=[act[j],act[i]];const b=writeBatch(db);let n=0;act.forEach((p,k)=>{if(p.order!==k){b.update(doc(db,'places',p.id),{order:k,updatedBy:me.uid,updatedAt:serverTimestamp()});n++}});
   try{await b.commit()}catch(e){toast('⚠️ '+(e.code||e.message))}}
 function isCityPlaceName(s){const n=String(s||'').replace(/\s+/g,' ').trim();if(!n)return true;
-  const city=(typeof JD_CITY==='string'&&JD_CITY)?JD_CITY:'തിരുവനന്തപുരം നഗരസഭ';
+  const city=JDC.city||JD_CITY;
   const low=n.toLowerCase();
   return n===city||n==='തിരുവനന്തപുരം നഗരസഭ'||low==='thiruvananthapuram'||low==='thiruvananthapuram corporation'}
 /* Visible title for a place in pickers. If Name was saved as the corporation and the
@@ -597,8 +637,8 @@ $('#crAdd').onclick=()=>{const name=$('#crName').value.trim().replace(/\s+/g,' '
 $('#crName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#crAdd').click()}});
 /* ---------- officers' evaluation ("ഓഫീസർമാരുടെ പ്രവർത്തനങ്ങളുടെ വിലയിരുത്തൽ") – one review per date (reviews/{YYYY-MM-DD}); officer list in meta/officers ---------- */
 const RV_OFFICE='പബ്ലിക് ഹെൽത്ത് ഇൻസ്പെക്ടർ ഓഫീസ്';
-function rvCircleText(circle,list){if(list&&list.length)return uniqCircles(list).join(', ');if(Array.isArray(circle))return (circle.map(circleName).filter((n,i,a)=>a.indexOf(n)===i).join(', ')||JD_CIRCLE_DEFAULT);return circleName(circle)}
-function rvHeading(circle,list){return `${JD_CITY}, ${RV_OFFICE}, ${rvCircleText(circle,list)}`}
+function rvCircleText(circle,list){if(list&&list.length)return uniqCircles(list).join(', ');if(Array.isArray(circle))return (circle.map(circleName).filter((n,i,a)=>a.indexOf(n)===i).join(', ')||JDC.circle);return circleName(circle)}
+function rvHeading(circle,list){return [JDC.city,RV_OFFICE,rvCircleText(circle,list)].filter(Boolean).join(', ')}
 const RV_H1=()=>rvHeading();
 const RV_H2='പൊതുജനങ്ങൾക്ക് വേണ്ടി, ഇന്ന് നടത്തിയ ശുചീകരണ പ്രവർത്തന സേവനങ്ങളിൽ, മേൽനോട്ടം വഹിച്ച ഈ സർക്കിളിലെ ഓഫീസർമാരുടെ പ്രവർത്തനങ്ങളുടെ വിലയിരുത്തൽ';
 const RV_C=['ശുചീകരണ പ്രവർത്തനങ്ങളുടെ പ്രാധാന്യം (priority) അനുസരിച്ച് ആദ്യം ചെയ്ത് തീർക്കേണ്ട ജോലികളുടെ ആസൂത്രണം',
@@ -682,7 +722,7 @@ function openReviewEditor(){if(!can.sup()||!rvCur)return;rvEditing=true;const {d
   $('#rvCard').scrollIntoView({block:'start'})}
 /* entry form section: same reviews/{entry date} record; loaded when opened / date changes; saved with the entry only if touched */
 let fRv={d:null,r:null,touched:false,tok:0,loaded:false};
-async function loadFormReview(){const box=$('#fRvBody');if(!box)return;paintRvMotto('#fRvMotto',{circle:($('#fCircle')&&$('#fCircle').value)||JD_CIRCLE_DEFAULT});const d=$('#fDate').value||today();const tok=++fRv.tok;fRv={...fRv,d,touched:false,loaded:false};
+async function loadFormReview(){const box=$('#fRvBody');if(!box)return;paintRvMotto('#fRvMotto',{circle:($('#fCircle')&&$('#fCircle').value)||JDC.circle});const d=$('#fDate').value||today();const tok=++fRv.tok;fRv={...fRv,d,touched:false,loaded:false};
   $('#fRvDate').textContent=fmtDate(d);if(!$('#fRvWrap').open){$('#fRvState').textContent='';box.innerHTML='';return}
   box.innerHTML='<p class="hint">…</p>';const r=await getReview(d);if(tok!==fRv.tok)return;fRv.r=r;fRv.loaded=true;
   $('#fRvState').textContent=r?'✓ പൂരിപ്പിച്ചു (filled)':'';
@@ -695,7 +735,7 @@ $('#fDate').addEventListener('change',async()=>{renderFormSa();const nd=$('#fDat
   if(fRv.touched&&can.sup()&&!await ask(`വിലയിരുത്തലിലെ മാറ്റങ്ങൾ സേവ് ചെയ്തിട്ടില്ല. ${fmtDate(nd)} ലെ വിലയിരുത്തൽ തുറക്കണോ? (Unsaved evaluation changes will be dropped – load ${dmy(nd)}?)`)){$('#fDate').value=fRv.d;return}
   loadFormReview()});
 function resetFormReview(){fRv={d:null,r:null,touched:false,tok:fRv.tok+1,loaded:false};const w=$('#fRvWrap');if(w){w.open=false;$('#fRvBody').innerHTML='';$('#fRvState').textContent='';$('#fRvDate').textContent=fmtDate($('#fDate').value||today())}}
-if($('#fCircle'))$('#fCircle').addEventListener('change',()=>paintRvMotto('#fRvMotto',{circle:$('#fCircle').value||JD_CIRCLE_DEFAULT}));
+if($('#fCircle'))$('#fCircle').addEventListener('change',()=>paintRvMotto('#fRvMotto',{circle:$('#fCircle').value||JDC.circle}));
 $('#rvEdit').onclick=openReviewEditor;
 $('#rvJump').onclick=()=>$('#rvCard').scrollIntoView({block:'start',behavior:'smooth'});
 /* officers' names manager (Settings) – admin/supervisor; soft remove keeps old reviews (they store a snapshot) */
@@ -1555,7 +1595,7 @@ function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new 
   const pp=e.phPlaces||{},used=new Set();const tN=String(g.t0||RG_TXT_N0);
   const cats=new Set(work.map(p=>workPhotoCat(p,e)).filter(Boolean)),multiCat=cats.size>1;
   const kindIdx=k=>{const i=RG_KINDS.findIndex(x=>x[0]===k);return i<0?9:i};
-  const circle=(e.circle?circleName(e.circle):JD_CIRCLE_DEFAULT)||JD_CIRCLE_DEFAULT;
+  const circle=(e.circle?circleName(e.circle):JDC.circle)||JDC.circle||JD_CIRCLE_DEFAULT;
   const names=[];const nk0=x=>String(x).split(' — ')[0].trim().toLowerCase();const addN=n=>{n=String(n||'').trim();if(n&&!names.some(x=>nk0(x)===nk0(n)))names.push(n)};
   addN(workerLabel(e.workerName)||e.workerName);
   {const onLv=lvLeaveNameSet(e);crewOf(e).forEach(n=>{if(!onLv.has(nameKey(n)))addN(n)})}
@@ -2368,7 +2408,7 @@ function fieldRemarksHTML(list){if(!list||!list.length)return '';
     return `<div class="remark neat ofield"><div class="rm-hd"><b>${esc(r.name||'')}</b>${r.desig?', '+esc(r.desig):''}${pl}<span class="rm-rate">${fieldStars(r.rating)} <b>${esc(String(r.rating||''))}/5</b></span></div>${badge}<div class="rm-tx">${esc(r.remarks||'')}</div>${sug}${vis}<div class="hint">${when}</div></div>`}).join('')}
 function remarksHTML(rs){if(!rs.length)return '';return `<div class="rm-block"><div class="rp-sub">ഉദ്യോഗസ്ഥരുടെ അഭിപ്രായം <i>Officer remarks</i></div>`+rs.map(r=>{const t=RATE[r.rating];return `<div class="remark neat"><div class="rm-hd"><b>${esc(r.officerName)}</b>${r.desig?', '+esc(r.desig):''}${t?`<span class="rm-rate">${rateStars(r.rating)} <b>${esc(t[0].replace(/^[^\s]+\s/,''))}</b> <i>(${t[1]})</i></span>`:''}</div><div class="rm-tx">${esc(r.text)}</div>${r.signature?`<img src="${r.signature}" alt="signature">`:''}<div class="hint">${r.createdAt?new Date(r.createdAt.seconds*1000).toLocaleString('en-IN'):''}</div></div>`}).join('')+'</div>'}
 function renderDetail(){const e=entries.find(x=>x.id===detailId);if(!e){$('#detOut').innerHTML=skelHTML(1);return}
-  $('#jdLines').textContent=jdLine(e.circle);
+  $('#jdLines').innerHTML=jdHTML(e.circle);
   $('#detOut').innerHTML=entryHTML(e,detPhotos,null);bindDetailPhotos($('#detOut'),detPhotos,2);{const b=$('#detPdf');if(!b.classList.contains('ready')||b.dataset.id!==e.id){b.classList.remove('ready');b.dataset.id=e.id;b.innerHTML=EPDF_LABEL;b.onclick=()=>entryPdfAction(e.id,'share',b)}$('#detSave').onclick=()=>entryPdfAction(e.id,'save',$('#detSave'));$('#detPrint').onclick=()=>entryPdfAction(e.id,'print',$('#detPrint'))}
   $('#detRemarks').innerHTML=`<h2>${hic('badge','earth')}അഭിപ്രായങ്ങൾ <span class="en">(Remarks – live)</span></h2>`+(detRemarks.length?remarksHTML(detRemarks).replace(/^<div class="rp-sub">.*?<\/div>/,''):(detFieldRemarks.length?'':'<p class="hint">ഇതുവരെ അഭിപ്രായം ഇല്ല (No remarks yet)</p>'))+(can.remark()?fieldRemarksHTML(detFieldRemarks):'');
   const own=e.workerUid===me.uid;$('#detEdit').style.display=(own&&can.work())||can.sup()?'flex':'none';$('#detDelWrap').style.display=canDelEntry(e)?'block':'none'}
@@ -2468,8 +2508,8 @@ function dailyEntryHTML(e,photos,rs,withPh){const sc=e.score!=null?`<span class=
   const proof=photoStatus(e,ph);
   return `<div class="dr-e"><div class="dr-top"><div class="hd"><span>📍 ${esc(e.placeName)}${e.ward?' · '+esc(e.ward):''}</span><span>🕐 ${esc(e.time||'')}</span></div>
   <div>${kindBadge(e)}${entryTypeBadge(e)} ${sc}</div>
-  <table class="rp-tbl" style="margin:6px 0"><tr><td style="width:34%">🏛️ അധികാര പരിധി (Jurisdiction)</td><td>${esc(jdLine(e.circle))}</td></tr><tr><td>👷 തൊഴിലാളി (Worker)</td><td>${esc(workerLabel(e.workerName)||e.workerName||'')}${workersOf(e)?` · 👥 ${workersOf(e)}`:''}</td></tr>${namesRowHTML(e,ph)}
-  <tr><td>🗂️ വിഭാഗം (Category)</td><td class="catm">${esc(catMarksV(e))}</td></tr>
+  <table class="rp-tbl" style="margin:6px 0"><tr><td style="width:34%">🏛️ അധികാര പരിധി (Jurisdiction)</td><td>${jdHTML(e.circle)}</td></tr><tr><td>👷 തൊഴിലാളി (Worker)</td><td>${esc(workerLabel(e.workerName)||e.workerName||'')}${workersOf(e)?` · 👥 ${workersOf(e)}`:''}</td></tr>${namesRowHTML(e,ph)}
+  <tr><td>🗂️ വിഭാഗം (Category)</td><td class="catm">${catMarksHTML(e)}</td></tr>
   <tr><td>🧹 ജോലി (Work done)</td><td>${(e.works||[]).length?esc(regWorksText(e)):''}${e.mass?massBlockHTML(e,true):''}${e.waste!=null?` · 🗑️ ${e.waste} ${esc(e.wasteUnit||'')}`:''}</td></tr>
   <tr><td>📋 നില (Status)</td><td>${proof}${e.remarkCount?` · 💬 ${e.remarkCount}`:''}</td></tr>${e.notes?`<tr><td>📝 കുറിപ്പ് (Notes)</td><td>${esc(e.notes)}</td></tr>`:''}</table></div>
   ${nightOfficersHTML(e)}
@@ -2491,8 +2531,11 @@ function massBlockHTML(e,compact){const ks=kindsOf(e),pl=massPlaceOf(e),it=massI
 function massReportHTML(list,monthly){const m=list.filter(e=>e.mass);if(!m.length)return '';
   const nk=k=>m.filter(e=>kindsOf(e).includes(k)).length;return `<div class="rp-sub" style="font-size:15px">💪 ${KIND.mass[1]} / ⭐ ${KIND.special[1]} <span class="en">(Mass / special work)</span>: ${m.length} <span class="en">(മാസ് ${nk('mass')} · സ്പെഷ്യൽ ${nk('special')})</span></div>`+m.map(e=>`<div class="mwrep"><div class="mwrh"><b>📍 ${esc(e.placeName)}</b>${e.ward?` <span class="en">– ${esc(e.ward)}</span>`:''}${e.placeId?'':' <span class="badge">✍️ പ്രത്യേക സ്ഥലം (one-off)</span>'} ${kindBadge(e)}<div class="en">${monthly?'📅 '+fmtDate(e.date)+' · ':''}🕐 ${esc(e.time||'')} · 👷 ${esc(workerLabel(e.workerName)||e.workerName||'')}${workersOf(e)?' · 👥 '+workersOf(e):''}${crewOf(e).length?' · '+esc(crewOf(e).map(workerLabel).join(', ')):''}</div></div>${massBlockHTML(e,true)}</div>`).join('')}
 const catCount=(list,k)=>list.filter(e=>kindsOf(e).includes(k)).length;
-const catSumHTML=list=>`<div class="catsum">🗂️ വിഭാഗം <span class="en">(Category)</span>: ${Object.entries(KIND).map(([k,v])=>`${v[0]} ${v[1]} <b>${catCount(list,k)}</b>${k==='daily'?` (${'സ്ഥിര റൂട്ടുകൾ'} <b>${list.filter(e=>fixedRouteOf(e)).length}</b>)`:''}`).join(' · ')}</div>`;
-const catSumText=list=>'🗂️ '+Object.entries(KIND).map(([k,v])=>`${v[1]}: ${catCount(list,k)}`).join(' · ');
+const catSumHTML=list=>{const nFix=list.filter(e=>fixedRouteOf(e)).length;
+  const row=(k,v)=>{const n=catCount(list,k);let r=`<div class="cs-r"><span class="cs-b">${n?'☑':'☐'}</span> ${v[0]} ${v[1]} <b>${n}</b></div>`;
+    if(k==='daily')r+=`<div class="cs-r sub"><span class="cs-b">${nFix?'☑':'☐'}</span> ↳ സ്ഥിര റൂട്ടുകൾ <span class="en">(Fixed routes)</span> <b>${nFix}</b></div>`;return r};
+  return `<div class="catsum"><div class="cs-h">🗂️ വിഭാഗം <span class="en">(Category)</span></div>${Object.entries(KIND).map(([k,v])=>row(k,v)).join('')}</div>`};
+const catSumText=list=>'🗂️ വിഭാഗം (Category):\n'+Object.entries(KIND).map(([k,v])=>{const n=catCount(list,k);const f=list.filter(e=>fixedRouteOf(e)).length;return `${n?'☑':'☐'} ${v[1]}: ${n}`+(k==='daily'?`\n    ↳ ${f?'☑':'☐'} സ്ഥിര റൂട്ടുകൾ: ${f}`:'')}).join('\n');
 const massShare=(list,monthly)=>{const m=list.filter(e=>e.mass);return m.length?`💪 ${KIND.mass[1]} / ⭐ ${KIND.special[1]} (Mass / special work): ${m.length}\n`+m.map(e=>{const ks=kindsOf(e),pl=massPlaceOf(e);return `📍 ${monthly?fmtDate(e.date)+' · ':''}${e.placeName}${e.ward?' – '+e.ward:''}\n   ${catMarks(e)}${massLocText(e)?`\n   📍 ചെയ്ത സ്ഥലം: ${massLocText(e)}`:''}\n${massLabels(e,false,false).map(x=>'   ✓ '+x).join('\n')}`}).join('\n'):''};
 /* places/roads checklist for reports: every place in scope with a ✓ box when it had work in the period */
 function reportPlaces(list,{a,w,rty,pl}){const keys=new Set(list.map(placeKey));
@@ -2625,7 +2668,7 @@ function entryPdfHTML(e,photos,remarks,fieldRs){
   const mainK=nameKey(e.workerName),others=regular.filter(x=>nameKey(x.n)!==mainK);/* v89: main worker is in the Worker row; list only the others (no repeat) */
   const nameLines=others.map((x,i)=>`${i+1}. ${esc(workerLabel(x.n)||x.n)}`).join('<br>');
   const rows=[['📅 തീയതി (Date)',esc(fmtDate(e.date))],['🕐 സമയം (Time)',esc(e.time||'')],['📍 സ്ഥലം / വാർഡ് (Place / ward)',esc([e.placeName,e.ward,e.area].filter(Boolean).join(', '))+(e.mass&&!e.placeId?' <span class="en">(one-off)</span>':'')],
-    ['🏛️ അധികാര പരിധി (Jurisdiction)',esc(jdLine(e.circle))],['🏷️ സ്ഥല തരം (Place type)',''],['👷 തൊഴിലാളി (Worker)',who],['👥 തൊഴിലാളികളുടെ എണ്ണം (Workers)',regular.length?esc(String(regular.length)):''],[others.length?'📝 കൂടെയുള്ളവർ (Other workers)':'📝 തൊഴിലാളികളുടെ പേരുകൾ (Workers\' names)',nameLines],
+    ['🏛️ അധികാര പരിധി (Jurisdiction)',jdHTML(e.circle)],['🏷️ സ്ഥല തരം (Place type)',''],['👷 തൊഴിലാളി (Worker)',who],['👥 തൊഴിലാളികളുടെ എണ്ണം (Workers)',regular.length?esc(String(regular.length)):''],[others.length?'📝 കൂടെയുള്ളവർ (Other workers)':'📝 തൊഴിലാളികളുടെ പേരുകൾ (Workers\' names)',nameLines],
     ['🗑️ മാലിന്യം (Waste)',e.waste!=null?esc(e.waste+' '+(e.wasteUnit||'')):''],['📋 നില (Status)',proof+(e.score!=null?` · സ്കോർ (Score) <b>${e.score}</b>`:'')],
     ['🛰️ ലൊക്കേഷൻ (Location)',e.gps?`${e.gps.lat.toFixed(5)}, ${e.gps.lng.toFixed(5)}${e.gps.acc?` (±${Math.round(e.gps.acc)} m)`:''}<br><span class="en">maps.google.com/?q=${e.gps.lat.toFixed(5)},${e.gps.lng.toFixed(5)}</span>`:'<span class="en">– (GPS ഇല്ല / not recorded)</span>'],
     ['📝 കുറിപ്പ് (Remarks / notes)',esc(e.notes||'')]].filter(x=>x[1]!=='');
@@ -2743,7 +2786,7 @@ async function upsertReportDoc(meta,list,e){
   try{const rid=(meta&&meta.id)||(e&&e.id?entryReportId(e):'');
     if(!rid||!isAscii(rid)||rid.length<8||rid.length>40)return;
     const cs=e?[circleName(e.circle)]:uniqCircles(list||[]);
-    const data={id:rid,circle:cs[0]||JD_CIRCLE_DEFAULT,circles:cs,updatedAt:serverTimestamp()};
+    const data={id:rid,circle:cs[0]||JDC.circle||JD_CIRCLE_DEFAULT,circles:cs.filter(Boolean).length?cs.filter(Boolean):[JD_CIRCLE_DEFAULT],updatedAt:serverTimestamp()};
     if(me&&me.uid)data.updatedBy=me.uid;
     if(e){data.kind='entry';if(e.id)data.entryId=e.id;if(e.date)data.date=e.date;if(e.time)data.time=e.time;
       if(e.placeName)data.placeName=String(e.placeName).slice(0,150);
@@ -2868,7 +2911,7 @@ function reportCoverHTML(list,st,meta,month){const cs=uniqCircles(list||[]);
   return `<div class="cov-inner${month?'':' daily'}">
     <div class="cov-kicker">ശുചീകരണ ജോലി രേഖ <i>Official work record · ഭദ്രം ഈ ഭൂമി</i></div>
     <div class="cov-names"><b>ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം</b><span>Bhadram Ee Bhoomi – Daily Cleaning</span></div>
-    <div class="cov-jd">${esc((meta.jdLines&&meta.jdLines[0])||jdLine(cs.join(', ')))}</div>
+    <div class="cov-jd">${jdWrapHTML((meta.jdLines&&meta.jdLines[0])||jdLine(cs.join(', ')))}</div>
     <div class="cov-title"><b>${esc(meta.titleMl||'')}</b><span>${esc(meta.titleEn||'')}</span></div>
     <div class="cov-idrow"><div><div class="k">റിപ്പോർട്ട് നമ്പർ <i>Report No.</i></div><b>${esc(meta.id||'')}</b></div>
       <div><div class="k">തയ്യാറാക്കിയത് <i>Prepared by</i></div><b>${esc(meDoc?.name||'')}</b><div class="s">${esc(noEmoji((meDoc?.desig||'').trim()||ROLES[meDoc?.role]||''))}</div></div>
@@ -2886,9 +2929,9 @@ const PDF_MOTTO_PRE='പൊതു സമൂഹം, പൊതു ജനങ്ങ�
 const PDF_MOTTO_POST=' ഇവിടുത്തെ എല്ലാ പൊതു സേവന ഉദ്യോഗസ്ഥരും ഒരു പോലെ ശ്രദ്ധയും, പരിഗണനയും നൽകുന്നു';
 function mottoCircleAnd(name){
   let n=String(name||'').replace(/\s+/g,' ').trim();
-  if(n.startsWith(JD_CITY))n=n.slice(n.indexOf('/')>=0?n.indexOf('/')+1:JD_CITY.length).replace(/^\s*\/\s*/,'').trim();
+  const cityN=JDC.city||JD_CITY;if(n.startsWith(cityN))n=n.slice(n.indexOf('/')>=0?n.indexOf('/')+1:cityN.length).replace(/^\s*\/\s*/,'').trim();n=n.split(' / ')[0].trim();
   n=n.replace(/\s*സർക്കിളും\s*$/,'').replace(/\s*സർക്കിൾ\s*$/,'').trim();
-  if(!n)n=JD_CIRCLE_DEFAULT.replace(/\s*സർക്കിൾ\s*$/,'').trim();
+  if(!n)n=(JDC.circle||JD_CIRCLE_DEFAULT).replace(/\s*സർക്കിൾ\s*$/,'').trim();
   return n+' സർക്കിളും'}
 function mottoCirclesOf(meta){
   const list=(meta&&Array.isArray(meta.circles)&&meta.circles.length)?meta.circles.map(c=>circleName(c)):[];
@@ -2898,9 +2941,10 @@ function mottoCirclesOf(meta){
     let rest=jd;
     const cut=jd.indexOf('/');
     if(cut>=0)rest=jd.slice(cut+1).trim();
+    rest=rest.split(' / ')[0].trim();
     for(const p of rest.split(',')){const s=p.trim();if(s)list.push(s)}
   }
-  if(!list.length)list.push(JD_CIRCLE_DEFAULT);
+  if(!list.length)list.push(JDC.circle||JD_CIRCLE_DEFAULT);
   return list.map(mottoCircleAnd)}
 function pdfMottoText(meta){return PDF_MOTTO_PRE+mottoCirclesOf(meta).join(', ')+PDF_MOTTO_POST}
 function mottoMeta(circle,list){if(list&&list.length)return {circles:uniqCircles(list)};
@@ -2909,7 +2953,7 @@ function mottoMeta(circle,list){if(list&&list.length)return {circles:uniqCircles
   return {circle:s}}
 function pdfMottoHTML(circle,list){return `<div class="pdfmotto">${esc(pdfMottoText(mottoMeta(circle,list)))}</div>`}
 function reviewMottoSrc(){if(lastReportList&&lastReportList.length)return {circles:uniqCircles(lastReportList)};
-  return {circle:($('#fCircle')&&$('#fCircle').value)||JD_CIRCLE_DEFAULT}}
+  return {circle:($('#fCircle')&&$('#fCircle').value)||JDC.circle}}
 function paintRvMotto(sel,src){const el=$(sel);if(!el)return;el.textContent=pdfMottoText(src||reviewMottoSrc());el.hidden=false}
 const PDF_MOTTO=pdfMottoText();
 /* A4 content box + compact page-meta footer (no pride-motto band). Keep these in sync. */
@@ -2923,7 +2967,7 @@ function formalHTML(html,meta){const d=document.createElement('div');d.innerHTML
   stripEmojiDom(d);const gen=meta.gen||new Date();const jd=(meta.jdLines&&meta.jdLines.length)?meta.jdLines:jdLines();const role=preparedDesig();const sigSrc=profileSig(meDoc);const sigImg=sigSrc?`<img class="sg-img" src="${sigSrc}" alt="">`:'';
   const cover=meta.cover?`<div class="cov">${meta.cover}</div>`:'';
   const qrs=qrPairHTML(meta.officerUrl,meta.publicUrl);
-  const head=`<div class="lh"><div class="lh-top"><div class="lh-mark">${MARK_SVG}</div><div class="lh-name"><b>ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം</b><span>Bhadram Ee Bhoomi – Daily Cleaning</span><em class="lh-kick">ശുചീകരണ ജോലി രേഖ · Official work record</em></div>${jd.length?`<div class="lh-office">${jd.map(esc).join('<br>')}</div>`:''}</div>
+  const head=`<div class="lh"><div class="lh-top"><div class="lh-mark">${MARK_SVG}</div><div class="lh-name"><b>ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം</b><span>Bhadram Ee Bhoomi – Daily Cleaning</span><em class="lh-kick">ശുചീകരണ ജോലി രേഖ · Official work record</em></div>${jd.length?`<div class="lh-office">${jd.map(jdWrapHTML).join('<br>')}</div>`:''}</div>
     <div class="lh-title"><b>${esc(meta.titleMl)}</b><span>${esc(meta.titleEn)}</span></div>
     <table class="lh-meta"><tr><td>റിപ്പോർട്ട് നമ്പർ <i>Report No.</i></td><td><b>${esc(meta.id)}</b></td><td>തയ്യാറാക്കിയ സമയം <i>Generated</i></td><td>${fmtGen(gen)}</td></tr>${filt?`<tr><td>ഫിൽറ്റർ <i>Filter</i></td><td colspan="3">${esc(noEmoji(filt))}</td></tr>`:''}</table></div>`;
   const line='<span class="sg-line"></span>';
@@ -3518,9 +3562,9 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
     // safety net: if the server already has a newer version than this page, reload once (or offer the button while a form is open)
     latestVer().then(L=>{if(L&&L!==APP_VER){check();if(formBusy())showUpdateBar();else if(sessionStorage.getItem('updTried')!==L){sessionStorage.setItem('updTried',L);setTimeout(()=>forceUpdate(),1500)}}})
   }).catch(()=>{})}
-window.__show=show;window.__ask=ask;window.__saCtx=()=>({name:me?(meDoc?.name||me.displayName||''):'',circle:me?(($('#fCircle')&&$('#fCircle').value)||JD_CIRCLE_DEFAULT):''});
+window.__show=show;window.__ask=ask;window.__saCtx=()=>({name:me?(meDoc?.name||me.displayName||''):'',circle:me?(($('#fCircle')&&$('#fCircle').value)||JDC.circle):''});
 initRouteUi();
-window.__app={APP_VER,secStrip,nameAliasOf,nameKey,reportNamesOf,entryData,rgFitStamped,rgFitStampedAll,rtMergeVd,rvKeepVisits,rtById,vdn,exifGps,fileGps,stampCanvas,gpGetFix,gpStampLines,gpBadge,gpFmt,gpReset:()=>{gpFix=null;gpDenied=false;gpWarned=false},get gpState(){return {fix:gpFix,denied:gpDenied,warned:gpWarned}},secToday,secWhoHTML,rtSecs,rtSecNorm,rtAssign,rtSecOfPlace,rtSecLabel,wkPrefillFor,lvResolveSec,lvSecFor,rtCur:()=>rtCur(),setCur:id=>{rtCurId=id},route:()=>route,routes:()=>rtRoutes,setRoutes:r=>{rtRoutes=rtNormRoutes({routes:r});rtRebuild();rtSaveLocal();refreshRtChrome();if(typeof rgRender==='function')rgRender()},rtNormRoutes,rtRouteOf,rpPlaceName,rtPush,routeLoad,rvCounts,rvIdx:()=>rvIdx,rvEnsureFor,rvIngest,rpSnapshotFromForm,rpCapHTML,routeSummaryHTML,rsCleanedByHTML,entryWorkerNames,lvCoverNameSet,balanceRouteSummary,layoutPrintRouteSummary,rsEvenSizes,rsPrintMetrics,hoistRsPdf,openRpSheet,openRoute,rtWeekStart,rtDow,curPhotosRef:()=>curPhotos,rvOrd,formOrd,refreshFormOrd,ordHTML,rvLast,editEntry,PH_CAT_ORDER,phCatOf,inferredPhotoCat,workPhotoCat,catHeadingHTML,photoKindPacksHTML,squadAlertsHTML,saSnapshotFromForm,nightOfficersHTML,noSnapshotFromForm,noNormMob,noPretty,noItem,fillNoForm,clearNoForm,noRowsFromForm,noRemember,noRecent,saWindow,saMaskNum,saBodyOf,saCleanName,renderFormSa,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,packPhotoRows,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isRouteKind,isRoutePhoto,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,rgGridHTML,rgSnapshotFromForm,rgIds,rgRender,rgStatusHTML,rgTexts,RG_TXT_N0,swSnapshotFromForm,swStatusHTML,swItemsRef:()=>swItems,get swItems(){return swItems},setSwItems(a){swItems=a||[]},swTitlesRef:()=>swTitles,get rgOn(){return rgOn},set rgOn(v){rgOn=v},get rgSel(){return rgSel},set rgSel(v){rgSel=v},wkNorm,wkOf,wkText,wkSig,wkHas,wkClone,wkAddName,wkRemoveName,wkRemember,wkLoad,wkPush,wkCapHTML,wkPackHTML,wkBlockHTML,wkMeName,wkPrevOf,wkSamePlace,wkSameCat,wkSameRoute,wkCellText,wkWorkLive,wkCommitPending,wkPrefill,wkApplyDefaultsToEntry,wkOpenSheet,wkCloseSheet,wkScrollToBadge,wkCycleMissing,wkBadgeHTML,wkSumPill,wkPhotosOfRoute,wkPhotosOfCat,wkFlatNames,get wkSheetId(){return wkSheetId},wkPinName,wkPinRole,wkNormCrew,wkCrewBoxHTML,wkEmptyCrew,renderWkCrew,lvNorm,lvRender,lvPDFHTML,lvSnapshotFromForm,lvSubNames,lvCrewPeople,lvSuggestPeople,lvAddPerson,lvCommitPending,lvOpenCrewSheet,initLvUi,obsNorm,obsCaption,obsAdd,obsToggleChip,OBS_CHIPS,get obsDraft(){return obsDraft},setObsDraft(a){obsDraft=a&&typeof a==='object'?{t:String(a.t||''),p:String(a.p||''),chip:String(a.chip||'')}:{t:'',p:'',chip:''}},wkLoadLocal,wkWipeMem(){wkCrew=wkEmptyCrew()},get wkObs(){return wkObs},setWkObs(a){wkObs=obsNorm(a);if(typeof lvRender==='function')lvRender()},get wkLeave(){return wkLeave},setWkLeave(a){wkLeave=lvNorm(a);if(typeof lvRender==='function')lvRender();if(typeof rgRender==='function')rgRender()},get wkSubs(){return wkSubs},setWkSubs(a){wkSubs=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_SUBS_MAX)},phFullSrc,coverRasterImgs,WK_PRESET,get wkCrew(){return wkCrew},setWkCrew(a){wkCrew=wkNormCrew(a);wkSaveLocal();if(typeof renderWkCrew==='function')renderWkCrew()},WK_ROLES_MAX,WK_NAMES_MAX,get wkNames(){return wkNames},get wkRoles(){return wkRoles},setWkNames(a){wkNames=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_MRU_MAX)},fs:{getDocs,getDoc,collection,doc,updateDoc,setDoc,deleteDoc,query,where}};
+window.__app={APP_VER,circTypesOut,get JDC(){return JDC},jdSetCfg,jdLine,jdHTML,jdParts,catSumHTML,JD_DEFAULTS,secStrip,nameAliasOf,nameKey,reportNamesOf,entryData,rgFitStamped,rgFitStampedAll,rtMergeVd,rvKeepVisits,rtById,vdn,exifGps,fileGps,stampCanvas,gpGetFix,gpStampLines,gpBadge,gpFmt,gpReset:()=>{gpFix=null;gpDenied=false;gpWarned=false},get gpState(){return {fix:gpFix,denied:gpDenied,warned:gpWarned}},secToday,secWhoHTML,rtSecs,rtSecNorm,rtAssign,rtSecOfPlace,rtSecLabel,wkPrefillFor,lvResolveSec,lvSecFor,rtCur:()=>rtCur(),setCur:id=>{rtCurId=id},route:()=>route,routes:()=>rtRoutes,setRoutes:r=>{rtRoutes=rtNormRoutes({routes:r});rtRebuild();rtSaveLocal();refreshRtChrome();if(typeof rgRender==='function')rgRender()},rtNormRoutes,rtRouteOf,rpPlaceName,rtPush,routeLoad,rvCounts,rvIdx:()=>rvIdx,rvEnsureFor,rvIngest,rpSnapshotFromForm,rpCapHTML,routeSummaryHTML,rsCleanedByHTML,entryWorkerNames,lvCoverNameSet,balanceRouteSummary,layoutPrintRouteSummary,rsEvenSizes,rsPrintMetrics,hoistRsPdf,openRpSheet,openRoute,rtWeekStart,rtDow,curPhotosRef:()=>curPhotos,rvOrd,formOrd,refreshFormOrd,ordHTML,rvLast,editEntry,PH_CAT_ORDER,phCatOf,inferredPhotoCat,workPhotoCat,catHeadingHTML,photoKindPacksHTML,squadAlertsHTML,saSnapshotFromForm,nightOfficersHTML,noSnapshotFromForm,noNormMob,noPretty,noItem,fillNoForm,clearNoForm,noRowsFromForm,noRemember,noRecent,saWindow,saMaskNum,saBodyOf,saCleanName,renderFormSa,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,packPhotoRows,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isRouteKind,isRoutePhoto,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,rgGridHTML,rgSnapshotFromForm,rgIds,rgRender,rgStatusHTML,rgTexts,RG_TXT_N0,swSnapshotFromForm,swStatusHTML,swItemsRef:()=>swItems,get swItems(){return swItems},setSwItems(a){swItems=a||[]},swTitlesRef:()=>swTitles,get rgOn(){return rgOn},set rgOn(v){rgOn=v},get rgSel(){return rgSel},set rgSel(v){rgSel=v},wkNorm,wkOf,wkText,wkSig,wkHas,wkClone,wkAddName,wkRemoveName,wkRemember,wkLoad,wkPush,wkCapHTML,wkPackHTML,wkBlockHTML,wkMeName,wkPrevOf,wkSamePlace,wkSameCat,wkSameRoute,wkCellText,wkWorkLive,wkCommitPending,wkPrefill,wkApplyDefaultsToEntry,wkOpenSheet,wkCloseSheet,wkScrollToBadge,wkCycleMissing,wkBadgeHTML,wkSumPill,wkPhotosOfRoute,wkPhotosOfCat,wkFlatNames,get wkSheetId(){return wkSheetId},wkPinName,wkPinRole,wkNormCrew,wkCrewBoxHTML,wkEmptyCrew,renderWkCrew,lvNorm,lvRender,lvPDFHTML,lvSnapshotFromForm,lvSubNames,lvCrewPeople,lvSuggestPeople,lvAddPerson,lvCommitPending,lvOpenCrewSheet,initLvUi,obsNorm,obsCaption,obsAdd,obsToggleChip,OBS_CHIPS,get obsDraft(){return obsDraft},setObsDraft(a){obsDraft=a&&typeof a==='object'?{t:String(a.t||''),p:String(a.p||''),chip:String(a.chip||'')}:{t:'',p:'',chip:''}},wkLoadLocal,wkWipeMem(){wkCrew=wkEmptyCrew()},get wkObs(){return wkObs},setWkObs(a){wkObs=obsNorm(a);if(typeof lvRender==='function')lvRender()},get wkLeave(){return wkLeave},setWkLeave(a){wkLeave=lvNorm(a);if(typeof lvRender==='function')lvRender();if(typeof rgRender==='function')rgRender()},get wkSubs(){return wkSubs},setWkSubs(a){wkSubs=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_SUBS_MAX)},phFullSrc,coverRasterImgs,WK_PRESET,get wkCrew(){return wkCrew},setWkCrew(a){wkCrew=wkNormCrew(a);wkSaveLocal();if(typeof renderWkCrew==='function')renderWkCrew()},WK_ROLES_MAX,WK_NAMES_MAX,get wkNames(){return wkNames},get wkRoles(){return wkRoles},setWkNames(a){wkNames=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_MRU_MAX)},fs:{getDocs,getDoc,collection,doc,updateDoc,setDoc,deleteDoc,query,where}};
 (function initDock(){syncDock();if(window.ResizeObserver){const d=$('#bottomDock');if(d)new ResizeObserver(syncDock).observe(d)}
   addEventListener('resize',syncDock);addEventListener('orientationchange',()=>setTimeout(syncDock,80));
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncDock).catch(()=>{});

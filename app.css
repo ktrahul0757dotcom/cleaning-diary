@@ -1766,3 +1766,23 @@ body.pf #printSheet .dr-top{break-inside:avoid;page-break-inside:avoid}
 .pcl.ewt .pci.sub{margin-left:26px;width:calc(100% - 26px)}
 /* v90: category summary on page 1 of the daily report cover (with the fixed-routes sub-count) */
 .cov .cov-cats .catsum{margin:6px 0;text-align:left;font-size:12px}
+
+/* v91: header location line (parts wrap as units, '/' stays with the part before it) + own-line category block + settings card */
+.jp{display:inline-block;max-width:100%;overflow-wrap:anywhere;vertical-align:top}
+.jclab{display:block;margin:10px 0 4px;font-weight:700;font-size:13.5px}
+#jdCfgCard input[type=text]{width:100%;box-sizing:border-box}
+.jcprev{margin-top:12px;padding:8px 10px;border:1px dashed var(--brand-100);border-radius:10px;background:var(--brand-50);font-size:12px}
+.jcprevl{margin-top:2px;font-weight:700;font-size:14px;line-height:1.4;color:var(--brand-600);overflow-wrap:anywhere}
+.catsum .cs-h{font-weight:800;margin-bottom:3px}
+.catsum .cs-r,td.catm .cs-r{display:block;line-height:1.5;padding:1px 0}
+.catsum .cs-r.sub,td.catm .cs-r.sub{padding-left:26px;font-size:.94em}
+.catsum .cs-b,td.catm .cs-b{display:inline-block;min-width:1.2em}
+.cov .cov-cats .catsum{text-align:left}
+.cov .cov-jd,.lh-office,.dash-jd,.rp-jd b{overflow-wrap:anywhere}
+/* v91: category list in the entry PDF/print – one category per line, the fixed-routes sub-option right under its parent */
+.fsheet .ewt-block .pcl.ewt.cat3,.pdfpage .ewt-block .pcl.ewt.cat3,.fsheet .pcl.ewt.cat3,.pdfpage .pcl.ewt.cat3,body.pf #printSheet .pcl.ewt.cat3{grid-template-columns:1fr!important}
+.fsheet .pcl.ewt.cat3 .pci.sub,.pdfpage .pcl.ewt.cat3 .pci.sub{margin-left:26px;width:calc(100% - 26px);box-sizing:border-box}
+/* v91: the cover's category block is 5 lines now – keep the landscape print cover on one page */
+.cov .cov-cats .catsum .cs-r{line-height:1.3;padding:0}
+.cov .cov-cats .catsum{padding:6px 10px}
+@media print and (orientation:landscape){body.pf #printSheet .cov{zoom:.8}}

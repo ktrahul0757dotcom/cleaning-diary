@@ -538,6 +538,15 @@
     <div class="card" id="qrCard" style="display:none"><h2><span class="hic earth"><svg class="ic"><use href="#i-qr"/></svg></span>അഭിപ്രായ QR കോഡുകൾ <span class="en">(Resident feedback QR codes)</span></h2>
       <p class="hint" style="margin-top:-6px">ഓരോ സ്ഥലത്തും ഈ QR ഒട്ടിക്കുക. സ്ഥലവാസികൾക്ക് ലോഗിൻ ഇല്ലാതെ അഭിപ്രായം അയക്കാം. (Print and put up the QR at each place – residents can give feedback without login.)</p>
       <div id="qrList"></div></div>
+    <div class="card" id="jdCfgCard" style="display:none"><h2><span class="hic"><svg class="ic"><use href="#i-landmark"/></svg></span>റിപ്പോർട്ട് തലക്കെട്ടിലെ സ്ഥലം <span class="en">(Header location)</span></h2>
+      <p class="hint" style="margin-top:-6px">ദിവസ റിപ്പോർട്ട്, എൻട്രി PDF, പ്രിൻ്റ് എന്നിവയുടെ തലക്കെട്ടിൽ കാണുന്ന വരി. ഏത് സമയത്തും മാറ്റാം; ഒഴിച്ചിട്ടാൽ ആ ഭാഗം കാണിക്കില്ല. (Shown in the header of the daily report, entry PDF and print. Edit any time; an empty field is left out.)</p>
+      <label class="jclab" for="jcCity">നഗരസഭ <span class="en">(Corporation / municipality)</span></label><input type="text" id="jcCity" maxlength="80" lang="ml" autocomplete="off">
+      <label class="jclab" for="jcCircle">സർക്കിളിൻ്റെ പേര് <span class="en">(Circle)</span></label><input type="text" id="jcCircle" maxlength="80" lang="ml" autocomplete="off">
+      <label class="jclab" for="jcWard">വാർഡ് <span class="en">(Ward)</span></label><input type="text" id="jcWard" maxlength="80" lang="ml" autocomplete="off">
+      <label class="jclab" for="jcArea">ഏരിയ <span class="en">(Area)</span></label><input type="text" id="jcArea" maxlength="120" lang="ml" autocomplete="off">
+      <div class="jcprev"><span class="en">തലക്കെട്ടിൽ കാണുന്നത് (Preview)</span><div class="jcprevl" id="jcPrev"></div></div>
+      <p class="hint" style="margin:6px 0 0">ഒരു ജോലിക്ക് മറ്റൊരു സർക്കിൾ തിരഞ്ഞെടുത്താൽ അതിൻ്റെ തലക്കെട്ടിൽ നഗരസഭ / ആ സർക്കിൾ മാത്രം കാണിക്കും. (A job with a different circle shows only corporation / that circle.)</p>
+      <div class="row" style="margin-top:10px"><button class="btn out" id="jcReset"><svg class="ic"><use href="#i-x"/></svg>സാധാരണ രീതി <span class="en">(Defaults)</span></button><button class="btn block" id="jcSave"><svg class="ic"><use href="#i-save"/></svg>സേവ് <span class="en">(Save)</span></button></div></div>
     <div class="card" id="jdCard" style="display:none"><h2><span class="hic"><svg class="ic"><use href="#i-landmark"/></svg></span>അധികാര പരിധി – സർക്കിൾ ലിസ്റ്റ് <span class="en">(Jurisdiction – circle list)</span></h2>
       <p class="hint" style="margin-top:-6px">നഗരസഭ: <b>തിരുവനന്തപുരം നഗരസഭ</b> (ഉറപ്പ്). സർക്കിൾ ഓരോ ജോലിക്കും തിരഞ്ഞെടുക്കാം; സാധാരണ <b>സെക്രട്ടേറിയറ്റ് സർക്കിൾ</b>. പുതിയ സർക്കിൾ ഇവിടെ അല്ലെങ്കിൽ ജോലി ഫോമിൽ എഴുതി ചേർക്കാം. <span class="en">(City name is fixed. Pick a circle per entry; default Secretariat Circle. Add circles here or by typing on the form.)</span></p>
       <div class="row"><input type="text" id="ciMl" maxlength="80" placeholder="സർക്കിൾ (മലയാളം)" lang="ml"></div>
