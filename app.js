@@ -1,4 +1,4 @@
-const APP_VER='v88';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v89';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -56,7 +56,19 @@ const activeCrew=()=>crewNames.filter(c=>c.active!==false);
 const splitNames=t=>String(t||'').split(/[,،\n;]+/).map(x=>x.trim()).filter(Boolean);
 function crewOf(e){const snap=e.crewNames||[];const L=(e.crew||[]).map((id,i)=>crewById(id)?.name||snap[i]||id);return L.concat(splitNames(e.crewOther))}
 const WORKER_DESIG='സാനിട്ടേഷൻ വർക്കർ';
-const nameKey=n=>(n||'').replace(/\s+/g,'').toLowerCase();
+/* v89: a name may carry the section it was typed for, e.g. "ഡോളി (കോടതിയുടെ മുൻ ഭാഗങ്ങൾ)". The person is the same, so strip a trailing (section) before comparing or showing.
+   Stripped when the bracket holds a section name (any route section we know, or text with 'ഭാഗ'). */
+function secNamesKnown(){const o=new Set();try{(rtRoutes||[]).forEach(r=>((r&&r.secs)||[]).forEach(x=>{if(x&&x.n)o.add(String(x.n).replace(/\s+/g,'').toLowerCase())}))}catch(e){}return o}
+function secStrip(n){const t=String(n==null?'':n);const m=/^(.*?)\s*[\(（]([^()（）]*)[\)）]\s*$/.exec(t);if(!m||!m[1].trim())return t;const inner=m[2].replace(/\s+/g,'').toLowerCase();
+  if(/ഭാഗ/.test(m[2])||(inner&&secNamesKnown().has(inner)))return m[1].trim();return t}
+const nameKey=n=>secStrip(n).replace(/\s+/g,'').toLowerCase();
+/* skeleton of a name (Malayalam or Latin) used only to see that e.g. 'രാഹുൽ' is the main worker 'Rahul Krishnan' */
+const ML_LAT={ക:'k',ഖ:'k',ഗ:'g',ഘ:'g',ങ:'n',ച:'c',ഛ:'c',ജ:'j',ഝ:'j',ഞ:'n',ട:'t',ഠ:'t',ഡ:'d',ഢ:'d',ണ:'n',ത:'t',ഥ:'t',ദ:'d',ധ:'d',ന:'n',പ:'p',ഫ:'p',ബ:'b',ഭ:'b',മ:'m',യ:'',ര:'r',ല:'l',വ:'',ശ:'s',ഷ:'s',സ:'s',ഹ:'',ള:'l',ഴ:'z',റ:'r','ൽ':'l','ൺ':'n','ൻ':'n','ർ':'r','ൾ':'l','ൿ':'k'};
+function nameSkel(t){let s=String(t||'').toLowerCase();s=s.replace(/[\u0D00-\u0D7F]/g,ch=>ML_LAT[ch]||'');s=s.replace(/(th|dh|kh|gh|bh|ph|jh|sh|zh|ch)/g,m=>({th:'t',dh:'d',kh:'k',gh:'g',bh:'b',ph:'p',jh:'j',sh:'s',zh:'z',ch:'c'}[m]));
+  s=s.replace(/[^a-z]/g,'').replace(/[aeiouhyw]/g,'').replace(/(.)\1+/g,'$1');return s}
+const hasML=t=>/[\u0D00-\u0D7F]/.test(t);
+function nameAliasOf(a,main){const A=secStrip(a).trim(),M=secStrip(main).trim();if(!A||!M||hasML(A)===hasML(M))return false;const ml=hasML(A)?A:M,la=hasML(A)?M:A;
+  const k1=nameSkel(ml),k2=nameSkel(la.split(/\s+/)[0]),k3=nameSkel(la);return !!k1&&(k1===k2||k1===k3)}
 const namesInclude=(list,name)=>{const k=nameKey(name);return !!k&&list.some(n=>nameKey(n)===k)};
 function entrySelfName(e){return ((e&&e.workerName)||(meDoc&&meDoc.name)||(me&&me.displayName)||'').trim()}
 function formSelfName(){return entrySelfName(typeof editing!=='undefined'?editing:null)}
@@ -394,7 +406,7 @@ function routeCoverage(list){const tot=new Set(),vis=new Set();
 const entryIsRoute=e=>!!(e&&e.routeGrid&&e.routeGrid.show&&Array.isArray(e.routeGrid.routes)&&e.routeGrid.routes.length);
 /* everyone who worked on an entry: main worker, ticked crew, other names, photo names, replacements / covers (people on leave are excluded) */
 function reportNamesOf(e,photos){const out=[],seen=new Set(),cover=lvCoverNameSet(e),subs=lvSubNameSet(e),onLv=lvLeaveNameSet(e);
-  const add=(n,tag)=>{const t=String(n||'').trim();if(!t)return;const k=nameKey(t);if(seen.has(k)||onLv.has(k))return;seen.add(k);out.push({n:t,tag:tag||(cover.has(k)?'കവർ ചെയ്തു':subs.has(k)?'പകരം':'')})};
+  const mainN=String((e&&e.workerName)||'').trim(),mainK=nameKey(mainN);const add=(n,tag)=>{const t=secStrip(String(n||'').trim()).trim();if(!t)return;let k=nameKey(t);if(mainK&&k!==mainK&&nameAliasOf(t,mainN))k=mainK;if(seen.has(k)||onLv.has(k))return;seen.add(k);out.push({n:t,tag:tag||(cover.has(k)?'കവർ ചെയ്തു':subs.has(k)?'പകരം':'')})};
   add(e&&e.workerName);crewOf(e||{}).forEach(n=>add(n));
   if(photos)workPhotosOf(photos).forEach(p=>wkOf(p).forEach(x=>(x.n||[]).forEach(n=>add(n))));
   lvNorm(e&&e.wkLeave).forEach(x=>{(x.nbr||[]).forEach(n=>add(n,'കവർ ചെയ്തു'));(x.subs||[]).forEach(n=>add(n,'പകരം'))});
@@ -730,8 +742,8 @@ function crewReportHTML(list,monthly,phOf){const m=new Map(),lv=new Map();
   const tbl=rows.length?`<table class="rp-tbl crtbl"><tr><th>#</th><th>പേര് (Name)</th>${monthly?'<th>ദിവസം (Days)</th>':''}<th>ജോലി (Entries)</th><th>സ്ഥലം (Places)</th></tr>${rows.map((o,i)=>`<tr><td>${i+1}</td><td>${esc(o.n)}${o.tag?` <span class="en">(${o.tag})</span>`:''}</td>${monthly?`<td><b>${o.days.size}</b></td>`:''}<td>${o.es}</td><td>${esc([...o.pl].join(', '))}</td></tr>`).join('')}</table>`:'';
   const lvl=lv.size?`<p class="crlv">🏖️ ലീവ് <span class="en">(On leave)</span>: ${[...lv.values()].map(o=>`<b>${esc(o.n)}</b>${o.r?` <span class="en">(${esc(o.r)})</span>`:''}${monthly?` – ${o.days.size} ദിവസം`:''}`).join(', ')}</p>`:'';
   return `<div class="rp-sub" style="font-size:15px">👥 തൊഴിലാളികളുടെ പേരുകൾ <span class="en">(Workers' names)</span>: ${rows.length}</div>${tbl}${lvl}`}
-function namesRowHTML(e,ph){const N=reportNamesOf(e,ph),L=reportLeaveOf(e);let h='';
-  if(N.length)h+=`<tr><td>👥 തൊഴിലാളികളുടെ പേരുകൾ (Names)</td><td>${N.map(x=>esc(x.n)+(x.tag?` <i>(${x.tag})</i>`:'')).join(', ')}</td></tr>`;
+function namesRowHTML(e,ph){const mk=nameKey(e&&e.workerName),N=reportNamesOf(e,ph).filter(x=>nameKey(x.n)!==mk),L=reportLeaveOf(e);let h='';/* v89: the main worker is already in the Worker row above */
+  if(N.length)h+=`<tr><td>👥 ${mk?'കൂടെയുള്ളവർ (Other workers)':'തൊഴിലാളികളുടെ പേരുകൾ (Names)'}</td><td>${N.map(x=>esc(x.n)+(x.tag?` <i>(${x.tag})</i>`:'')).join(', ')}</td></tr>`;
   if(L.length)h+=`<tr><td>🏖️ ലീവ് (On leave)</td><td>${L.map(x=>esc(x.n)+(x.r?` <i>(${esc(x.r)})</i>`:'')).join(', ')}</td></tr>`;return h}
 function coverLeaveHTML(list){const parts=[],multi=(list||[]).length>1;
   (list||[]).forEach(e=>{const lv=lvPDFHTML(e);if(!lv)return;parts.push(`<div class="cov-lv-e">${multi?`<div class="cov-lv-h"><b>${esc(e.placeName||'')}</b>${e.time?' · '+esc(e.time):''}</div>`:''}${lv}</div>`)});
@@ -820,7 +832,7 @@ const WK_EN={'സ്വീപ്പർ':'Sweeper','മാലിന്യം വ�
 const WK_ROLES_MAX=8,WK_NAMES_MAX=8,WK_ROLE_MAX=40,WK_NAME_MAX=40,WK_MRU_MAX=40,WK_CROLE_MAX=20;
 let wkNames=[],wkRoles=[],wkCrew=[],wkDirty=false,wkLoaded='',wkFocus={id:'',r:WK_PRESET[0]};
 const wkKey=k=>'wk.'+k+'.'+(me&&me.uid||'x');
-function wkCleanName(s){return String(s||'').replace(/\s+/g,' ').trim().slice(0,WK_NAME_MAX)}
+function wkCleanName(s){return secStrip(String(s||'').replace(/\s+/g,' ').trim()).trim().slice(0,WK_NAME_MAX)}
 function wkCleanRole(s){return String(s||'').replace(/\s+/g,' ').trim().slice(0,WK_ROLE_MAX)}
 function wkNorm(list){const out=[],seen=new Map();
   (Array.isArray(list)?list:[]).forEach(x=>{if(!x||typeof x!=='object')return;const r=wkCleanRole(x.r);if(!r)return;
@@ -1519,6 +1531,21 @@ function initRgUi(){if(initRgUi.ok)return;initRgUi.ok=1;initLvUi();const w=$('#f
 /* ---- PDF / print / jsPDF route section (vector cards, no external images) ---- */
 const RG_SVG_NO='<svg class="rg-ic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96" width="120" height="96" aria-hidden="true"><circle cx="60" cy="42" r="31" fill="#eceee9" stroke="#b4bfb8" stroke-width="2.5"/><path d="M60 66c-9.5-10.5-14-18-14-25.5a14 14 0 0 1 28 0C74 48 69.500 55.500 60 66z" fill="none" stroke="#98a79e" stroke-width="3.2" stroke-linejoin="round"/><circle cx="60" cy="40.500" r="5" fill="none" stroke="#98a79e" stroke-width="3.2"/><path d="M38 88h44" stroke="#c9d1cb" stroke-width="2.5" stroke-linecap="round"/></svg>';
 const RG_STAR='<svg class="rg-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l2.900 6.200 6.800.8-5 4.700 1.300 6.700L12 17.500 6 20.900l1.300-6.700-5-4.700 6.800-.8z" fill="#a82222"/></svg>';
+/* v89: the route grid crops every photo to 4:3 (cover), which cut off the v85 location-stamp strip burned under the picture.
+   For stamped photos: crop only the PICTURE part to 4:3 as before, then add the stamp strip full width under it (uniform scale, no stretch). */
+async function rgFitStamped(p){try{if(!p||p.__fit)return;const src=phFullSrc(p);if(!src)return;const im=await loadImage(src);const w=im.naturalWidth,h=im.naturalHeight;if(!w||!h||w<80)return;
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+  const col=x.getImageData(1,0,1,h).data;let bh=0;
+  for(let y=h-1;y>=0;y--){const i=y*4;if(Math.abs(col[i]-16)<=16&&Math.abs(col[i+1]-32)<=16&&Math.abs(col[i+2]-26)<=16)bh++;else break}
+  if(bh<10||bh>h*0.4){c.width=c.height=0;return}
+  const bd=x.getImageData(0,h-bh,w,bh).data;let br=0;for(let i=0;i<bd.length;i+=16)if(bd[i]>200&&bd[i+1]>200&&bd[i+2]>200)br++;
+  if(br<12){c.width=c.height=0;return}
+  const h0=h-bh,tr=4/3,OW=Math.min(w,900),PH=Math.round(OW*0.75),BH=Math.max(1,Math.round(bh*OW/w));let sx=0,sy=0,sw=w,sh=h0;
+  if(w/h0>tr){sw=h0*tr;sx=(w-sw)/2}else{sh=w/tr;sy=(h0-sh)/2}
+  const o=document.createElement('canvas');o.width=OW;o.height=PH+BH;const ox=o.getContext('2d');
+  ox.drawImage(im,sx,sy,sw,sh,0,0,OW,PH);ox.drawImage(im,0,h0,w,bh,0,PH,OW,BH);
+  p.__fit={src:o.toDataURL('image/jpeg',0.88),ar:OW+'/'+(PH+BH),bh:BH,ph:PH};c.width=c.height=0;o.width=o.height=0}catch(err){}}
+async function rgFitStampedAll(photos,e){const ids=new Set(Object.keys((e&&e.phPlaces)||{}));await Promise.all((photos||[]).filter(p=>p&&(p.rp||ids.has(p.id))&&!p.sw).map(rgFitStamped))}
 function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new Set()};if(!g||!g.show||!Array.isArray(g.routes)||!g.routes.length)return none;
   const pp=e.phPlaces||{},used=new Set();const tN=String(g.t0||RG_TXT_N0);
   const cats=new Set(work.map(p=>workPhotoCat(p,e)).filter(Boolean)),multiCat=cats.size>1;
@@ -1556,8 +1583,8 @@ function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new 
       const more=x.badgeN>1?`<span class="rg-badge">+${x.badgeN-1}</span>`:'';
       const wt=!shared&&wkHas(x.p.wk)?wkCellText(x.p.wk):'';
       const when=(()=>{const t=+(x.p.ts||0);if(!t)return '';const d=new Date(t);if(isNaN(d))return '';const p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`})();
-      const src=phFullSrc(x.p);
-      return `<figure class="rg-cell rg-ph"><div class="rg-box"><img src="${src}" alt=""><span class="rg-ok">✓ അറ്റൻഡ്</span>${when?`<time class="rg-when">${esc(when)}</time>`:''}${more}</div><figcaption>${x.st||`<b>${esc(x.pl.n)}</b>`}${x.cat?`<span class="rg-k">${esc(x.cat)}</span>`:''}${wt?`<span class="rg-w">${esc(wt)}</span>`:''}${x.nt?`<span class="rg-n">${esc(x.nt)}</span>`:''}${obsCaption(e,x.pl.i)}</figcaption></figure>`});
+      const fit=x.p.__fit;const src=fit?fit.src:phFullSrc(x.p);
+      return `<figure class="rg-cell rg-ph"><div class="rg-box"${fit?` style="aspect-ratio:${fit.ar}"`:''}><img src="${src}" alt=""><span class="rg-ok">✓ അറ്റൻഡ്</span>${when&&!fit?`<time class="rg-when">${esc(when)}</time>`:''}${more}</div><figcaption>${x.st||`<b>${esc(x.pl.n)}</b>`}${x.cat?`<span class="rg-k">${esc(x.cat)}</span>`:''}${wt?`<span class="rg-w">${esc(wt)}</span>`:''}${x.nt?`<span class="rg-n">${esc(x.nt)}</span>`:''}${obsCaption(e,x.pl.i)}</figcaption></figure>`});
     work.filter(p=>p.sw&&ids.has(pp[p.id])).forEach(p=>used.add(p));
     const names={};places.forEach(pl=>names[pl.i]=pl.n);
     const swH=(Array.isArray(e.swItems)?e.swItems:[]).filter(it=>it&&it.r===R.id).map(it=>swBlockHTML(e,work,used,it,names)).join('');
@@ -2078,7 +2105,7 @@ function secSnapFor(pid,leave,old){const h=pid&&rtSecOfPlace(pid);if(!h)return (
   const w=t.wk.map(g=>({r:g.r,n:g.n.map(n=>{const tg=t.tags[nameKey(n)]||'';const f=tg==='nbr'?from[nameKey(n)]:'';return {n,...(tg?{t:tg}:{}),...(f?{f}:{})}})}));
   return {id:h.sec.id,n:h.sec.n,sig,w,...(t.off.length?{off:t.off.map(x=>x.n)}:{}),...(t.miss.length?{miss:t.miss}:{})}}
 function secCapHTML(x){if(!x||!x.n)return '';
-  const roles=(x.w||[]).map(g=>`<span class="nw">${esc(g.r)} ${(g.n||[]).map(m=>esc(m.n)+(m.t==='sub'?' <i>(പകരം)</i>':m.t==='nbr'?' <i>(കവർ ചെയ്തു)</i>':'')).join(', ')}</span>`).join(' · ');
+  const roles=(x.w||[]).map(g=>`<span class="nw">${esc(g.r)} ${(g.n||[]).map(m=>esc(secStrip(m.n))+(m.t==='sub'?' <i>(പകരം)</i>':m.t==='nbr'?' <i>(കവർ ചെയ്തു)</i>':'')).join(', ')}</span>`).join(' · ');
   const notes=(x.w||[]).flatMap(g=>(g.n||[]).filter(m=>m.t==='nbr')).map(m=>`<div class="rp-sn"><b>${esc(m.n)}</b>: സ്വന്തം റൂട്ട് തീർത്ത ശേഷം ഈ ഭാഗത്ത് ജോലി ചെയ്തു${m.f?' ('+esc(m.f)+')':''}</div>`).join('');
   const off=(x.miss&&x.miss.length)?`<div class="rp-sn">${esc(x.miss.join(', '))} ലീവ് – പകരം ആളില്ല</div>`:(x.off&&x.off.length?`<div class="rp-sn">${esc(x.off.join(', '))} ലീവ്</div>`:'');
   return `<div class="rp-sx"><b>🧭 ${esc(x.n)}</b>${roles?`<div>${roles}</div>`:''}${notes}${off}</div>`}
@@ -2100,7 +2127,7 @@ function lvCoverNameSet(e){const s=new Set();lvNorm(e&&e.wkLeave).forEach(x=>(x.
 function lvSubNameSet(e){const s=new Set();lvNorm(e&&e.wkLeave).forEach(x=>(x.subs||[]).forEach(n=>{const t=String(n||'').trim();if(t)s.add(nameKey(t))}));return s}
 function lvLeaveNameSet(e){const s=new Set();lvNorm(e&&e.wkLeave).forEach(x=>{const t=String(x.n||'').trim();if(t)s.add(nameKey(t))});return s}
 function entryWorkerNames(e,photos){const cover=lvCoverNameSet(e),onLv=lvLeaveNameSet(e),out=[],seen=new Set();
-  const add=(n,asCover)=>{const t=String(n||'').trim();if(!t)return;const k=nameKey(t);if(seen.has(k))return;if(onLv.has(k))return;if(cover.has(k)&&!asCover)return;seen.add(k);out.push({n:t,cover:!!(asCover||cover.has(k))})};
+  const mainN=String((e&&e.workerName)||'').trim(),mainK=nameKey(mainN);const add=(n,asCover)=>{const t=secStrip(String(n||'').trim()).trim();if(!t)return;let k=nameKey(t);if(mainK&&k!==mainK&&nameAliasOf(t,mainN))k=mainK;if(seen.has(k))return;if(onLv.has(k))return;if(cover.has(k)&&!asCover)return;seen.add(k);out.push({n:t,cover:!!(asCover||cover.has(k))})};
   add(e&&e.workerName);crewOf(e).forEach(n=>add(n));
   workPhotosOf(photos||[]).forEach(p=>wkOf(p).forEach(x=>(x.n||[]).forEach(n=>add(n))));
   return out}
@@ -2114,7 +2141,7 @@ function rsCleanedByHTML(e,row,photos){if(!e||!row||row.lv!==e.date)return '–'
     if(!pid&&pname&&prp&&typeof rpPlaceName==='function')return nameKey(rpPlaceName(prp)||'')===pname;
     return false};
   const names=[],seen=new Set();
-  ph.filter(hit).forEach(p=>wkOf(p).forEach(x=>(x.n||[]).forEach(n=>{const t=String(n||'').trim();if(!t)return;const k=nameKey(t);if(seen.has(k))return;seen.add(k);names.push(cover.has(k)?esc(t)+' <i>(കവർ ചെയ്തു)</i>':subs.has(k)?esc(t)+' <i>(പകരം)</i>':esc(t))})));
+  ph.filter(hit).forEach(p=>wkOf(p).forEach(x=>(x.n||[]).forEach(n=>{const t=secStrip(String(n||'').trim()).trim();if(!t)return;let k=nameKey(t);const mw=String(e.workerName||'').trim();if(mw&&k!==nameKey(mw)&&nameAliasOf(t,mw))k=nameKey(mw);if(seen.has(k))return;seen.add(k);names.push(cover.has(k)?esc(t)+' <i>(കവർ ചെയ്തു)</i>':subs.has(k)?esc(t)+' <i>(പകരം)</i>':esc(t))})));
   return names.length?names.join(', '):'–'}
 function routeSummaryHTML(e,photos){const r=e&&e.routeSum;if(!r||!r.show)return '';
   const groups=(Array.isArray(r.routes)?r.routes:(Array.isArray(r.rows)?[{n:'',rows:r.rows}]:[])).filter(g=>g&&Array.isArray(g.rows)&&g.rows.length);if(!groups.length)return '';
@@ -2430,12 +2457,12 @@ const CREDIT=()=>`<p class="hint center">തയ്യാറാക്കിയത
 function dailyEntryHTML(e,photos,rs,withPh){const sc=e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">സ്കോർ ${e.score}</span>`:`<span class="badge pend">⏳ അഭിപ്രായം ബാക്കി (Awaiting remark)</span>`;
   const ph=(photos||[]).slice().sort(phSort);
   const proof=photoStatus(e,ph);
-  return `<div class="dr-e"><div class="hd"><span>📍 ${esc(e.placeName)}${e.ward?' · '+esc(e.ward):''}</span><span>🕐 ${esc(e.time||'')}</span></div>
+  return `<div class="dr-e"><div class="dr-top"><div class="hd"><span>📍 ${esc(e.placeName)}${e.ward?' · '+esc(e.ward):''}</span><span>🕐 ${esc(e.time||'')}</span></div>
   <div>${kindBadge(e)}${entryTypeBadge(e)} ${sc}</div>
   <table class="rp-tbl" style="margin:6px 0"><tr><td style="width:34%">🏛️ അധികാര പരിധി (Jurisdiction)</td><td>${esc(jdLine(e.circle))}</td></tr><tr><td>👷 തൊഴിലാളി (Worker)</td><td>${esc(workerLabel(e.workerName)||e.workerName||'')}${workersOf(e)?` · 👥 ${workersOf(e)}`:''}</td></tr>${namesRowHTML(e,ph)}
   <tr><td>🗂️ വിഭാഗം (Category)</td><td class="catm">${esc(catMarks(e))}</td></tr>
   <tr><td>🧹 ജോലി (Work done)</td><td>${(e.works||[]).length?esc(regWorksText(e)):''}${e.mass?massBlockHTML(e,true):''}${e.waste!=null?` · 🗑️ ${e.waste} ${esc(e.wasteUnit||'')}`:''}</td></tr>
-  <tr><td>📋 നില (Status)</td><td>${proof}${e.remarkCount?` · 💬 ${e.remarkCount}`:''}</td></tr>${e.notes?`<tr><td>📝 കുറിപ്പ് (Notes)</td><td>${esc(e.notes)}</td></tr>`:''}</table>
+  <tr><td>📋 നില (Status)</td><td>${proof}${e.remarkCount?` · 💬 ${e.remarkCount}`:''}</td></tr>${e.notes?`<tr><td>📝 കുറിപ്പ് (Notes)</td><td>${esc(e.notes)}</td></tr>`:''}</table></div>
   ${nightOfficersHTML(e)}
   ${withPh?photoFramesHTML(e,ph):''}
   ${withPh?rgMissOnlyHTML(e,ph):''}
@@ -2586,9 +2613,11 @@ function entryPdfHTML(e,photos,remarks,fieldRs){
   const t=typeInfo(placeTypeOf(e),e);
   const named=entryWorkerNames(e,ph),regular=named.filter(x=>!x.cover);
   const who=e.workerName?esc(workerLabel(e.workerName)||e.workerName)+(lvCoverNameSet(e).has(nameKey(e.workerName))?' <i>(കവർ ചെയ്തു)</i>':''):'';
-  const nameLines=regular.map((x,i)=>`${i+1}. ${esc(workerLabel(x.n)||x.n)}`).join('<br>');
+  const mainK=nameKey(e.workerName),others=regular.filter(x=>nameKey(x.n)!==mainK);/* v89: main worker is in the Worker row; list only the others (no repeat) */
+  const nameLines=others.map((x,i)=>`${i+1}. ${esc(workerLabel(x.n)||x.n)}`).join('<br>');
+  const isRouteDay=kindsOf(e).includes('daily')||!!(e.routeGrid&&e.routeGrid.show);
   const rows=[['📅 തീയതി (Date)',esc(fmtDate(e.date))],['🕐 സമയം (Time)',esc(e.time||'')],['📍 സ്ഥലം / വാർഡ് (Place / ward)',esc([e.placeName,e.ward,e.area].filter(Boolean).join(', '))+(e.mass&&!e.placeId?' <span class="en">(one-off)</span>':'')],
-    ['🏛️ അധികാര പരിധി (Jurisdiction)',esc(jdLine(e.circle))],['🏷️ സ്ഥല തരം (Place type)',''],['👷 തൊഴിലാളി (Worker)',who],['👥 തൊഴിലാളികളുടെ എണ്ണം (Workers)',regular.length?esc(String(regular.length)):''],['📝 തൊഴിലാളികളുടെ പേരുകൾ (Workers\' names)',nameLines],
+    ['🏛️ അധികാര പരിധി (Jurisdiction)',esc(jdLine(e.circle))],['🏷️ സ്ഥല തരം (Place type)',''],['🧹 ജോലി തരം (Work type)',isRouteDay?'<b>ദൈനംദിന ശുചീകരണം / സ്ഥിര റൂട്ടുകൾ</b> <span class="en">(Daily cleaning / Fixed routes)</span>':''],['👷 തൊഴിലാളി (Worker)',who],['👥 തൊഴിലാളികളുടെ എണ്ണം (Workers)',regular.length?esc(String(regular.length)):''],[others.length?'📝 കൂടെയുള്ളവർ (Other workers)':'📝 തൊഴിലാളികളുടെ പേരുകൾ (Workers\' names)',nameLines],
     ['🗑️ മാലിന്യം (Waste)',e.waste!=null?esc(e.waste+' '+(e.wasteUnit||'')):''],['📋 നില (Status)',proof+(e.score!=null?` · സ്കോർ (Score) <b>${e.score}</b>`:'')],
     ['🛰️ ലൊക്കേഷൻ (Location)',e.gps?`${e.gps.lat.toFixed(5)}, ${e.gps.lng.toFixed(5)}${e.gps.acc?` (±${Math.round(e.gps.acc)} m)`:''}<br><span class="en">maps.google.com/?q=${e.gps.lat.toFixed(5)},${e.gps.lng.toFixed(5)}</span>`:'<span class="en">– (GPS ഇല്ല / not recorded)</span>'],
     ['📝 കുറിപ്പ് (Remarks / notes)',esc(e.notes||'')]].filter(x=>x[1]!=='');
@@ -2610,6 +2639,7 @@ async function entryData(id){let e=entries.find(x=>x.id===id);if(!e){const d=awa
   const [ps,rs]=await Promise.all([getDocs(collection(db,'entries',id,'photos')),getDocs(collection(db,'entries',id,'remarks'))]);
   const photos=ps.docs.map(d=>({id:d.id,...d.data()})),remarks=rs.docs.map(d=>d.data({serverTimestamps:'estimate'})).sort((x,z)=>(x.createdAt?.seconds||0)-(z.createdAt?.seconds||0));
   const fieldRs=await loadFieldRemarks({entryId:id,date:e.date,placeId:e.placeId});
+  await rgFitStampedAll(photos,e);
   const dd=(e.date||'').split('-').reverse().join('/');const rv=await getReview(e.date);
   const meta={review:reviewPdfHTML(rv,e.date,e.circle),titleMl:`ജോലി റിപ്പോർട്ട് – ${fmtDate(e.date)}${e.time?' · '+e.time:''}${e.mass?' ('+kindText(e,false,false)+')':''}`,titleEn:`Work Entry Report – ${dd}${e.time?' '+e.time:''}${e.mass?' ('+kindText(e,true,false)+')':''}`,id:`WE-${(e.date||'').replace(/-/g,'')}-${(e.time||'').replace(':','')}-${id.slice(0,6).toUpperCase()}`,jdLines:jdLines(e.circle),place:[e.placeName,e.ward,e.area].filter(Boolean).join(', '),when:[e.date,e.time].filter(Boolean).join(' '),worker:e.workerName||''};attachReportLinks(meta,null,e);
   upsertReportDoc(meta,null,e);return {e,html:entryPdfHTML(e,photos,remarks,fieldRs),meta,title:`Work entry ${dd} ${e.time||''}`,sig:JSON.stringify([e.updatedAt||e.createdAt||null,JSON.stringify([e.wkLeave||null,e.wkObs||null,e.rpStats||null,e.crew||null,e.workerName||'']),photos.length,remarks.length,remarks.map(r=>r.text||'').join('|').length,fieldRs.length,fieldRs.map(r=>(r.remarks||'')+(r.rating||'')).join('|').length,rv?JSON.stringify(rv):''])}}
@@ -2835,6 +2865,7 @@ function reportCoverHTML(list,st,meta,month){const cs=uniqCircles(list||[]);
     <div class="cov-idrow"><div><div class="k">റിപ്പോർട്ട് നമ്പർ <i>Report No.</i></div><b>${esc(meta.id||'')}</b></div>
       <div><div class="k">തയ്യാറാക്കിയത് <i>Prepared by</i></div><b>${esc(meDoc?.name||'')}</b><div class="s">${esc(noEmoji((meDoc?.desig||'').trim()||ROLES[meDoc?.role]||''))}</div></div>
       <div><div class="k">തയ്യാറാക്കിയ സമയം <i>Generated</i></div><b>${esc(fmtGen(meta.gen||new Date()))}</b></div></div>
+    ${(list||[]).some(e=>kindsOf(e).includes('daily')||(e.routeGrid&&e.routeGrid.show))?'<div class="cov-wt">🧹 ജോലി തരം <i>Work type</i>: <b>ദൈനംദിന ശുചീകരണം / സ്ഥിര റൂട്ടുകൾ</b> <i>Daily cleaning / Fixed routes</i></div>':''}
     <div class="cov-kpis">${kpis.map(([v,ml,en])=>`<div class="cov-kpi"><b>${esc(String(v))}</b><span>${esc(ml)}</span><i>${esc(en)}</i></div>`).join('')}</div>
     ${month?'':coverLeaveHTML(list)}
     <p class="cov-qrnote">ഉദ്യോഗസ്ഥ / പൊതുജന QR കോഡുകൾ അവസാന പേജിൽ <i>Officer and public QR codes are on the last page</i></p>
@@ -3024,7 +3055,8 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
   while(pages.length>=2){const last=pages[pages.length-1];if(!last.length){pages.pop();continue}
     const prev=pages[pages.length-2];if(!prev.length)break;
     const lastH=spanH(last[0],last[last.length-1]),prevH=spanH(prev[0],prev[prev.length-1]);
-    if(lastH>PAGE_H*0.22||prevH+lastH+8>PAGE_H)break;
+    const fitsW=prevH+lastH+8<=PAGE_H,tight=lastH<=PAGE_H*0.12&&prevH+lastH+8<=PAGE_H*1.1;/* v89: a nearly empty last page (a heading + one line) joins the previous page, scaled slightly */
+    if(lastH>PAGE_H*0.22||(!fitsW&&!tight))break;
     pages[pages.length-2]=prev.concat(last);pages.pop()}
   /* Keep the Team block on its own page immediately before the before/after section (including when both sit inside a .dr-e / .rp-e wrapper). */
   {const isBaEl=el=>el&&el.classList&&!el.classList.contains('teamblk')&&!el.classList.contains('team-row')&&(el.classList.contains('ba-pack')||el.classList.contains('ba-cat')||el.classList.contains('ba-cat-h')||el.classList.contains('ba-row')||el.classList.contains('rp-ph')||(el.classList.contains('rp-sub')&&/മുമ്പ്|ശേഷം|Before|After|ഇപ്പോഴത്തെ അവസ്ഥ|Present status/.test(el.textContent||'')));
@@ -3125,7 +3157,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
     const ewtBottom=ewtEl?(ewtEl.getBoundingClientRect().bottom-pr.top):0;
     const ewtComplete=!ewtEl||(ewtBottom<=Math.max(pr.height,PAGE_H)+1&&ewtEl.getBoundingClientRect().top-pr.top>=-1);
     pdf.__missRows=(pdf.__missRows||0)+pg.querySelectorAll('.rg-mtbl tbody tr').length;
-    pageInfo.push({i,txt:(pg.innerText||pg.textContent||'').replace(/\s+/g,' ').trim(),rs:!!pg.querySelector('.rs-pdf'),rows:pg.querySelectorAll('.rs-tbl tbody tr').length,title:(pg.querySelector('.rs-title')?.textContent||'').replace(/\s+/g,' ').trim(),cont:!!(pg.querySelector('.rs-title.rs-cont')||/തുടരുന്നു/.test(pg.querySelector('.rs-title')?.textContent||'')),thead:!!pg.querySelector('.rs-tbl thead'),h:Math.ceil(pg.scrollHeight||pr.height||0),swEmpty:!![...pg.querySelectorAll('.sw-sec')].some(s=>/ഫോട്ടോ ഇല്ല/.test(s.textContent||'')),official:!!pg.querySelector('.rg-official'),sh:pg.querySelectorAll('.rg-sh,.rs-sh').length,shOrphan:[...pg.querySelectorAll('.rg-sh,.rs-sh')].some(h=>{const n=h.nextElementSibling;return !n||!(n.matches('.rg-row,.rg-grid,.rs-tbl')||n.querySelector('.rg-cell,tr'))}),rgcells:pg.querySelectorAll('.rg-cell').length,leave:!!pg.querySelector('.lv-pdf'),ewt:!!pg.querySelector('.ewt-block'),overflow:Math.ceil(overflow),pageW:Math.round(pr.width||W),ewtBottom:Math.ceil(ewtBottom),ewtComplete,p1core:!!pg.querySelector('.p1core')});
+    pageInfo.push({i,txt:(pg.innerText||pg.textContent||'').replace(/\s+/g,' ').trim(),rs:!!pg.querySelector('.rs-pdf'),rows:pg.querySelectorAll('.rs-tbl tbody tr').length,title:(pg.querySelector('.rs-title')?.textContent||'').replace(/\s+/g,' ').trim(),cont:!!(pg.querySelector('.rs-title.rs-cont')||/തുടരുന്നു/.test(pg.querySelector('.rs-title')?.textContent||'')),thead:!!pg.querySelector('.rs-tbl thead'),h:Math.ceil(pg.scrollHeight||pr.height||0),swEmpty:!![...pg.querySelectorAll('.sw-sec')].some(s=>/ഫോട്ടോ ഇല്ല/.test(s.textContent||'')),official:!!pg.querySelector('.rg-official'),sh:pg.querySelectorAll('.rg-sh,.rs-sh').length,shOrphan:[...pg.querySelectorAll('.rg-sh,.rs-sh')].some(h=>{const n=h.nextElementSibling;return !n||!(n.matches('.rg-row,.rg-grid,.rs-tbl')||n.querySelector('.rg-cell,tr'))}),rgcells:pg.querySelectorAll('.rg-cell').length,leave:!!pg.querySelector('.lv-pdf'),ewt:!!pg.querySelector('.ewt-block'),overflow:Math.ceil(overflow),cuts:(()=>{try{const t0=pg.getBoundingClientRect().top;return [...pg.querySelectorAll('tr,figure,.lv-pdf-r,.ewt-block,.rg-miss-h,.rp-sub,.rg-sh')].filter(b=>b.getBoundingClientRect().bottom-t0>PAGE_H*1.02+2).map(b=>(b.className||b.tagName)+':'+(b.textContent||'').replace(/\s+/g,' ').slice(0,40))}catch(e){return []}})(),lastHead:(()=>{try{let n=pg;while(n.lastElementChild)n=n.lastElementChild;for(;n&&n!==pg;n=n.parentElement)if(n.matches&&n.matches('.rp-sub,.rg-sh,.rg-miss-h,.ewt-h,.rs-title,.rs-h'))return (n.textContent||'').replace(/\s+/g,' ').slice(0,40)}catch(e){}return ''})(),pageW:Math.round(pr.width||W),ewtBottom:Math.ceil(ewtBottom),ewtComplete,p1core:!!pg.querySelector('.p1core')});
     if(pg.firstElementChild){const firstM=parseFloat(getComputedStyle(pg.firstElementChild).marginTop)||0;pg.firstElementChild.style.marginTop='0'}
     const onlyEnd=!!pg.querySelector('.endwrap')&&!pg.querySelector('.rvwrap,.rv-h,.cov,.lh,.rp-e,.dr-e');
     if(onlyEnd){pg.style.minHeight=PAGE_H+'px';pg.style.display='flex';pg.style.flexDirection='column';const ew=pg.querySelector('.endwrap');if(ew){ew.style.flex='1';ew.style.display='flex';ew.style.flexDirection='column';ew.style.justifyContent='space-between';ew.style.minHeight='0'}}
@@ -3480,7 +3512,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
   }).catch(()=>{})}
 window.__show=show;window.__ask=ask;window.__saCtx=()=>({name:me?(meDoc?.name||me.displayName||''):'',circle:me?(($('#fCircle')&&$('#fCircle').value)||JD_CIRCLE_DEFAULT):''});
 initRouteUi();
-window.__app={APP_VER,rtMergeVd,rvKeepVisits,rtById,vdn,exifGps,fileGps,stampCanvas,gpGetFix,gpStampLines,gpBadge,gpFmt,gpReset:()=>{gpFix=null;gpDenied=false;gpWarned=false},get gpState(){return {fix:gpFix,denied:gpDenied,warned:gpWarned}},secToday,secWhoHTML,rtSecs,rtSecNorm,rtAssign,rtSecOfPlace,rtSecLabel,wkPrefillFor,lvResolveSec,lvSecFor,rtCur:()=>rtCur(),setCur:id=>{rtCurId=id},route:()=>route,routes:()=>rtRoutes,setRoutes:r=>{rtRoutes=rtNormRoutes({routes:r});rtRebuild();rtSaveLocal();refreshRtChrome();if(typeof rgRender==='function')rgRender()},rtNormRoutes,rtRouteOf,rpPlaceName,rtPush,routeLoad,rvCounts,rvIdx:()=>rvIdx,rvEnsureFor,rvIngest,rpSnapshotFromForm,rpCapHTML,routeSummaryHTML,rsCleanedByHTML,entryWorkerNames,lvCoverNameSet,balanceRouteSummary,layoutPrintRouteSummary,rsEvenSizes,rsPrintMetrics,hoistRsPdf,openRpSheet,openRoute,rtWeekStart,rtDow,curPhotosRef:()=>curPhotos,rvOrd,formOrd,refreshFormOrd,ordHTML,rvLast,editEntry,PH_CAT_ORDER,phCatOf,inferredPhotoCat,workPhotoCat,catHeadingHTML,photoKindPacksHTML,squadAlertsHTML,saSnapshotFromForm,nightOfficersHTML,noSnapshotFromForm,noNormMob,noPretty,noItem,fillNoForm,clearNoForm,noRowsFromForm,noRemember,noRecent,saWindow,saMaskNum,saBodyOf,saCleanName,renderFormSa,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,packPhotoRows,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isRouteKind,isRoutePhoto,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,rgGridHTML,rgSnapshotFromForm,rgIds,rgRender,rgStatusHTML,rgTexts,RG_TXT_N0,swSnapshotFromForm,swStatusHTML,swItemsRef:()=>swItems,get swItems(){return swItems},setSwItems(a){swItems=a||[]},swTitlesRef:()=>swTitles,get rgOn(){return rgOn},set rgOn(v){rgOn=v},get rgSel(){return rgSel},set rgSel(v){rgSel=v},wkNorm,wkOf,wkText,wkSig,wkHas,wkClone,wkAddName,wkRemoveName,wkRemember,wkLoad,wkPush,wkCapHTML,wkPackHTML,wkBlockHTML,wkMeName,wkPrevOf,wkSamePlace,wkSameCat,wkSameRoute,wkCellText,wkWorkLive,wkCommitPending,wkPrefill,wkApplyDefaultsToEntry,wkOpenSheet,wkCloseSheet,wkScrollToBadge,wkCycleMissing,wkBadgeHTML,wkSumPill,wkPhotosOfRoute,wkPhotosOfCat,wkFlatNames,get wkSheetId(){return wkSheetId},wkPinName,wkPinRole,wkNormCrew,wkCrewBoxHTML,wkEmptyCrew,renderWkCrew,lvNorm,lvRender,lvPDFHTML,lvSnapshotFromForm,lvSubNames,lvCrewPeople,lvSuggestPeople,lvAddPerson,lvCommitPending,lvOpenCrewSheet,initLvUi,obsNorm,obsCaption,obsAdd,obsToggleChip,OBS_CHIPS,get obsDraft(){return obsDraft},setObsDraft(a){obsDraft=a&&typeof a==='object'?{t:String(a.t||''),p:String(a.p||''),chip:String(a.chip||'')}:{t:'',p:'',chip:''}},wkLoadLocal,wkWipeMem(){wkCrew=wkEmptyCrew()},get wkObs(){return wkObs},setWkObs(a){wkObs=obsNorm(a);if(typeof lvRender==='function')lvRender()},get wkLeave(){return wkLeave},setWkLeave(a){wkLeave=lvNorm(a);if(typeof lvRender==='function')lvRender();if(typeof rgRender==='function')rgRender()},get wkSubs(){return wkSubs},setWkSubs(a){wkSubs=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_SUBS_MAX)},phFullSrc,coverRasterImgs,WK_PRESET,get wkCrew(){return wkCrew},setWkCrew(a){wkCrew=wkNormCrew(a);wkSaveLocal();if(typeof renderWkCrew==='function')renderWkCrew()},WK_ROLES_MAX,WK_NAMES_MAX,get wkNames(){return wkNames},get wkRoles(){return wkRoles},setWkNames(a){wkNames=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_MRU_MAX)},fs:{getDocs,getDoc,collection,doc,updateDoc,setDoc,deleteDoc,query,where}};
+window.__app={APP_VER,secStrip,nameAliasOf,nameKey,reportNamesOf,entryData,rgFitStamped,rgFitStampedAll,rtMergeVd,rvKeepVisits,rtById,vdn,exifGps,fileGps,stampCanvas,gpGetFix,gpStampLines,gpBadge,gpFmt,gpReset:()=>{gpFix=null;gpDenied=false;gpWarned=false},get gpState(){return {fix:gpFix,denied:gpDenied,warned:gpWarned}},secToday,secWhoHTML,rtSecs,rtSecNorm,rtAssign,rtSecOfPlace,rtSecLabel,wkPrefillFor,lvResolveSec,lvSecFor,rtCur:()=>rtCur(),setCur:id=>{rtCurId=id},route:()=>route,routes:()=>rtRoutes,setRoutes:r=>{rtRoutes=rtNormRoutes({routes:r});rtRebuild();rtSaveLocal();refreshRtChrome();if(typeof rgRender==='function')rgRender()},rtNormRoutes,rtRouteOf,rpPlaceName,rtPush,routeLoad,rvCounts,rvIdx:()=>rvIdx,rvEnsureFor,rvIngest,rpSnapshotFromForm,rpCapHTML,routeSummaryHTML,rsCleanedByHTML,entryWorkerNames,lvCoverNameSet,balanceRouteSummary,layoutPrintRouteSummary,rsEvenSizes,rsPrintMetrics,hoistRsPdf,openRpSheet,openRoute,rtWeekStart,rtDow,curPhotosRef:()=>curPhotos,rvOrd,formOrd,refreshFormOrd,ordHTML,rvLast,editEntry,PH_CAT_ORDER,phCatOf,inferredPhotoCat,workPhotoCat,catHeadingHTML,photoKindPacksHTML,squadAlertsHTML,saSnapshotFromForm,nightOfficersHTML,noSnapshotFromForm,noNormMob,noPretty,noItem,fillNoForm,clearNoForm,noRowsFromForm,noRemember,noRecent,saWindow,saMaskNum,saBodyOf,saCleanName,renderFormSa,PDF_MOTTO,PDF_PAGE,pdfMottoText,printFormal,preparePrintSheet,openPdfForPrint,containRasterImgs,packPhotoRows,pdfMottoHTML,mottoCircleAnd,mottoMeta,paintRvMotto,KIND,DATE_AHEAD_MAX,saveErrorMsg,WORK_PHOTO_MAX,PH_NOTE_MAX,INLINE_LIMIT,PHOTO_CHUNK,DEL_CHUNK,persistDraft,restoreDraft,draftClear,deleteEntry,get curPhotos(){return curPhotos},setCurPhotos(a){curPhotos=a||[];renderFormPhotos()},photoFramesHTML,dailyEntryHTML,entryHTML,entryReportId,upsertReportDoc,rvHeading,rvCircleText,placeTitle,placePickerLabel,placeOptionsHTML,isCityPlaceName,get places(){return places},dateHorizon,addDays,includeDateInRange,today,reviewPdfHTML,htmlToPdf,buildReportPdf,buildEntryPdf,formalHTML,entryPdfHTML,fullReportMeta,officerRemarkUrl,publicFeedbackUrl,publicBase,PUBLIC_BASE,qrPairHTML,prettyLink,parseReportId,isAscii,loadFieldRemarks,fieldRemarksHTML,officerReturn,reviewMonthHTML,phCap,phNoteOf,hasStoredType,placeTypeOf,photoStatus,photoProof,teamBlockHTML,teamPhotosOf,isTeamKind,isRouteKind,isRoutePhoto,isTeamGroupKind,isGroupEnd,workPhotosOf,photoTakenLine,tsToLocalInput,fileTakenAt,TEAM_SINGLE_MAX,get dailyTypes(){return dailyTypes},get nightTypes(){return nightTypes},nightItems,nightLabels,get circles(){return circles},jdLine,circleName,JD_CITY,JD_CIRCLE_DEFAULT,get entries(){return entries},get meDoc(){return meDoc},get me(){return me},WORKER_DESIG,workersOf,workerLabel,preparedDesig,crewOf,nameKey,compactSig,db,F,entryPdfHTML,formalHTML,rgGridHTML,rgSnapshotFromForm,rgIds,rgRender,rgStatusHTML,rgTexts,RG_TXT_N0,swSnapshotFromForm,swStatusHTML,swItemsRef:()=>swItems,get swItems(){return swItems},setSwItems(a){swItems=a||[]},swTitlesRef:()=>swTitles,get rgOn(){return rgOn},set rgOn(v){rgOn=v},get rgSel(){return rgSel},set rgSel(v){rgSel=v},wkNorm,wkOf,wkText,wkSig,wkHas,wkClone,wkAddName,wkRemoveName,wkRemember,wkLoad,wkPush,wkCapHTML,wkPackHTML,wkBlockHTML,wkMeName,wkPrevOf,wkSamePlace,wkSameCat,wkSameRoute,wkCellText,wkWorkLive,wkCommitPending,wkPrefill,wkApplyDefaultsToEntry,wkOpenSheet,wkCloseSheet,wkScrollToBadge,wkCycleMissing,wkBadgeHTML,wkSumPill,wkPhotosOfRoute,wkPhotosOfCat,wkFlatNames,get wkSheetId(){return wkSheetId},wkPinName,wkPinRole,wkNormCrew,wkCrewBoxHTML,wkEmptyCrew,renderWkCrew,lvNorm,lvRender,lvPDFHTML,lvSnapshotFromForm,lvSubNames,lvCrewPeople,lvSuggestPeople,lvAddPerson,lvCommitPending,lvOpenCrewSheet,initLvUi,obsNorm,obsCaption,obsAdd,obsToggleChip,OBS_CHIPS,get obsDraft(){return obsDraft},setObsDraft(a){obsDraft=a&&typeof a==='object'?{t:String(a.t||''),p:String(a.p||''),chip:String(a.chip||'')}:{t:'',p:'',chip:''}},wkLoadLocal,wkWipeMem(){wkCrew=wkEmptyCrew()},get wkObs(){return wkObs},setWkObs(a){wkObs=obsNorm(a);if(typeof lvRender==='function')lvRender()},get wkLeave(){return wkLeave},setWkLeave(a){wkLeave=lvNorm(a);if(typeof lvRender==='function')lvRender();if(typeof rgRender==='function')rgRender()},get wkSubs(){return wkSubs},setWkSubs(a){wkSubs=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_SUBS_MAX)},phFullSrc,coverRasterImgs,WK_PRESET,get wkCrew(){return wkCrew},setWkCrew(a){wkCrew=wkNormCrew(a);wkSaveLocal();if(typeof renderWkCrew==='function')renderWkCrew()},WK_ROLES_MAX,WK_NAMES_MAX,get wkNames(){return wkNames},get wkRoles(){return wkRoles},setWkNames(a){wkNames=(a||[]).map(wkCleanName).filter(Boolean).slice(0,WK_MRU_MAX)},fs:{getDocs,getDoc,collection,doc,updateDoc,setDoc,deleteDoc,query,where}};
 (function initDock(){syncDock();if(window.ResizeObserver){const d=$('#bottomDock');if(d)new ResizeObserver(syncDock).observe(d)}
   addEventListener('resize',syncDock);addEventListener('orientationchange',()=>setTimeout(syncDock,80));
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncDock).catch(()=>{});
