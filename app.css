@@ -1892,3 +1892,22 @@ body.pf #printSheet .ewt-wrap>.ewt-block{break-inside:avoid;page-break-inside:av
 .fsheet .cov-title{border-top:3px double #14532d;border-bottom:3px double #14532d}
 .fsheet .cov-kicker{color:#7a1f2b}
 .fsheet .cov-kpi{border:1px solid #9fb3a7;border-top:2px solid #14532d;background:#fffefb!important}
+/* v94 (t344u): red/maroon boxed headings → classic official: dark-green serif text, no box, thin rule underneath */
+.pdfpage.fsheet .rg-sec .rg-pill,body.pf #printSheet .rg-sec .rg-pill,.rg-sec .rg-pill,.rg-pill{background:none!important;color:#14532d!important;border:0!important;border-bottom:1px solid #14532d!important;box-shadow:none!important;border-radius:0!important;padding:1px 6px 3px!important;font-family:"Noto Serif Malayalam","Noto Serif","Times New Roman",Georgia,serif;letter-spacing:.01em}
+.pdfpage.fsheet .rg-official,body.pf #printSheet .rg-official,.rg-official{border:0!important;border-bottom:1px solid #14532d!important;border-radius:0!important;background:none!important;color:#14532d!important;padding:1px 4px 2px!important}
+.pdfpage.fsheet .rg-official span,body.pf #printSheet .rg-official span,.rg-official span{color:#14532d!important}
+.rg-official::before,.rg-official::after{display:none!important}
+.pdfpage.fsheet .rg-route u,body.pf #printSheet .rg-route u,.rg-route u{text-decoration-color:#14532d}
+.pdfpage.fsheet .lh-office.lh-full,body.pf #printSheet .lh-office.lh-full{color:#14532d!important}
+/* ======================= v94 (t345u–t347u): photo pages as a sanitation worker's diary page (presentation only) ======================= */
+.diary-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 14px;margin:0 0 8px;padding:2px 2px 4px;border-bottom:3px double #14532d;break-after:avoid;page-break-after:avoid;break-inside:avoid}
+.diary-h .diary-t{font-family:"Noto Serif Malayalam","Noto Serif","Times New Roman",Georgia,serif;font-weight:700;font-size:15px;color:#14532d;letter-spacing:.01em}
+.diary-h .diary-d{font-family:"Noto Serif Malayalam","Noto Serif","Times New Roman",Georgia,serif;font-weight:600;font-size:12.5px;color:#1f2937;white-space:nowrap}
+/* mounted photo cells: cream cell, thin border, small photo-corner tabs */
+.pdfpage.fsheet .rg-sec .rg-cell.rg-ph,body.pf #printSheet .rg-sec .rg-cell.rg-ph,
+.pdfpage.fsheet .ba-ph,body.pf #printSheet .ba-ph{position:relative;background:#fdfbf4!important;border:1px solid #b9c3bc!important;border-radius:0!important;padding:7px!important;box-shadow:none!important}
+/* caption on a faint ruled line, serif */
+.pdfpage.fsheet .rg-sec .rg-cell.rg-ph figcaption,body.pf #printSheet .rg-sec .rg-cell.rg-ph figcaption,
+.pdfpage.fsheet .ba-ph figcaption,body.pf #printSheet .ba-ph figcaption{font-family:"Noto Serif Malayalam","Noto Serif","Times New Roman",Georgia,serif;border-bottom:1px solid #d8d3c4;padding:3px 2px 3px!important;margin-top:4px;background-image:linear-gradient(#e6e1d3 1px,transparent 1px);background-size:100% 1.45em;background-position:0 1.35em;background-repeat:repeat-y}
+/* four photo-corner tabs drawn as background brackets on the mounted cell */
+.pdfpage.fsheet .rg-sec .rg-cell.rg-ph,body.pf #printSheet .rg-sec .rg-ph,.pdfpage.fsheet .ba-ph,body.pf #printSheet .ba-ph{background-image:linear-gradient(#8a9a90 0 0) left 2px top 2px/11px 1.5px no-repeat,linear-gradient(#8a9a90 0 0) left 2px top 2px/1.5px 11px no-repeat,linear-gradient(#8a9a90 0 0) right 2px top 2px/11px 1.5px no-repeat,linear-gradient(#8a9a90 0 0) right 2px top 2px/1.5px 11px no-repeat,linear-gradient(#8a9a90 0 0) left 2px bottom 2px/11px 1.5px no-repeat,linear-gradient(#8a9a90 0 0) left 2px bottom 2px/1.5px 11px no-repeat,linear-gradient(#8a9a90 0 0) right 2px bottom 2px/11px 1.5px no-repeat,linear-gradient(#8a9a90 0 0) right 2px bottom 2px/1.5px 11px no-repeat!important;background-color:#fdfbf4!important}
