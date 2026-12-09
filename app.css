@@ -1786,3 +1786,10 @@ body.pf #printSheet .dr-top{break-inside:avoid;page-break-inside:avoid}
 .cov .cov-cats .catsum .cs-r{line-height:1.3;padding:0}
 .cov .cov-cats .catsum{padding:6px 10px}
 @media print and (orientation:landscape){body.pf #printSheet .cov{zoom:.8}}
+/* v92: new category blocks in the form */
+.xcwrap{margin-top:8px}
+.kgrid3 .kc.af,.kgrid3 .kc.wd,.kgrid3 .kc.oc{min-width:0}
+.kgrid3 .mwt b{overflow-wrap:anywhere}
+.cchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.cchip{border:1.5px solid #9bb8a4;background:#fff;color:#1b4332;border-radius:16px;padding:6px 11px;font:inherit;font-size:.9rem;line-height:1.25;max-width:100%;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.cchip.on{background:#1b4332;color:#fff;border-color:#1b4332}
