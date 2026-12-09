@@ -1758,7 +1758,7 @@ body.pf #printSheet .dr-top{break-inside:avoid;page-break-inside:avoid}
 /* v90: route-grid photos are shown whole (never cropped, so a camera app's bottom time stamp stays visible). The prepared image keeps the full photo
    (+ our GPS band) on a dark band-coloured background at the sides when it is portrait; the cell is a fixed 4:3 so the grid stays tidy. */
 /* v90: route-grid photos shown whole; dark band-coloured background at the sides of portrait photos; fixed 4:3 cell keeps the grid tidy */
-.rg-sec .rg-ph .rg-box{aspect-ratio:4/3!important;background:#10201a!important}
+.rg-sec .rg-ph .rg-box{aspect-ratio:4/3!important;background:#faf8f1!important}
 
 /* v90: fixed-routes sub-option under the daily-cleaning category (form + PDF) */
 .kc-sub{flex:1 1 100%;padding-left:26px;margin-top:-2px}
@@ -1793,3 +1793,102 @@ body.pf #printSheet .dr-top{break-inside:avoid;page-break-inside:avoid}
 .cchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
 .cchip{border:1.5px solid #9bb8a4;background:#fff;color:#1b4332;border-radius:16px;padding:6px 11px;font:inherit;font-size:.9rem;line-height:1.25;max-width:100%;text-align:left;overflow-wrap:anywhere;cursor:pointer}
 .cchip.on{background:#1b4332;color:#fff;border-color:#1b4332}
+/* v93: corporation is fixed in the header-location settings */
+input.jcfixed{background:#eef2ef;color:#374151;cursor:not-allowed}
+/* v93: the four-level header location is a full-width centred line under the report title (no longer squeezed in the right column) */
+.fsheet .lh-office.lh-full,body.pf #printSheet .lh-office.lh-full{display:block;width:100%;max-width:100%;flex:none;text-align:center;margin:4px 0 6px;padding:3px 8px;box-sizing:border-box;border-top:1px solid #c9d6cc;border-bottom:1px solid #c9d6cc}
+/* ======================= v93: dignified official styling for the entry PDF and the daily report (jsPDF .pdfpage.fsheet and native print body.pf #printSheet) ======================= */
+.pdfpage.fsheet,.pdfpage.fsheet *,body.pf #printSheet,body.pf #printSheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+/* letterhead: deep-green double frame, cream band, maroon hairline accent */
+.pdfpage.fsheet .lh,body.pf #printSheet .lh{border:2.5px solid #14532d!important;outline:1px solid #7a1f2b;outline-offset:-6px;background:#fffdf8!important;border-radius:2px}
+.pdfpage.fsheet .lh-top,body.pf #printSheet .lh-top{background:linear-gradient(180deg,#f8f4ea,#f3eee1)!important;border-bottom:3px double #14532d!important}
+.pdfpage.fsheet .lh-title,body.pf #printSheet .lh-title{background:#eef5f0!important;border-bottom:1px solid #14532d!important}
+.pdfpage.fsheet .lh-title b,body.pf #printSheet .lh-title b{color:#14532d!important;letter-spacing:.01em}
+.pdfpage.fsheet .lh-office.lh-full,body.pf #printSheet .lh-office.lh-full{color:#14532d!important;border-top:1px solid #c9a24a!important;border-bottom:1px solid #c9a24a!important;background:#fffdf8!important;font-weight:800}
+.pdfpage.fsheet .lh-meta td,body.pf #printSheet .lh-meta td{border-color:#d9d2c0!important}
+/* info tables: tidy, alternating label tint, hairline rules */
+.pdfpage.fsheet .rp-tbl.rp-kv,body.pf #printSheet .rp-tbl.rp-kv{border:1px solid #b9c9bf!important;border-collapse:separate;border-spacing:0;border-radius:3px;overflow:hidden}
+.pdfpage.fsheet .rp-tbl.rp-kv th,body.pf #printSheet .rp-tbl.rp-kv th{background:#eef5f0!important;color:#14532d!important;border-bottom:1px solid #d5ddd8!important;border-right:1px solid #d5ddd8!important}
+.pdfpage.fsheet .rp-tbl.rp-kv td,body.pf #printSheet .rp-tbl.rp-kv td{border-bottom:1px solid #e3e8e5!important;color:#111}
+.pdfpage.fsheet .rp-tbl.rp-kv tr:last-child th,.pdfpage.fsheet .rp-tbl.rp-kv tr:last-child td,body.pf #printSheet .rp-tbl.rp-kv tr:last-child th,body.pf #printSheet .rp-tbl.rp-kv tr:last-child td{border-bottom:0!important}
+/* section headings: green text with a maroon-to-gold underline accent */
+.pdfpage.fsheet .rp-sub,.pdfpage.fsheet .ewt-h,.pdfpage.fsheet .ba-cat-h,body.pf #printSheet .rp-sub,body.pf #printSheet .ewt-h,body.pf #printSheet .ba-cat-h{color:#14532d!important;border-bottom:0!important;padding-bottom:4px!important;background:linear-gradient(90deg,#14532d 0 28%,#7a1f2b 28% 40%,#c9a24a 40% 46%,#d5ddd8 46% 100%) left bottom/100% 2px no-repeat!important}
+/* work-item blocks */
+.pdfpage.fsheet .ewt-block,body.pf #printSheet .ewt-block{border:1px solid #d5ddd8;border-left:3px solid #14532d;border-radius:3px;padding:2px 8px 4px;background:#fff}
+.pdfpage.fsheet .ewt-block .pcl .pci,body.pf #printSheet .ewt-block .pcl .pci{border-color:#e3e8e5}
+/* route attendance header */
+.pdfpage.fsheet .rg-pill,body.pf #printSheet .rg-pill,.rg-sec .rg-pill{background:#7a1f2b!important;letter-spacing:.02em;text-transform:none;border:1px solid #5e1620;box-shadow:0 0 0 2px #fff,0 0 0 3px #c9a24a}
+.pdfpage.fsheet .rg-title,body.pf #printSheet .rg-title{letter-spacing:.02em;border-bottom:2px solid #c9a24a;padding-bottom:2px}
+.pdfpage.fsheet .rg-sec .rg-ph,body.pf #printSheet .rg-sec .rg-ph{border:1px solid #c9d3ce;border-radius:4px;padding:3px;background:#fff}
+.pdfpage.fsheet .rg-sec .rg-box,body.pf #printSheet .rg-sec .rg-box{border:1px solid #b9c9bf!important;border-radius:3px}
+.pdfpage.fsheet .rg-sec figcaption b,body.pf #printSheet .rg-sec figcaption b{color:#14532d!important}
+/* cover of the daily report */
+.pdfpage.fsheet .cov,body.pf #printSheet .cov{border-color:#14532d}
+/* v93: landscape print has little height – keep the letterhead compact so the checklist stays on page 1 */
+@media print and (orientation:landscape){
+  body.pf #printSheet .lh-top{padding:3px 10px!important}
+  body.pf #printSheet .lh-title{padding:2px 8px!important}
+  body.pf #printSheet .lh-title b{font-size:14px!important;line-height:1.15!important}
+  body.pf #printSheet .lh-title span{font-size:10.5px!important;line-height:1.15!important}
+  body.pf #printSheet .lh-office.lh-full{margin:1px 0 2px!important;padding:1px 8px!important;font-size:11px!important;line-height:1.2!important}
+  body.pf #printSheet .lh-meta td{padding:1px 6px!important;font-size:10.5px!important;line-height:1.15!important}
+  body.pf #printSheet .lh{margin-bottom:5px!important}
+}
+/* v93: letterhead crown – green / maroon / gold band */
+.pdfpage.fsheet .lh::before,body.pf #printSheet .lh::before{content:"";display:block;height:6px;background:linear-gradient(90deg,#14532d 0 62%,#7a1f2b 62% 84%,#c9a24a 84% 100%)}
+/* v93: in print the work-list wrapper may flow across pages (each block stays whole) so the category checklist stays on page 1 */
+body.pf #printSheet .ewt-wrap{break-inside:auto;page-break-inside:auto}
+body.pf #printSheet .ewt-wrap>.ewt-block{break-inside:avoid;page-break-inside:avoid}
+/* v93: landscape print – tighter 'places not visited' rows so the officer-remarks block does not strand on a nearly blank page */
+@media print and (orientation:landscape){
+  body.pf #printSheet .rg-mtbl tbody td{height:24px!important;padding-top:1px!important;padding-bottom:1px!important;line-height:1.2!important}
+  body.pf #printSheet .rg-mtbl th{padding-top:2px!important;padding-bottom:2px!important}
+}
+/* ======================= v93 final: classic official-document look (restrained, formal; light photo cells) ======================= */
+.pdfpage.fsheet,body.pf #printSheet{background:#fffefb}
+.pdfpage.fsheet .lh-title b,.pdfpage.fsheet .lh-title span,.pdfpage.fsheet .lh-top b,body.pf #printSheet .lh-title b,body.pf #printSheet .lh-title span,body.pf #printSheet .lh-top b,
+.pdfpage.fsheet .rp-sub,.pdfpage.fsheet .ewt-h,.pdfpage.fsheet .ba-cat-h,.pdfpage.fsheet .rg-title,.pdfpage.fsheet .rg-pill,body.pf #printSheet .rp-sub,body.pf #printSheet .ewt-h,body.pf #printSheet .ba-cat-h,body.pf #printSheet .rg-title,body.pf #printSheet .rg-pill{font-family:"Noto Serif Malayalam","Noto Serif","Times New Roman",Georgia,serif}
+/* letterhead: flat cream, double green frame, no gradients */
+.pdfpage.fsheet .lh,body.pf #printSheet .lh{border:3px double #14532d!important;outline:0!important;background:#fffefb!important;border-radius:0}
+.pdfpage.fsheet .lh::before,body.pf #printSheet .lh::before{height:3px;background:linear-gradient(90deg,#14532d 0 70%,#7a1f2b 70% 100%)}
+.pdfpage.fsheet .lh-top,body.pf #printSheet .lh-top{background:#faf7ee!important;border-bottom:1px solid #14532d!important}
+.pdfpage.fsheet .lh-title,body.pf #printSheet .lh-title{background:#fffefb!important;border-bottom:1px solid #7a1f2b!important}
+.pdfpage.fsheet .lh-title b,body.pf #printSheet .lh-title b{color:#14532d!important;letter-spacing:0}
+.pdfpage.fsheet .lh-office.lh-full,body.pf #printSheet .lh-office.lh-full{color:#7a1f2b!important;border-top:0!important;border-bottom:1px solid #14532d!important;background:#fffefb!important}
+.pdfpage.fsheet .lh-meta td,body.pf #printSheet .lh-meta td{border-color:#9fb3a7!important}
+/* tables: thin dark-green rules, cream label column */
+.pdfpage.fsheet .rp-tbl.rp-kv,body.pf #printSheet .rp-tbl.rp-kv{border:1.2px solid #14532d!important;border-radius:0;border-collapse:collapse}
+.pdfpage.fsheet .rp-tbl.rp-kv th,body.pf #printSheet .rp-tbl.rp-kv th{background:#f7f4ea!important;color:#14532d!important;border:1px solid #9fb3a7!important}
+.pdfpage.fsheet .rp-tbl.rp-kv td,body.pf #printSheet .rp-tbl.rp-kv td{border:1px solid #9fb3a7!important}
+.pdfpage.fsheet .rp-tbl.rp-kv tr:last-child th,.pdfpage.fsheet .rp-tbl.rp-kv tr:last-child td,body.pf #printSheet .rp-tbl.rp-kv tr:last-child th,body.pf #printSheet .rp-tbl.rp-kv tr:last-child td{border-bottom:1px solid #9fb3a7!important}
+/* section headings: green serif with a double rule */
+.pdfpage.fsheet .rp-sub,.pdfpage.fsheet .ewt-h,.pdfpage.fsheet .ba-cat-h,body.pf #printSheet .rp-sub,body.pf #printSheet .ewt-h,body.pf #printSheet .ba-cat-h{background:none!important;border-bottom:3px double #14532d!important;padding-bottom:2px!important}
+.pdfpage.fsheet .ewt-block,body.pf #printSheet .ewt-block{border:1px solid #9fb3a7;border-left:1px solid #9fb3a7;border-radius:0;background:#fffefb}
+/* Route Attendance: maroon-outlined plate instead of a filled pill / banner */
+.pdfpage.fsheet .rg-sec .rg-pill,body.pf #printSheet .rg-sec .rg-pill{background:#fffefb!important;color:#7a1f2b!important;border:3px double #7a1f2b!important;box-shadow:none!important;border-radius:0!important;padding:3px 16px!important;font-weight:800;letter-spacing:.01em}
+.pdfpage.fsheet .rg-title,body.pf #printSheet .rg-title{border-bottom:1px solid #14532d;color:#14532d}
+.pdfpage.fsheet .rg-route u,body.pf #printSheet .rg-route u{text-decoration-color:#7a1f2b}
+.pdfpage.fsheet .rg-banner,body.pf #printSheet .rg-banner{background:#faf7ee!important;color:#14532d!important;border:1.2px solid #14532d!important;border-radius:0!important;box-shadow:none!important}
+.pdfpage.fsheet .rg-bn,body.pf #printSheet .rg-bn,.pdfpage.fsheet .rg-bn b,body.pf #printSheet .rg-bn b,.pdfpage.fsheet .rg-bn i,body.pf #printSheet .rg-bn i{color:#14532d!important;opacity:1}
+.pdfpage.fsheet .rg-bar,body.pf #printSheet .rg-bar{background:#dfe6e1!important;border-radius:0!important;height:5px}
+.pdfpage.fsheet .rg-bar i,body.pf #printSheet .rg-bar i{background:#14532d!important;border-radius:0!important}
+/* photo cells: light, print-friendly (white / pale cream with thin border); photos stay whole (contain) with their camera stamp */
+.pdfpage.fsheet .rg-sec .rg-ph,body.pf #printSheet .rg-sec .rg-ph{background:#fff!important;border:1px solid #9fb3a7;border-radius:0;padding:3px}
+.pdfpage.fsheet .rg-sec .rg-ph .rg-box,body.pf #printSheet .rg-sec .rg-ph .rg-box,.rg-sec .rg-ph .rg-box{background:#faf8f1!important;border:1px solid #cfd6d1!important;border-radius:0!important}
+.pdfpage.fsheet .rg-sec .rg-box,body.pf #printSheet .rg-sec .rg-box{border-radius:0!important}
+.pdfpage.fsheet .rg-ok,body.pf #printSheet .rg-ok,.pdfpage.fsheet .rg-badge,body.pf #printSheet .rg-badge{background:#fffefb!important;color:#14532d!important;border:1px solid #14532d;border-radius:2px!important}
+.pdfpage.fsheet .ba-ph,.pdfpage.fsheet .ba-pack .ba-ph,body.pf #printSheet .ba-ph{background:#fff!important;border:1px solid #9fb3a7!important}
+.pdfpage.fsheet .ba-lbl,body.pf #printSheet .ba-lbl{background:#f1efe4!important;color:#14532d!important;border-bottom:1px solid #9fb3a7;letter-spacing:0}
+.pdfpage.fsheet .ba-ph img,.pdfpage.fsheet .ba-pack .ba-ph img,body.pf #printSheet .ba-ph img,.pdfpage.fsheet .team-ph img,body.pf #printSheet .team-ph img,.pdfpage.fsheet .dr-ph img,.pdfpage.fsheet .rp-ph img,body.pf #printSheet .rp-ph img,body.pf #printSheet .dr-ph img{background:#faf8f1!important}
+.pdfpage.fsheet .team-ph,body.pf #printSheet .team-ph{background:#fff!important;border:1px solid #9fb3a7}
+.pdfpage.fsheet .lh-mark,body.pf #printSheet .lh-mark{border-radius:2px}
+/* v93: a little more room on page 1 of the native print (portrait) so the last work-list block never sits exactly on the page edge */
+@media print and (orientation:portrait){
+  body.pf #printSheet .rp-tbl.rp-kv th,body.pf #printSheet .rp-tbl.rp-kv td{padding-top:2px!important;padding-bottom:2px!important}
+  body.pf #printSheet .lh-title{padding-top:3px!important;padding-bottom:3px!important}
+}
+/* v93: daily-report cover in the same formal style */
+.fsheet .cov-names b,.fsheet .cov-title b,.fsheet .cov-kicker{font-family:"Noto Serif Malayalam","Noto Serif","Times New Roman",Georgia,serif}
+.fsheet .cov-title{border-top:3px double #14532d;border-bottom:3px double #14532d}
+.fsheet .cov-kicker{color:#7a1f2b}
+.fsheet .cov-kpi{border:1px solid #9fb3a7;border-top:2px solid #14532d;background:#fffefb!important}
