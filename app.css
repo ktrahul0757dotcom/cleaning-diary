@@ -1911,3 +1911,19 @@ body.pf #printSheet .ewt-wrap>.ewt-block{break-inside:avoid;page-break-inside:av
 .pdfpage.fsheet .ba-ph figcaption,body.pf #printSheet .ba-ph figcaption{font-family:"Noto Serif Malayalam","Noto Serif","Times New Roman",Georgia,serif;border-bottom:1px solid #d8d3c4;padding:3px 2px 3px!important;margin-top:4px;background-image:linear-gradient(#e6e1d3 1px,transparent 1px);background-size:100% 1.45em;background-position:0 1.35em;background-repeat:repeat-y}
 /* four photo-corner tabs drawn as background brackets on the mounted cell */
 .pdfpage.fsheet .rg-sec .rg-cell.rg-ph,body.pf #printSheet .rg-sec .rg-ph,.pdfpage.fsheet .ba-ph,body.pf #printSheet .ba-ph{background-image:linear-gradient(#8a9a90 0 0) left 2px top 2px/11px 1.5px no-repeat,linear-gradient(#8a9a90 0 0) left 2px top 2px/1.5px 11px no-repeat,linear-gradient(#8a9a90 0 0) right 2px top 2px/11px 1.5px no-repeat,linear-gradient(#8a9a90 0 0) right 2px top 2px/1.5px 11px no-repeat,linear-gradient(#8a9a90 0 0) left 2px bottom 2px/11px 1.5px no-repeat,linear-gradient(#8a9a90 0 0) left 2px bottom 2px/1.5px 11px no-repeat,linear-gradient(#8a9a90 0 0) right 2px bottom 2px/11px 1.5px no-repeat,linear-gradient(#8a9a90 0 0) right 2px bottom 2px/1.5px 11px no-repeat!important;background-color:#fdfbf4!important}
+
+/* ======================= v95: special work as its own section (presentation only) ======================= */
+.sp-head{border:1px solid #14532d;border-top:2px solid #14532d;background:#fcfdfb;padding:6px 8px;margin:8px 0;break-inside:avoid;page-break-inside:avoid}
+.sp-head .sp-h{font-family:"Noto Serif Malayalam","Noto Serif","Times New Roman",Georgia,serif;font-weight:700;font-size:14px;color:#14532d;padding-bottom:3px;border-bottom:1px solid #14532d;margin-bottom:4px}
+.sp-head .sp-h .sp-n{color:#14532d}
+.sp-head .sp-kv{width:100%;border-collapse:collapse;table-layout:fixed}
+.sp-head .sp-kv th{width:26%;text-align:left;vertical-align:top;font-weight:700;color:#14532d;padding:2px 6px 2px 0;font-size:12.5px;background:none;border:0}
+.sp-head .sp-kv td{padding:2px 0;font-size:12.5px;color:#111;border:0;overflow-wrap:anywhere}
+.rp-kv .sp-cap th{background:#f3f6f1!important;color:#14532d!important;font-family:"Noto Serif Malayalam","Noto Serif","Times New Roman",Georgia,serif;font-size:12.5px;text-align:left;border-bottom:1px solid #14532d}
+.rp-tbl .sp-row td{vertical-align:top}
+.spwrap{border-left:3px solid #14532d;padding-left:8px;margin-top:10px}.spwrap .sp-fh{font-weight:700;color:#14532d;font-size:13px}
+
+/* v95: reason for no replacement (neutral note) */
+.lv-nrw{margin:4px 0 6px 22px}.lv-nrw .lv-in{width:100%;margin-top:3px}
+.lv-nrn{display:block;margin-top:2px;font-family:"Noto Serif Malayalam","Noto Serif","Times New Roman",Georgia,serif;font-size:11.5px;color:#14532d;line-height:1.35}
+.lv-nrn i{font-style:normal;font-weight:700}
