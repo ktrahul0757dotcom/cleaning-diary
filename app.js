@@ -1,4 +1,4 @@
-const APP_VER='v99';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v100';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2006,12 +2006,12 @@ function renderFormSa(){const box=$('#fSaList'),tog=$('#fSaShow');if(!box||!tog)
       <div class="sa-fx">${det?`<div class="sa-fd">${det}</div>`:''}<input type="text" class="sa-rem" data-sarem="${t}" lang="ml" maxlength="200" placeholder="കുറിപ്പ് / നടപടി (Remarks – optional)" value="${esc(saNotes[t]||x.r||'')}">${mv}${x.k==='m'?`<button type="button" class="sa-del" data-sadel="${t}" aria-label="നീക്കം ചെയ്യുക (Delete)">🗑️</button>`:''}</div></div>`};
   const addForm=k=>{const d=saAddDraft[k]||{};return `<div class="sa-addf" data-saaddf="${esc(k)}">
       <div class="sa-ag"><label>സമയം <i>Time</i><input type="time" data-saf="tm" value="${esc(d.tm||nowTime())}"></label><label>സ്ഥലം <i>Place</i><input type="text" data-saf="p" lang="ml" maxlength="100" value="${esc(d.p||'')}" placeholder="ഉദാ: കോടതി മുൻവശം"></label></div>
-      <label>സ്ക്വാഡ് / ഓഫീസർ <i>Squad / officer</i><input type="text" data-saf="o" lang="ml" maxlength="80" value="${esc(d.o||'')}" placeholder="ഉദാ: ജെ.എച്ച്.ഐ – നൈറ്റ് സ്ക്വാഡ്"></label>
+      <label>തിരുവനന്തപുരം നഗരസഭ/ സർക്കിൾ / സ്ക്വാഡ് തല അധികാരികൾ / ഓഫീസർ <i>Squad / officer</i><input type="text" data-saf="o" lang="ml" maxlength="80" value="${esc(d.o||'')}" placeholder="ഉദാ: ജെ.എച്ച്.ഐ – നൈറ്റ് സ്ക്വാഡ്"></label>
       <label>സന്ദേശം <i>Alert / finding</i><input type="text" data-saf="m" lang="ml" maxlength="120" value="${esc(d.m||'')}" placeholder="ഉദാ: മാലിന്യം തള്ളൽ കണ്ടെത്തി"></label>
       <label>കുറിപ്പ് / നടപടി <i>Remarks / action</i><input type="text" data-saf="r" lang="ml" maxlength="200" value="${esc(d.r||'')}"></label>
       <div class="sa-aact"><button type="button" class="btn sm" data-saaddok="${esc(k)}">✓ ചേർക്കുക <small>(Add)</small></button><button type="button" class="btn out sm" data-saaddx="1">റദ്ദാക്കുക</button></div></div>`};
   box.innerHTML=panels.map(k=>{const mine=items.filter(x=>catOf(x)===k);
-    return `<div class="sa-cat" data-sacat="${esc(k)}"><div class="sa-cat-h">🚨 ${esc(saCatShort(k))} – സ്ക്വാഡ് അലർട്ട് <span class="sa-cn">${mine.length}</span></div>
+    return `<div class="sa-cat" data-sacat="${esc(k)}"><div class="sa-cat-h">🚨 ${esc(saCatShort(k))} – തിരുവനന്തപുരം നഗരസഭ/ സർക്കിൾ / സ്ക്വാഡ് തല അധികാരികൾ – അലർട്ട് <span class="sa-cn">${mine.length}</span></div>
       ${mine.length?mine.map(row).join(''):'<p class="hint" style="margin:6px 0 0">ഈ സമയത്ത് അലർട്ടുകൾ ഇല്ല <span class="en">(No alerts in this duty window on this phone)</span></p>'}
       ${saAddOpen===k?addForm(k):''}
       <div class="sa-cact"><button type="button" class="btn out sm" data-sa-open data-sacat="${esc(k)}">📲 അലർട്ട് അയയ്ക്കുക <small>(Send)</small></button><button type="button" class="btn out sm" data-saadd="${esc(k)}">➕ വിവരം ചേർക്കുക <small>(Add details)</small></button></div></div>`}).join('');
@@ -2024,7 +2024,7 @@ function saListClick(ev){const t=ev.target;const op=t.closest('[data-sa-open][da
     const date=$('#fDate')&&$('#fDate').value||today();let tm=v('tm')||nowTime();let ms=saIstMs(date,tm);if(nightOn()&&tm<'10:00')ms=saIstMs(addDays(date,1),tm);if(!isFinite(ms))ms=Date.now();
     const used=new Set(saFormItems().map(x=>+x.t));while(used.has(ms))ms++;
     saManual.push(saItemSnap({t:ms,m,p:v('p'),o:v('o'),r:v('r'),c:k,k:'m',n:0,to:[]}));saCats[String(ms)]=k;if(v('r'))saNotes[String(ms)]=v('r');
-    saAddOpen='';delete saAddDraft[k];const tog=$('#fSaShow');if(tog&&!tog.checked){tog.checked=true;tog.dataset.ready='1'}renderFormSa();persistDraft();toast('✓ സ്ക്വാഡ് അലർട്ട് ചേർത്തു (Squad alert added)');return}
+    saAddOpen='';delete saAddDraft[k];const tog=$('#fSaShow');if(tog&&!tog.checked){tog.checked=true;tog.dataset.ready='1'}renderFormSa();persistDraft();toast('✓ തിരുവനന്തപുരം നഗരസഭ/ സർക്കിൾ / സ്ക്വാഡ് തല അധികാരികൾ – അലർട്ട് ചേർത്തു (Squad alert added)');return}
   const dl=t.closest('[data-sadel]');if(dl){ev.preventDefault();const k=String(dl.dataset.sadel);saManual=saManual.filter(x=>String(+x.t)!==k);delete saNotes[k];delete saCats[k];renderFormSa();persistDraft();return}}
 function saListChange(ev){const t=ev.target;if(t.dataset&&t.dataset.samove){const k=String(t.dataset.samove);saCats[k]=t.value;saSetCat(k,t.value);saManual.forEach(x=>{if(String(+x.t)===k)x.c=t.value});renderFormSa();persistDraft();return}
   if(t.dataset&&t.dataset.saT)persistDraft()}
@@ -2039,13 +2039,13 @@ function saSnapshotFromForm(){const tog=$('#fSaShow');if(!tog||!tog.checked)retu
   return {show:items.length>0,items}}
 function squadAlertsHTML(e){const s=e&&e.squadAlerts;if(!s||!s.show||!Array.isArray(s.items)||!s.items.length)return '';
   const who=x=>(x.to&&x.to.length)?esc(x.to.map(saCleanName).join(', '))+(x.n>x.to.length?` · ${x.n} പേർ`:''):(x.n?esc(x.n+' പേർ'):'–');
-  const head='<div class="sa-pdf-h">സ്ക്വാഡ് അലർട്ടുകൾ <i>Squad alerts</i></div>';
+  const head='<div class="sa-pdf-h">തിരുവനന്തപുരം നഗരസഭ/ സർക്കിൾ / സ്ക്വാഡ് തല അധികാരികൾക്കുള്ള അലർട്ടുകൾ <i>Squad alerts</i></div>';
   if(!s.items.some(x=>x&&(x.c||x.p||x.o||x.r))){const rows=s.items.map(x=>`<tr><td>${esc(saTimeTxt(x.t))}</td><td>${esc(saBodyOf(x))}</td><td>${who(x)||'–'}</td></tr>`).join('');
     return `<div class="sa-pdf">${head}<table class="sa-pdf-tbl"><thead><tr><th>സമയം <i>Time</i></th><th>സന്ദേശം <i>Message</i></th><th>അയച്ചത് <i>Sent to</i></th></tr></thead><tbody>${rows}</tbody></table></div>`}
   /* v99: one small table per work category, in the fixed category order */
   const order=[...PH_CAT_ORDER,''];const groups=order.map(k=>({k,l:s.items.filter(x=>x&&((x.c&&KIND[x.c])?x.c:'')===k)})).filter(g=>g.l.length);
   const tbl=g=>{const P=g.l.some(x=>x.p),O=g.l.some(x=>x.o),R=g.l.some(x=>x.r),W=g.l.some(x=>(x.to&&x.to.length)||x.n);
-    const th=`<tr><th class="sa-c-t">സമയം <i>Time</i></th>${P?'<th>സ്ഥലം <i>Place</i></th>':''}${O?'<th>സ്ക്വാഡ് / ഓഫീസർ <i>Squad / officer</i></th>':''}<th>സന്ദേശം <i>Message</i></th>${R?'<th>കുറിപ്പ് / നടപടി <i>Remarks</i></th>':''}${W?'<th>അയച്ചത് <i>Sent to</i></th>':''}</tr>`;
+    const th=`<tr><th class="sa-c-t">സമയം <i>Time</i></th>${P?'<th>സ്ഥലം <i>Place</i></th>':''}${O?'<th>തിരുവനന്തപുരം നഗരസഭ/ സർക്കിൾ / സ്ക്വാഡ് തല അധികാരികൾ / ഓഫീസർ <i>Squad / officer</i></th>':''}<th>സന്ദേശം <i>Message</i></th>${R?'<th>കുറിപ്പ് / നടപടി <i>Remarks</i></th>':''}${W?'<th>അയച്ചത് <i>Sent to</i></th>':''}</tr>`;
     const rows=g.l.map(x=>`<tr><td class="sa-c-t">${esc(saTimeTxt(x.t))}</td>${P?`<td>${esc(x.p||'–')}</td>`:''}${O?`<td>${esc(x.o||'–')}</td>`:''}<td>${esc(saBodyOf(x))}</td>${R?`<td>${esc(x.r||'–')}</td>`:''}${W?`<td>${who(x)}</td>`:''}</tr>`).join('');
     return `<div class="sa-pdf-g"><div class="sa-pdf-c">${g.k?catHeadingHTML(g.k):'പൊതുവായത് <i>General</i>'} · ${g.l.length}</div><table class="sa-pdf-tbl"><thead>${th}</thead><tbody>${rows}</tbody></table></div>`};
   return `<div class="sa-pdf sa-pdf-cats">${head}${groups.map(tbl).join('')}</div>`}

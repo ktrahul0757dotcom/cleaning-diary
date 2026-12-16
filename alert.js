@@ -122,7 +122,7 @@ function wire(){
   $('#saNext').onclick=function(){if(this.dataset.state==='done'){newAlert(false);draw();toast('പുതിയ അലർട്ട് തയ്യാർ');return}
     var msg=needMsg();if(!msg)return;var next=squad.filter(function(m){return ids().indexOf(m.id)<0})[0];if(!next)return;mark(next.id,true);log(msg);openWa(next,msg);setTimeout(draw,50)};
   $('#saReset').onclick=function(){cur.ids=[];saveCur();draw()};
-  $('#saClear').onclick=function(){var q='പുതിയ ഡ്യൂട്ടി: ഇന്നത്തെ സ്ക്വാഡ് ലിസ്റ്റ് മായ്ക്കണോ? (Clear tonight\'s squad list?)';
+  $('#saClear').onclick=function(){var q='പുതിയ ഡ്യൂട്ടി: ഇന്നത്തെ തിരുവനന്തപുരം നഗരസഭ/ സർക്കിൾ / സ്ക്വാഡ് തല അധികാരികൾ ലിസ്റ്റ് മായ്ക്കണോ? (Clear tonight\'s squad list?)';
     var ask=window.__ask?window.__ask(q,{danger:true,yes:'മായ്ക്കുക'}):Promise.resolve(window.confirm(q));
     Promise.resolve(ask).then(function(ok){if(!ok)return;squad=[];saveSquad();clearForm();cur.ids=[];saveCur();draw();toast('✓ ലിസ്റ്റ് മായ്ച്ചു – പുതിയ ഡ്യൂട്ടി')})};
   $('#saPick').onclick=function(){navigator.contacts.select(['name','tel'],{multiple:true}).then(function(cs){var list=[];cs.forEach(function(c){var nm=(c.name&&c.name[0]||'').slice(0,40);var n='';(c.tel||[]).some(function(t){n=normNum(t);return !!n});if(n)list.push({name:nm,num:n})});

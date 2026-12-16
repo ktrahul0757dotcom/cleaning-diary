@@ -2009,3 +2009,8 @@ body.wkp-open{overflow:hidden}
 .rg-th button.wkp-col.auto{border-style:dashed;border-color:#b45309;background:#fffbeb}
 .rg-th .wkp-auto{font-size:10px}
 
+
+/* v100 (t371u): long squad-alert labels wrap cleanly */
+.sa-pdf-h,.sa-pdf-c,.sa-cat-h,.sa-form>.f,.sa-addf label,#v-alert .ph-title,#saListCard h2{overflow-wrap:anywhere;word-break:normal;white-space:normal}
+.sa-pdf-h i{white-space:nowrap}
+.sa-cat-h{flex-wrap:wrap}
