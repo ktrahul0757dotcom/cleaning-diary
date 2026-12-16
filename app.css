@@ -1938,3 +1938,10 @@ body.pf #printSheet .ewt-wrap>.ewt-block{break-inside:avoid;page-break-inside:av
 /* v97: save as A4 images */
 .pdf3 #detImg{grid-column:1/-1;flex-direction:row;min-height:44px;gap:8px}.pdf3 #detImg small{display:inline}
 .ractions .a4img{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0 0;font-size:14px;flex-wrap:wrap}.ractions .a4img small{font-size:11.5px;opacity:.85}
+/* v98 (t367u): rows of portrait route photos get 3:4 cells so the photo and its camera stamp are about twice as wide */
+.rg-sec .rg-row.rg-por .rg-ph .rg-box,.pdfpage.fsheet .rg-sec .rg-row.rg-por .rg-ph .rg-box,body.pf #printSheet .rg-sec .rg-row.rg-por .rg-ph .rg-box{aspect-ratio:3/4!important}
+/* v98 (t368u): photo-page header = date + weekday only (the diary title is the small footer line) */
+.diary-h{border-bottom:3px double #14532d;padding:2px 2px 5px}
+.diary-h .diary-d,.diary-h .diary-w{font-family:"Noto Serif Malayalam","Noto Serif","Times New Roman",Georgia,serif;font-weight:500;font-size:12.5px;color:#1f2937;white-space:nowrap}
+.diary-h .diary-d i,.diary-h .diary-w i{font-style:normal;color:#4b5563;font-size:11px}
+.diary-h .diary-d b,.diary-h .diary-w b{font-weight:700;color:#14532d}

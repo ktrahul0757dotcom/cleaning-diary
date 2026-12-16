@@ -1,4 +1,4 @@
-const APP_VER='v97';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v98';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1707,12 +1707,14 @@ async function rgFitStamped(p){try{if(!p||p.__fit)return;const src=phFullSrc(p);
   if(bh){const bd=x.getImageData(0,h-bh,w,bh).data;let br=0;for(let i=0;i<bd.length;i+=16)if(bd[i]>200&&bd[i+1]>200&&bd[i+2]>200)br++;if(br<12)bh=0}
   /* v90: the WHOLE photo is kept (a camera app burns its own time stamp into the bottom of portrait photos, which a 4:3 crop removed).
      Only the band colour is filled at the sides when the photo is portrait, so the cell looks tidy; nothing is cropped or stretched. */
-  const h0=h-bh,W0=Math.min(w,900),SH=Math.round(h0*W0/w),BH=Math.max(0,Math.round(bh*W0/w));
-  const OW=Math.max(W0,Math.round(SH*4/3));
+  /* v98 (t367u): no band -> the stored photo itself is used (no 0.9 re-encode, no width cap, no 4:3 side padding); portrait photos sit in 3:4 cells */
+  if(!bh){p.__fit={src,ar:w+'/'+h,bh:0,ph:h,por:h>w*1.1};c.width=c.height=0;return}
+  const h0=h-bh,W0=Math.min(w,1600),SH=Math.round(h0*W0/w),BH=Math.max(0,Math.round(bh*W0/w));
+  const por=SH+BH>W0*1.1,OW=por?W0:Math.max(W0,Math.round(SH*4/3));
   const o=document.createElement('canvas');o.width=OW;o.height=SH+BH;const ox=o.getContext('2d');
   ox.fillStyle='#faf8f1';ox.fillRect(0,0,OW,SH+BH);/* v93: light, print-friendly side fill (was dark) */
   ox.drawImage(im,0,0,w,h0,(OW-W0)/2,0,W0,SH);if(bh)ox.drawImage(im,0,h0,w,bh,(OW-W0)/2,SH,W0,BH);/* stamp band keeps its natural width, never stretched */
-  p.__fit={src:o.toDataURL('image/jpeg',0.9),ar:OW+'/'+(SH+BH),bh:BH,ph:SH};c.width=c.height=0;o.width=o.height=0}catch(err){}}
+  p.__fit={src:o.toDataURL('image/jpeg',0.92),ar:OW+'/'+(SH+BH),bh:BH,ph:SH,por};c.width=c.height=0;o.width=o.height=0}catch(err){}}
 async function rgFitStampedAll(photos,e){const ids=new Set(Object.keys((e&&e.phPlaces)||{}));await Promise.all((photos||[]).filter(p=>p&&(p.rp||ids.has(p.id))&&!p.sw).map(rgFitStamped))}
 function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new Set()};if(!g||!g.show||!Array.isArray(g.routes)||!g.routes.length)return none;
   const pp=e.phPlaces||{},used=new Set();const tN=String(g.t0||RG_TXT_N0);
@@ -1755,9 +1757,9 @@ function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new 
       const wt=!shared&&wkHas(x.p.wk)?wkTextE(x.p.wk,e):'';
       const when=(()=>{const t=+(x.p.ts||0);if(!t)return '';const d=new Date(t);if(isNaN(d))return '';const p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`})();
       const fit=x.p.__fit;const src=fit?fit.src:phFullSrc(x.p);
-      lst.push(`<figure class="rg-cell rg-ph"><div class="rg-box"><img src="${src}" alt=""><span class="rg-ok">✓ അറ്റൻഡ്</span>${''}${more}</div><figcaption>${x.st||`<b>${esc(x.pl.n)}</b>`}${x.cat?`<span class="rg-k">${esc(x.cat)}</span>`:''}${wt?`<span class="rg-w">${esc(wt)}</span>`:''}${x.nt?`<span class="rg-n">${esc(x.nt)}</span>`:''}${obsCaption(e,x.pl.i)}</figcaption></figure>`);
+      lst.push(`<figure class="rg-cell rg-ph"${fit&&fit.por?' data-por="1"':''}><div class="rg-box"><img src="${src}" alt=""><span class="rg-ok">✓ അറ്റൻഡ്</span>${''}${more}</div><figcaption>${x.st||`<b>${esc(x.pl.n)}</b>`}${x.cat?`<span class="rg-k">${esc(x.cat)}</span>`:''}${wt?`<span class="rg-w">${esc(wt)}</span>`:''}${x.nt?`<span class="rg-n">${esc(x.nt)}</span>`:''}${obsCaption(e,x.pl.i)}</figcaption></figure>`);
       (x.extra||[]).forEach((q,qi)=>{const qf=q.__fit,qs=qf?qf.src:phFullSrc(q),qn=phNoteOf(q),qw=!shared&&wkHas(q.wk)?wkTextE(q.wk,e):'';
-        lst.push(`<figure class="rg-cell rg-ph rg-more"><div class="rg-box"><img src="${qs}" alt=""><span class="rg-ok">✓ ${qi+2}/${x.badgeN}</span></div><figcaption><b>${esc(x.pl.n)}</b>${qw?`<span class="rg-w">${esc(qw)}</span>`:''}${qn?`<span class="rg-n">${esc(qn)}</span>`:''}</figcaption></figure>`)});
+        lst.push(`<figure class="rg-cell rg-ph rg-more"${qf&&qf.por?' data-por="1"':''}><div class="rg-box"><img src="${qs}" alt=""><span class="rg-ok">✓ ${qi+2}/${x.badgeN}</span></div><figcaption><b>${esc(x.pl.n)}</b>${qw?`<span class="rg-w">${esc(qw)}</span>`:''}${qn?`<span class="rg-n">${esc(qn)}</span>`:''}</figcaption></figure>`)});
       return lst});
     work.filter(p=>p.sw&&ids.has(pp[p.id])).forEach(p=>used.add(p));
     const names={};places.forEach(pl=>names[pl.i]=pl.n);
@@ -1765,7 +1767,7 @@ function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new 
     secs.push({R,places,done,cells,swH,sharedWk,cs:built.map(x=>x.pl.s||''),hp:built.map(x=>!!x.p),pls:built.map(x=>x.pl)})});
   const wn=names.slice(0,16).join(', ');
   const html=secs.map((S,i)=>{const col=S.cells.some(c=>c.some(h=>h.includes('rg-ph')))?3:4;
-    const rowsOf=cl=>{const o=[];for(let k=0;k<cl.length;k+=col)o.push(`<div class="rg-row rg-c${col}">${cl.slice(k,k+col).join('')}</div>`);return o};
+    const rowsOf=cl=>{const o=[];for(let k=0;k<cl.length;k+=col){const rw=cl.slice(k,k+col);const por=rw.filter(h=>h.includes('data-por="1"')).length*2>rw.length;o.push(`<div class="rg-row rg-c${col}${por?' rg-por':''}">${rw.join('')}</div>`)}return o};/* v98: a row of mostly portrait photos gets 3:4 cells (photo about 2x wider than in a 4:3 cell) */
     let rows;const scl=Array.isArray(S.R.sc)?S.R.sc:[];
     const hasSec=!!(scl.length&&S.cs.some(s=>s&&scl.some(x=>x.i===s)));
     const secNameOf=ix=>{const s=S.cs[ix];const sc=s&&scl.find(x=>x.i===s);return sc?sc.n:''};
@@ -3211,7 +3213,9 @@ function formalHTML(html,meta){const d=document.createElement('div');d.innerHTML
 function reportMeta(){const fk=[$('#rArea').value,$('#rWard').value,$('#rPlace').value,$('#rWorker').value,$('#rType').value].join('|');let hsh=0;for(const c of fk)hsh=(hsh*31+c.charCodeAt(0))>>>0;const sfx=fk.replace(/\|/g,'')?'-F'+hsh.toString(36).slice(0,4).toUpperCase():'';
   if(rMode==='day'){const d=$('#rDate').value||today();return {titleMl:`ദിവസ റിപ്പോർട്ട് – ${fmtDate(d)}`,titleEn:`Daily Cleaning Report – ${d.split('-').reverse().join('/')}`,id:`DR-${d.replace(/-/g,'')}${sfx}`,jdLines:[lhLineL(lastReportList)]}}
   const m=$('#rMonth').value||today().slice(0,7);const [y,mo]=m.split('-');return {titleMl:`മാസ റിപ്പോർട്ട് – ${fmtMonth(m)}`,titleEn:`Monthly Cleaning Report – ${new Date(+y,+mo-1,1).toLocaleString('en-GB',{month:'long'})} ${y}`,id:`MR-${y}${mo}${sfx}`,jdLines:[lhLineL(lastReportList)]}}
-function footCanvas(meta,i,n){const W=PDF_PAGE.footW,H=PDF_PAGE.footH,S=3;const c=document.createElement('canvas');c.width=W*S;c.height=H*S;const x=c.getContext('2d');x.scale(S,S);
+function footCanvas(meta,i,n){const W=PDF_PAGE.footW,H=PDF_PAGE.footH,S=3;const c=document.createElement('canvas');c.width=W*S;c.height=H*S;const x=c.getContext('2d');x.scale(S,S);footDraw(x,meta,i,n);return c.toDataURL('image/png')}
+/* v98: footer drawn straight onto any 2D context (A4 images draw it at full density, no PNG round trip) */
+function footDraw(x,meta,i,n){const W=PDF_PAGE.footW,H=PDF_PAGE.footH;
   x.fillStyle='#fff';x.fillRect(0,0,W,H);x.strokeStyle='#14532d';x.lineWidth=1.2;x.beginPath();x.moveTo(0,1);x.lineTo(W,1);x.stroke();
   x.fillStyle='#111';x.textBaseline='middle';x.font='700 12px "Noto Sans Malayalam","Inter",sans-serif';
   x.textAlign='left';x.fillText('ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം',2,12);
@@ -3219,17 +3223,18 @@ function footCanvas(meta,i,n){const W=PDF_PAGE.footW,H=PDF_PAGE.footH,S=3;const 
   x.font='11px "Noto Sans Malayalam","Inter",sans-serif';x.fillStyle='#222';
   x.textAlign='left';x.fillText('ആപ്പ് ഡെവലപ്പർ: രാഹുൽ കെ.ടി. (Grok സഹായത്തോടെ)  ·  Developed by Rahul K T with Grok',2,25);
   x.textAlign='right';x.fillText(meta.id||'',W-2,25);
-  diaryFootLine(x,W,37.5);return c.toDataURL('image/png')}
+  diaryFootLine(x,W,37.5)}
 /* v97: the small classic diary line at the very bottom of every page (jsPDF, A4 images; print uses @page @bottom-center) */
 function diaryFootLine(x,W,y){x.save();x.font='9.5px "Noto Sans Malayalam","Inter",sans-serif';x.fillStyle='#4b5563';x.textAlign='center';x.textBaseline='middle';
   const tw=x.measureText(DIARY_FOOT).width,gap=8,ln=26;x.strokeStyle='#9ca3af';x.lineWidth=0.6;
   x.beginPath();x.moveTo(W/2-tw/2-gap-ln,y);x.lineTo(W/2-tw/2-gap,y);x.moveTo(W/2+tw/2+gap,y);x.lineTo(W/2+tw/2+gap+ln,y);x.stroke();
   x.fillText(DIARY_FOOT,W/2,y);x.restore()}
 function diaryFootCanvas(){const W=718,H=12,S=3;const c=document.createElement('canvas');c.width=W*S;c.height=H*S;const x=c.getContext('2d');x.scale(S,S);x.fillStyle='#fff';x.fillRect(0,0,W,H);diaryFootLine(x,W,6);return c.toDataURL('image/png')}
-function textCanvas(parts,w,h){const S=3;const c=document.createElement('canvas');c.width=w*S;c.height=h*S;const x=c.getContext('2d');x.scale(S,S);x.fillStyle='#fff';x.fillRect(0,0,w,h);
+function textCanvas(parts,w,h){const S=3;const c=document.createElement('canvas');c.width=w*S;c.height=h*S;const x=c.getContext('2d');x.scale(S,S);textDraw(x,parts,w,h);return c.toDataURL('image/png')}
+function textDraw(x,parts,w,h){x.fillStyle='#fff';x.fillRect(0,0,w,h);
   x.strokeStyle='#111';x.lineWidth=.8;x.beginPath();x.moveTo(0,parts.top?h-1:1);x.lineTo(w,parts.top?h-1:1);x.stroke();
   x.fillStyle='#111';x.font=`11px "Noto Sans Malayalam","Inter",sans-serif`;x.textBaseline='middle';
-  if(parts.l){x.textAlign='left';x.fillText(parts.l,2,h/2+1)}if(parts.c){x.textAlign='center';x.fillText(parts.c,w/2,h/2+1)}if(parts.r){x.textAlign='right';x.fillText(parts.r,w-2,h/2+1)}return c.toDataURL('image/png')}
+  if(parts.l){x.textAlign='left';x.fillText(parts.l,2,h/2+1)}if(parts.c){x.textAlign='center';x.fillText(parts.c,w/2,h/2+1)}if(parts.r){x.textAlign='right';x.fillText(parts.r,w-2,h/2+1)}}
 /* pick the smaller of JPEG and PNG for a text-only page so files stay reasonable at 3x */
 function pageImg(cv,hasPh,Q){const jpg=cv.toDataURL('image/jpeg',Q);if(hasPh)return {data:jpg,fmt:'JPEG'};
   const png=cv.toDataURL('image/png');return png.length<jpg.length?{data:png,fmt:'PNG'}:{data:jpg,fmt:'JPEG'}}
@@ -3245,11 +3250,12 @@ function coverRasterImgs(root){if(!root||!root.querySelectorAll)return;
     const bh=Math.max(1,box.clientHeight||Math.round(bw*0.75));
     const sc=Math.min(bw/nw,bh/nh);/* v90: contain, whole photo incl. bottom camera stamp */if(!Number.isFinite(sc)||sc<=0)return;
     const w=Math.max(1,Math.round(nw*sc)),h=Math.max(1,Math.round(nh*sc));
-    img.style.width=w+'px';img.style.height=h+'px';
-    img.style.maxWidth='none';img.style.maxHeight='none';img.style.aspectRatio='auto';
-    img.style.objectFit='fill';img.style.position='absolute';
-    img.style.left='50%';img.style.top='50%';img.style.transform='translate(-50%,-50%)';
-    img.style.margin='0';img.style.display='block'})}
+    /* v98: 'important' – the PDF stylesheet pins .rg-box img to 100%×100% (!important); html2canvas ignores object-fit and would stretch a portrait photo in a wider cell */
+    const st=(k,v)=>img.style.setProperty(k,v,'important');
+    st('width',w+'px');st('height',h+'px');st('max-width','none');st('max-height','none');st('aspect-ratio','auto');
+    st('object-fit','fill');st('position','absolute');st('inset','auto');
+    st('left','50%');st('top','50%');st('transform','translate(-50%,-50%)');
+    st('margin','0');st('display','block')})}
 function containRasterImgs(root){if(!root||!root.querySelectorAll)return;
   const sel='.ba-ph img,.ba-pack img,.team-ph img,.teamblk img,.dr-ph img,.rp-ph img';
   root.querySelectorAll(sel).forEach(img=>{
@@ -3268,7 +3274,7 @@ function containRasterImgs(root){if(!root||!root.querySelectorAll)return;
 
 /* v94: native print – a diary heading at the start of each photo section (route attendance / before-after photos). Presentation only. */
 function diaryPrintSections(ps,meta){if(!ps)return;
-  const mk=()=>{const t=document.createElement('div');t.innerHTML=diaryHeadHTML(meta);return t.firstChild};
+  if(!diaryHeadHTML(meta))return;const mk=()=>{const t=document.createElement('div');t.innerHTML=diaryHeadHTML(meta);return t.firstChild};
   ps.querySelectorAll('section.rg-sec,.ba-pack').forEach(sec=>{
     if(sec.closest('.rvwrap,.endwrap,.cov'))return;
     if(!diaryHasPhotos([sec]))return;
@@ -3284,11 +3290,12 @@ function diaryDateOf(meta){let d='';
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)&&meta&&meta.id){const m=/(?:WE|DR|DOC|MR)-(\d{4})(\d{2})(\d{2})/.exec(String(meta.id));if(m)d=`${m[1]}-${m[2]}-${m[3]}`}
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return '';
   const dt=new Date(d+'T00:00:00');return fmtDate(d)+(isNaN(dt)?'':' · '+DIARY_DAYS[dt.getDay()])}
-function diaryHeadHTML(meta){const dd=diaryDateOf(meta);return `<div class="diary-h"><span class="diary-t">${DIARY_TITLE}</span>${dd?`<span class="diary-d">${esc(dd)}</span>`:''}</div>`}
+/* v98 (t368u): the big diary title moved to the small grey footer line; the photo-page header keeps only the date and the weekday */
+function diaryHeadHTML(meta){const dd=diaryDateOf(meta);if(!dd)return '';const [dt,wd]=dd.split(' · ');return `<div class="diary-h"><span class="diary-d">തീയതി <i>Date</i>: <b>${esc(dt)}</b></span>${wd?`<span class="diary-w">ദിവസം <i>Day</i>: <b>${esc(wd)}</b></span>`:''}</div>`}
 function diaryHasPhotos(nodes){return (nodes||[]).some(n=>n&&n.nodeType===1&&((n.matches&&n.matches(DIARY_PHOTO_SEL))||(n.querySelector&&n.querySelector(DIARY_PHOTO_SEL))))}
 function diaryIsSpecial(nodes){return (nodes||[]).some(n=>n&&n.classList&&(n.classList.contains('cov')||n.classList.contains('rvwrap')||n.classList.contains('endwrap')||n.classList.contains('lh')))||(nodes||[]).some(n=>n&&n.querySelector&&n.querySelector('.rvwrap,.cov'))}
 /* jsPDF: after pagination. Adds the heading only when the page still fits; if it would not fit, the last block moves to the next page. */
-function diaryApplyJs(pages,meta){if(!meta)return;
+function diaryApplyJs(pages,meta){if(!meta||!diaryHeadHTML(meta))return;
   /* pages hold detached nodes: attach each page to a measuring host (same classes as the real pdf page) before inserting / measuring */
   const host=document.createElement('div');host.className='pdfpage fsheet';host.style.cssText='position:absolute;left:-14000px;top:0;width:794px;';document.body.appendChild(host);
   try{
@@ -3480,10 +3487,11 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
     await Promise.race([Promise.all(imgs.map(i=>i.decode?i.decode().catch(()=>{}):0)),new Promise(r=>setTimeout(r,8000))])};
   for(const kids of pages)kids.forEach(parkImgs);
   sheet.remove();
-  const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4',compress:true});if(pdfRecNext){pdfRecNext=false;pdfRecord(pdf)}
+  const IJ=imgJob;imgJob=null;if(IJ){IJ.meta=meta;IJ.title=title;IJ.n=pages.length}
+  const {jsPDF}=window.jspdf;const pdf=IJ?{__img:true}:new jsPDF({unit:'mm',format:'a4',compress:true});if(pdfRecNext&&!IJ){pdfRecNext=false;pdfRecord(pdf)}
   const releaseCv=cv=>{try{if(cv){cv.width=0;cv.height=0}}catch(e){}};
   const pageInfo=[];
-  for(let i=0;i<pages.length;i++){prog(true,`PDF തയ്യാറാക്കുന്നു… ${i+1}/${pages.length} പേജ് (Creating PDF)`,(i+.3)/pages.length);
+  for(let i=0;i<pages.length;i++){prog(true,IJ?`ചിത്രങ്ങൾ തയ്യാറാക്കുന്നു… പേജ് ${i+1} / ${pages.length} (Creating images)`:`PDF തയ്യാറാക്കുന്നു… ${i+1}/${pages.length} പേജ് (Creating PDF)`,(i+.3)/pages.length);
     const pg=document.createElement('div');pg.className='pdfpage'+(meta?' fsheet':'');pages[i].forEach(n=>pg.appendChild(n));document.body.appendChild(pg);
     await wakeImgs(pg);
     fitPdfPageWidth(pg,W);
@@ -3505,11 +3513,11 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
       if(nat<=PAGE_H){pg.style.minHeight=PAGE_H+'px';if(mot)mot.style.marginTop=Math.max(8,PAGE_H-nat)+'px'}
       else if(mot)mot.style.marginTop='8px'}
     /* Raster one page at a time. Text pages stay at 3x for Malayalam; photo-heavy PDFs start at 2x (~200 DPI) and fall back to 1.5 if memory is tight. */
-    const hasPh=!!pg.querySelector('.dr-ph img,.rp-ph img,.dr-fb img,img.fbph,.ba-ph img,.ba-pack img,.teamblk img,.rg-box img,.sw-pack img'),Q=hasPh?0.88:0.86;
-    const prefer=hasPh?2.2:3;
+    const hasPh=!!pg.querySelector('.dr-ph img,.rp-ph img,.dr-fb img,img.fbph,.ba-ph img,.ba-pack img,.teamblk img,.rg-box img,.sw-pack img'),Q=hasPh?0.9:0.86;
+    const prefer=3;/* v98: photo pages at 3x too (were 2.2x) – stamps stay readable when zoomed */
     const tryScales=[...new Set([prefer,2.2,2,1.5])].filter(s=>s<=prefer);
     let cv=null,S=prefer,lastErr=null;
-    for(const sc of tryScales){try{cv=await window.html2canvas(pg,{scale:sc,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:Math.max(1024,W+80),windowHeight:Math.max(1400,Math.ceil(Math.max(PAGE_H,pg.scrollHeight))+240),width:W,onclone:(doc,el)=>{fixCloneColors(doc);const page=el||doc.querySelector('.pdfpage');if(page){page.style.left='0';page.style.width=W+'px';page.style.maxWidth=W+'px';page.style.overflowX='hidden'}}});S=sc;lastErr=null;break}catch(err){lastErr=err;console.warn('html2canvas scale',sc,err)}}
+    for(const sc of tryScales){try{cv=await window.html2canvas(pg,{scale:sc,ignoreElements:h2cIgnore(pg),backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:Math.max(1024,W+80),windowHeight:Math.max(1400,Math.ceil(Math.max(PAGE_H,pg.scrollHeight))+240),width:W,onclone:(doc,el)=>{fixCloneColors(doc);const page=el||doc.querySelector('.pdfpage');if(page){page.style.left='0';page.style.width=W+'px';page.style.maxWidth=W+'px';page.style.overflowX='hidden'}}});S=sc;lastErr=null;break}catch(err){lastErr=err;console.warn('html2canvas scale',sc,err)}}
     if(!cv)throw lastErr||new Error('PDF page render failed');
     const linkHits=(()=>{const hits=[];if(!meta)return hits;const pr=pg.getBoundingClientRect();
       const box=(el,url,kind)=>{if(!el||!url||!isAscii(url))return;const r=el.getBoundingClientRect();const x=r.left-pr.left,y=r.top-pr.top,w=r.width,h=r.height;if(w>=4&&h>=4)hits.push({url,x,y,w,h,kind:kind||'qr'})};
@@ -3537,12 +3545,14 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
     };
     const add=(im,wmm,hmm2)=>{pdf.addImage(im.data,im.fmt,10+(190-wmm)/2,10,wmm,hmm2,undefined,'FAST');putLinks(wmm,hmm2)};
     if(hmm<=0.8){/* skip nearly empty raster leftover */}
+    else if(IJ){const fit=hmm<=CONTENT_MM+0.4,wmm=fit?190:190*(CONTENT_MM+0.4)/hmm,hm=fit?hmm:CONTENT_MM+0.4;await imgJobPage(IJ,cv,wmm,hm,linkHits)}
     else if(hmm<=CONTENT_MM+0.4){if(i)pdf.addPage();const im=pageImg(cv,hasPh,Q);add(im,190,hmm)}
     else{/* scale the whole page to fit — never slice mid-text or mid-photo */
       if(i)pdf.addPage();const sc=(CONTENT_MM+0.4)/hmm,im=pageImg(cv,hasPh,Q);add(im,190*sc,CONTENT_MM+0.4)}
     releaseCv(cv);pg.querySelectorAll('img').forEach(parkImgs);pg.remove();await new Promise(r=>setTimeout(r,0))}
 
   sheet.remove();rvSheet?.remove();endSheet?.remove();
+  if(IJ){await imgJobDone(IJ);pdf.__pages=pageInfo;pdf.__pageH=PAGE_H;pdf.__files=IJ.out;return pdf}
   const n=pdf.getNumberOfPages();
   for(let i=1;i<=n;i++){pdf.setPage(i);
     if(meta){pdf.addImage(footCanvas(meta,i,n),'PNG',10,PDF_PAGE.footY,190,190*PDF_PAGE.footH/PDF_PAGE.footW,undefined,'FAST');
@@ -3551,6 +3561,33 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
   pdf.__pages=pageInfo;pdf.__pageH=PAGE_H;return pdf}
 /* ---------- v97: save as A4 images – one image per PDF page, drawn from the very same page rasters, footer and header the jsPDF gets ---------- */
 let pdfRecNext=false;
+/* ---------- v98 (t367u): A4 images drawn straight from each page raster while the page is made – no PDF first, no JPEG decode/re-encode, 1:1 pixels ---------- */
+let imgJob=null;
+const IMG_K=3*794/190;/* px per mm = the 3x page raster's own density (12.54 px/mm, about 318 dpi) -> A4 2633x3724 */
+function h2cIgnore(pg){/* html2canvas clones the whole app document for every page; only the page, its ancestors and the styles are needed */
+  const keep=new Set();for(let a=pg;a;a=a.parentElement)keep.add(a);
+  return n=>{if(keep.has(n)||pg.contains(n))return false;const t=n.tagName;if(t==='HEAD'||t==='STYLE'||t==='LINK'||t==='META'||t==='TITLE')return false;if(n.closest&&n.closest('head'))return false;return true}}
+function newImgJob(base,prog){return {base,prog,out:[],n:0,meta:null,title:''}}
+function imgPageDecor(x,IJ,idx,n){const k=IMG_K,meta=IJ.meta;
+  if(meta){x.save();x.translate(10*k,PDF_PAGE.footY*k);x.scale(190*k/PDF_PAGE.footW,190*k/PDF_PAGE.footW);footDraw(x,meta,idx,n);x.restore();
+    if(idx>1){x.save();x.translate(10*k,2.2*k);x.scale(190*k/718,190*k/718);textDraw(x,{l:'ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം',r:noEmoji(meta.titleMl),top:true},718,22);x.restore()}}
+  else{x.save();x.fillStyle='#111';x.font=`${10*0.3528*k}px Helvetica,Arial,sans-serif`;x.textAlign='center';x.textBaseline='alphabetic';x.fillText(`Bhadram Ee Bhoomi - Daily Cleaning  |  ${IJ.title}  |  ${idx}/${n}`,105*k,290*k);x.restore();
+    x.save();x.translate(10*k,292.6*k);x.scale(190*k/718,190*k/718);x.fillStyle='#fff';x.fillRect(0,0,718,12);diaryFootLine(x,718,6);x.restore()}}
+async function imgJobPage(IJ,cv,wmm,hmm,links){const k=IMG_K;const c=document.createElement('canvas');c.width=Math.round(210*k);c.height=Math.round(297*k);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+  const ox=10+(190-wmm)/2;x.drawImage(cv,0,0,cv.width,cv.height,ox*k,10*k,wmm*k,hmm*k);
+  if(links&&links.length){const sx=wmm/794;/* the link text the PDF prints over the QR link rows */
+    for(const ht of links){if(ht.kind!=='text')continue;const shown=prettyLink(ht.url);const lx=(ox+ht.x*sx)*k,ly=(10+ht.y*sx)*k,lw=ht.w*sx*k,lh=ht.h*sx*k;
+      let fs=8.2;x.font=`${fs*0.3528*k}px "Courier New",Courier,monospace`;while(fs>5.2&&x.measureText(shown).width>Math.max(lw-2.2*k,10*k)){fs-=0.15;x.font=`${fs*0.3528*k}px "Courier New",Courier,monospace`}
+      x.fillStyle='#111';x.textBaseline='middle';x.textAlign='left';x.fillText(shown,lx+1.1*k,ly+lh/2)}}
+  const idx=IJ.out.length+1;imgPageDecor(x,IJ,idx,IJ.n);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.92));
+  IJ.out.push({blob,idx});c.width=c.height=0;await new Promise(r=>setTimeout(r,0))}
+async function imgJobDone(IJ){const n=IJ.out.length;
+  if(n!==IJ.n){/* a nearly empty leftover was skipped: redraw only the header/footer bands so the page total is right */
+    for(const o of IJ.out){const bm=await createImageBitmap(o.blob);const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const x=c.getContext('2d');x.drawImage(bm,0,0);bm.close();
+      x.fillStyle='#fff';x.fillRect(0,PDF_PAGE.footY*IMG_K-2,c.width,c.height);if(o.idx>1)x.fillRect(0,0,c.width,10*IMG_K-2);imgPageDecor(x,IJ,o.idx,n);o.blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.92));c.width=c.height=0}}
+  IJ.out=IJ.out.map(o=>new File([o.blob],`${IJ.base}-page-${pad2(o.idx)}-of-${pad2(n)}.jpg`,{type:'image/jpeg'}));window.__lastImgs=IJ.out}
 function pdfRecord(pdf){const pages=[[]];let cur=0;const font={f:'helvetica',s:16,c:'#000'};const B=k=>pdf[k].bind(pdf);
   const oAdd=B('addImage'),oPage=B('addPage'),oSet=B('setPage'),oText=B('text'),oFs=B('setFontSize'),oFont=B('setFont'),oTc=B('setTextColor');
   pdf.addImage=function(d,fmt,x,y,w,h,...r){if(typeof d==='string')pages[cur].push({t:'img',d,x,y,w,h});return oAdd(d,fmt,x,y,w,h,...r)};
@@ -3589,13 +3626,15 @@ async function shareImages(files,btn,label){if(window.__imgSilent)return 'silent
 async function buildReportImages(){await Promise.all([loadScript('vendor/html2canvas.min.js'),loadScript('vendor/jspdf.umd.min.js')]);
   if(!$('#reportOut .rp-h')||reportKey()!==lastReportKey)await makeReport();
   const title=rMode==='day'?`Daily report ${($('#rDate').value||'').split('-').reverse().join('/')}`:`Monthly report ${$('#rMonth').value}`;
-  const meta=await fullReportMeta();pdfRecNext=true;let pdf;try{pdf=await htmlToPdf($('#reportOut').innerHTML,title,pdfProg,meta)}finally{pdfRecNext=false}
+  const meta=await fullReportMeta();
   const base=`Bhadram-Ee-Bhoomi-${rMode==='day'?'Daily-Report-'+$('#rDate').value:'Monthly-Report-'+$('#rMonth').value}`;
-  const files=await pdfToImages(pdf,base,pdfProg);pdfProg(true,`✅ ${files.length} ചിത്രങ്ങൾ തയ്യാർ (Images ready)`,1);return files}
+  imgJob=newImgJob(base,pdfProg);let pdf;try{pdf=await htmlToPdf($('#reportOut').innerHTML,title,pdfProg,meta)}finally{imgJob=null}
+  const files=pdf.__files;pdfProg(true,`✅ ${files.length} ചിത്രങ്ങൾ തയ്യാർ (Images ready)`,1);return files}
 async function buildEntryImages(id){await Promise.all([loadScript('vendor/html2canvas.min.js'),loadScript('vendor/jspdf.umd.min.js')]);
-  const d=await entryData(id);pdfRecNext=true;let pdf;try{pdf=await htmlToPdf(d.html,d.title,detProg,d.meta)}finally{pdfRecNext=false}
+  const d=await entryData(id);
   const base=`Bhadram-Ee-Bhoomi-Entry-${d.e.date||''}${d.e.time?'-'+String(d.e.time).replace(/[^0-9]/g,''):''}`;
-  const files=await pdfToImages(pdf,base,detProg);detProg(true,`✅ ${files.length} ചിത്രങ്ങൾ തയ്യാർ (Images ready)`,1);return files}
+  imgJob=newImgJob(base,detProg);let pdf;try{pdf=await htmlToPdf(d.html,d.title,detProg,d.meta)}finally{imgJob=null}
+  const files=pdf.__files;detProg(true,`✅ ${files.length} ചിത്രങ്ങൾ തയ്യാർ (Images ready)`,1);return files}
 function downloadPdf(r,msg){const u=URL.createObjectURL(r.blob);const a=document.createElement('a');a.href=u;a.download=r.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast(msg||('⬇️ PDF ഡൗൺലോഡ് ചെയ്തു (Downloaded) – '+r.name),4000)}
 async function sharePdf(r,btnSel='#rPdf',kind){
   if(navigator.canShare&&navigator.share&&navigator.canShare({files:[r.file]})){
