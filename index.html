@@ -135,6 +135,7 @@
   <section id="v-dash" class="view">
     <div class="pagehead noprint"><div><div class="eyebrow">ഡാഷ്ബോർഡ് · Dashboard</div><h2 class="ph-title">ഇന്നത്തെ അവലോകനം <span class="en">Overview</span></h2></div></div>
     <button type="button" class="btn sa-open noprint" data-sa-open><svg class="ic"><use href="#i-bell"/></svg><span>🚨 തിരുവനന്തപുരം നഗരസഭ/ സർക്കിൾ / സ്ക്വാഡ് തല അധികാരികൾ – അലർട്ട് <small>Squad alert – WhatsApp</small></span></button>
+    <button type="button" class="btn out lv-open noprint" data-lv-open><span>📝 ലീവ് അപേക്ഷ <small>Leave application – print / PDF</small></span></button>
     <div class="card filters noprint">
       <div class="row">
         <div><label class="f">മുതൽ <span class="en">(From)</span></label><input type="date" id="dFrom"></div>
@@ -412,6 +413,50 @@
       <div class="row wrap" style="margin-top:8px"><button type="button" class="btn out sm" id="saTplReset"><svg class="ic sm"><use href="#i-undo"/></svg>സാധാരണ <span class="en">(Defaults)</span></button><button type="button" class="btn sm" id="saTplSave"><svg class="ic sm"><use href="#i-save"/></svg>സേവ് <span class="en">(Save)</span></button></div></details>
     <details class="card more" id="saLogWrap"><summary>അയച്ച അലർട്ടുകൾ <span class="en">(Recent – this phone only)</span> <span class="cnt" id="saLogN"></span></summary><div id="saLog" class="sa-log"></div><button type="button" class="btn out sm" id="saLogClr" style="margin-top:8px"><svg class="ic sm"><use href="#i-trash"/></svg>ലോഗ് മായ്ക്കുക <span class="en">(Clear)</span></button></details>
     <div class="row noprint"><button class="btn out" id="saBack"><svg class="ic"><use href="#i-left"/></svg>തിരികെ <span class="en">(Back)</span></button></div>
+  </section>
+
+  <!-- v101: leave application (സമർപ്പണം) -->
+  <section id="v-leave" class="view">
+    <div class="pagehead noprint"><div><div class="eyebrow">അപേക്ഷ · Application</div><h2 class="ph-title">📝 ലീവ് അപേക്ഷ <span class="en">Leave application</span></h2></div></div>
+    <div class="card lva-form noprint">
+      <label class="f">കാരണം <span class="en">(Reason)</span></label>
+      <div class="lva-chs" id="lvaReason"></div>
+      <input type="text" id="lvaOther" lang="ml" maxlength="160" placeholder="കാരണം എഴുതുക – ഉദാ: വീട്ടിൽ ചടങ്ങ് ഉള്ളതിനാൽ" aria-label="മറ്റ് കാരണം (Other reason)" hidden>
+      <div class="row">
+        <div><label class="f" for="lvaFrom">മുതൽ <span class="en">(From)</span></label><input type="date" id="lvaFrom"></div>
+        <div><label class="f" for="lvaTo">വരെ <span class="en">(To)</span></label><input type="date" id="lvaTo"></div>
+      </div>
+      <div id="lvaHalfWrap" class="lva-half"><label class="lva-ch"><input type="checkbox" id="lvaHalf"><span>അര ദിവസം മാത്രം <small class="en">(Half day)</small></span></label>
+        <select id="lvaPart" aria-label="അര ദിവസം (Half)" hidden><option value="fn">ഉച്ചയ്ക്ക് മുമ്പ് (Forenoon)</option><option value="an">ഉച്ചയ്ക്ക് ശേഷം (Afternoon)</option></select></div>
+      <div class="lva-days" id="lvaDays" aria-live="polite"></div>
+      <label class="f">ലീവിന്റെ തരം <span class="en">(Leave type – tick one or more)</span></label>
+      <div class="lva-chs lva-types" id="lvaTypes"></div>
+      <input type="text" id="lvaTypeOther" lang="ml" maxlength="60" placeholder="ലീവിന്റെ പേര് എഴുതുക (Type the leave)" aria-label="മറ്റ് ലീവ് (Other leave)" hidden>
+      <div id="lvaCountWrap" class="lva-count">
+        <label class="f" for="lvaCount">കാഷ്വൽ ലീവ് എണ്ണം <span class="en">(Casual leave count, e.g. 15/20, 16/20)</span></label>
+        <div class="lva-cr"><input type="text" id="lvaCount" maxlength="60" inputmode="text" placeholder="15/20, 16/20"><button type="button" class="btn out sm" id="lvaCountAuto">↻ നിർദ്ദേശിക്കുക <small class="en">(Suggest)</small></button></div>
+        <p class="hint" id="lvaCountHint"></p>
+      </div>
+      <details class="more lva-me" open><summary>👤 അപേക്ഷകൻ <span class="en">(Applicant – from your settings, editable)</span></summary>
+        <label class="f" for="lvaName">പേര് <span class="en">(Name)</span></label><input type="text" id="lvaName" lang="ml" maxlength="80" autocomplete="name">
+        <label class="f" for="lvaDesig">പദവി <span class="en">(Designation)</span></label><input type="text" id="lvaDesig" lang="ml" maxlength="80" list="desigList2">
+        <label class="f" for="lvaCircle">സർക്കിൾ <span class="en">(Circle)</span></label><input type="text" id="lvaCircle" lang="ml" maxlength="80" list="circleList" autocomplete="off">
+        <div class="row">
+          <div><label class="f" for="lvaDate">അപേക്ഷാ തീയതി <span class="en">(Date)</span></label><input type="date" id="lvaDate"></div>
+          <div><label class="f" for="lvaPlace">സ്ഥലം <span class="en">(Place)</span></label><input type="text" id="lvaPlace" lang="ml" maxlength="60"></div>
+        </div>
+        <div id="lvaSigWrap"><label class="lva-ch"><input type="checkbox" id="lvaSig"><span>എന്റെ സേവ് ചെയ്ത ഒപ്പ് ചേർക്കുക <small class="en">(Add my saved signature)</small></span></label></div>
+      </details>
+      <label class="f">പ്രിവ്യൂ <span class="en">(Preview – A4)</span></label>
+      <div class="lva-prev" id="lvaPrev"></div>
+      <div class="lva-acts">
+        <button type="button" class="btn big" id="lvaPrint"><span>🖨️ പ്രിന്റ് <small>Print (A4)</small></span></button>
+        <button type="button" class="btn big out" id="lvaShare"><svg class="ic"><use href="#i-share"/></svg><span>PDF അയയ്ക്കുക <small>Share PDF / WhatsApp</small></span></button>
+        <div class="row wrap"><button type="button" class="btn out" id="lvaSave">💾 സേവ് <span class="en">(Save)</span></button><button type="button" class="btn out" id="lvaNew">➕ പുതിയത് <span class="en">(New)</span></button></div>
+      </div>
+    </div>
+    <details class="card more noprint" id="lvaListWrap" open><summary>സേവ് ചെയ്ത അപേക്ഷകൾ <span class="en">(Saved – this phone only)</span> <span class="cnt" id="lvaListN"></span></summary><div id="lvaList" class="lva-list"></div></details>
+    <div class="row noprint"><button type="button" class="btn out" id="lvaBack"><svg class="ic"><use href="#i-left"/></svg>തിരികെ <span class="en">(Back)</span></button></div>
   </section>
 
   <section id="v-route" class="view">
