@@ -418,6 +418,21 @@
   <!-- v101: leave application (സമർപ്പണം) -->
   <section id="v-leave" class="view">
     <div class="pagehead noprint"><div><div class="eyebrow">അപേക്ഷ · Application</div><h2 class="ph-title">📝 ലീവ് അപേക്ഷ <span class="en">Leave application</span></h2></div></div>
+    <!-- v102: filled form (v101, default) / manual blank printable form -->
+    <div class="lva-modes noprint" id="lvaModes" role="tablist" aria-label="ഫോം രീതി (Form mode)">
+      <button type="button" class="lva-mode on" id="lvaModeFilled" role="tab" aria-selected="true" data-lvamode="filled"><span>📝 പൂരിപ്പിച്ച ഫോം</span><small class="en">Filled form</small></button>
+      <button type="button" class="lva-mode" id="lvaModeBlank" role="tab" aria-selected="false" data-lvamode="blank"><span>✍️ മാന്വൽ (ബ്ലാങ്ക്) ഫോം</span><small class="en">Blank form – fill by hand</small></button>
+    </div>
+    <div class="card lva-blank noprint" id="lvaBlankBox" hidden>
+      <p class="hint lvb-hint">ഇതേ ലീവ് ഫോം തന്നെ, ലീവ് തരം, തീയതി, കാരണം, എണ്ണം, ഒപ്പ് എന്നിവ പേനകൊണ്ട് എഴുതി ചേർക്കാൻ പാകത്തിൽ ഒഴിവായി പ്രിന്റ് ചെയ്യാം. <span class="en">(Same leave form, printed blank to fill in by hand.)</span></p>
+      <label class="lva-ch lvb-pre"><input type="checkbox" id="lvaBlankPre"><span>പേരും തസ്തികയും സർക്കിളും പ്രിന്റ് ചെയ്യുക <small class="en">(Print my name, designation and circle)</small></span></label>
+      <label class="f">പ്രിവ്യൂ <span class="en">(Preview – A4)</span></label>
+      <div class="lva-prev" id="lvaBlankPrev"></div>
+      <div class="lva-acts">
+        <button type="button" class="btn big" id="lvaBlankPrint"><span>🖨️ പ്രിന്റ് <small>Print (A4)</small></span></button>
+        <button type="button" class="btn big out" id="lvaBlankShare"><svg class="ic"><use href="#i-share"/></svg><span>PDF അയയ്ക്കുക <small>Share PDF / WhatsApp</small></span></button>
+      </div>
+    </div>
     <div class="card lva-form noprint">
       <label class="f">കാരണം <span class="en">(Reason)</span></label>
       <div class="lva-chs" id="lvaReason"></div>
