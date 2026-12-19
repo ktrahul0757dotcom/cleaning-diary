@@ -426,6 +426,13 @@
     <div class="card lva-blank noprint" id="lvaBlankBox" hidden>
       <p class="hint lvb-hint">ഇതേ ലീവ് ഫോം തന്നെ, ലീവ് തരം, തീയതി, കാരണം, എണ്ണം, ഒപ്പ് എന്നിവ പേനകൊണ്ട് എഴുതി ചേർക്കാൻ പാകത്തിൽ ഒഴിവായി പ്രിന്റ് ചെയ്യാം. <span class="en">(Same leave form, printed blank to fill in by hand.)</span></p>
       <label class="lva-ch lvb-pre"><input type="checkbox" id="lvaBlankPre"><span>പേരും തസ്തികയും സർക്കിളും പ്രിന്റ് ചെയ്യുക <small class="en">(Print my name, designation and circle)</small></span></label>
+      <!-- v103 (t381u): editable name / designation / circle printed at the bottom of the blank form -->
+      <div id="lvaBlankMe" class="lvb-me" hidden>
+        <p class="hint lvb-mehint">താഴെ പ്രിന്റ് ചെയ്യുന്ന പേര്, തസ്തിക, സർക്കിൾ ഇവിടെ മാറ്റാം; ഒഴിവാക്കിയാൽ കൈകൊണ്ട് എഴുതാൻ വര വരും. <span class="en">(Edit the name, designation and circle printed at the bottom; clear one to leave a blank line.)</span></p>
+        <label class="f" for="lvaBlankName">പേര് <span class="en">(Name)</span></label><input type="text" id="lvaBlankName" lang="ml" maxlength="80">
+        <label class="f" for="lvaBlankDesig">തസ്തിക <span class="en">(Designation)</span></label><input type="text" id="lvaBlankDesig" lang="ml" maxlength="80" list="desigList2">
+        <label class="f" for="lvaBlankCircle">സർക്കിൾ <span class="en">(Circle – change as needed)</span></label><input type="text" id="lvaBlankCircle" lang="ml" maxlength="80" list="circleList" autocomplete="off">
+      </div>
       <label class="f">പ്രിവ്യൂ <span class="en">(Preview – A4)</span></label>
       <div class="lva-prev" id="lvaBlankPrev"></div>
       <div class="lva-acts">
@@ -447,6 +454,11 @@
       <label class="f">ലീവിന്റെ തരം <span class="en">(Leave type – tick one or more)</span></label>
       <div class="lva-chs lva-types" id="lvaTypes"></div>
       <input type="text" id="lvaTypeOther" lang="ml" maxlength="60" placeholder="ലീവിന്റെ പേര് എഴുതുക (Type the leave)" aria-label="മറ്റ് ലീവ് (Other leave)" hidden>
+      <!-- v103 (t380u): Duty Off – which holiday / date the duty was done on -->
+      <div id="lvaDutyWrap" class="lva-duty" hidden>
+        <label class="f" for="lvaDutyOff">ഡ്യൂട്ടി ചെയ്ത അവധി ദിവസം / തീയതി <span class="en">(Duty Off – holiday / date on which duty was done)</span></label>
+        <input type="text" id="lvaDutyOff" lang="ml" maxlength="120" placeholder="ഉദാ: 25-12-2026 (ക്രിസ്മസ്) / ഞായറാഴ്ച">
+      </div>
       <div id="lvaCountWrap" class="lva-count">
         <label class="f" for="lvaCount">കാഷ്വൽ ലീവ് എണ്ണം <span class="en">(Casual leave count, e.g. 15/20, 16/20)</span></label>
         <div class="lva-cr"><input type="text" id="lvaCount" maxlength="60" inputmode="text" placeholder="15/20, 16/20"><button type="button" class="btn out sm" id="lvaCountAuto">↻ നിർദ്ദേശിക്കുക <small class="en">(Suggest)</small></button></div>
@@ -455,7 +467,7 @@
       <details class="more lva-me" open><summary>👤 അപേക്ഷകൻ <span class="en">(Applicant – from your settings, editable)</span></summary>
         <label class="f" for="lvaName">പേര് <span class="en">(Name)</span></label><input type="text" id="lvaName" lang="ml" maxlength="80" autocomplete="name">
         <label class="f" for="lvaDesig">പദവി <span class="en">(Designation)</span></label><input type="text" id="lvaDesig" lang="ml" maxlength="80" list="desigList2">
-        <label class="f" for="lvaCircle">സർക്കിൾ <span class="en">(Circle)</span></label><input type="text" id="lvaCircle" lang="ml" maxlength="80" list="circleList" autocomplete="off">
+        <label class="f" for="lvaCircle">സർക്കിൾ <span class="en">(Circle)</span></label><input type="text" id="lvaCircle" lang="ml" maxlength="80" list="circleList" autocomplete="off"><p class="hint lva-circhint">ഏറ്റവും താഴെ പ്രിന്റ് ചെയ്യുന്ന സർക്കിളിന്റെ പേര് ഇവിടെ ആവശ്യം പോലെ മാറ്റാം. <span class="en">(Change the circle name printed at the bottom as needed.)</span></p>
         <div class="row">
           <div><label class="f" for="lvaDate">അപേക്ഷാ തീയതി <span class="en">(Date)</span></label><input type="date" id="lvaDate"></div>
           <div><label class="f" for="lvaPlace">സ്ഥലം <span class="en">(Place)</span></label><input type="text" id="lvaPlace" lang="ml" maxlength="60"></div>

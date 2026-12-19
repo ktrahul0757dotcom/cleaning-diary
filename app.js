@@ -1,4 +1,4 @@
-const APP_VER='v102';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v103';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4144,10 +4144,10 @@ function lvaNum(n){return n===0.5?'അര':(Number.isInteger(n)?String(n):String
 function lvaCircleText(c){c=lvaClean(c);if(!c)c=JDC.circle||JD_CIRCLE_DEFAULT;return /സർക്കിൾ/.test(c)?c:c+' സർക്കിൾ'}
 function lvaProfile(){const p=lvaJget('prof',{});return {name:lvaClean(p.name)||lvaClean((meDoc&&meDoc.name)||(me&&me.displayName)||''),desig:lvaClean(p.desig)||lvaClean(meDoc&&meDoc.desig)||WORKER_DESIG,
   circle:lvaClean(p.circle)||lvaClean(($('#fCircle')&&$('#fCircle').value)||'')||JDC.circle||JD_CIRCLE_DEFAULT,place:lvaClean(p.place)||'തിരുവനന്തപുരം'}}
-function lvaBlank(){const pr=lvaProfile();const t=lvaToday();return {id:'',reason:'ill',other:'',from:t,to:t,half:false,part:'fn',types:['cl'],typeOther:'',count:'',name:pr.name,desig:pr.desig,circle:pr.circle,date:t,place:pr.place,sig:!!profileSig(meDoc)}}
+function lvaBlank(){const pr=lvaProfile();const t=lvaToday();return {id:'',reason:'ill',other:'',from:t,to:t,half:false,part:'fn',types:['cl'],typeOther:'',count:'',dutyOff:'',name:pr.name,desig:pr.desig,circle:pr.circle,date:t,place:pr.place,sig:!!profileSig(meDoc)}}
 function lvaNorm(a){const b=lvaBlank();a=a&&typeof a==='object'?a:{};const iso=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||'')?x:'';
   const o={id:String(a.id||'').slice(0,40),reason:LVA_REASONS.some(r=>r[0]===a.reason)?a.reason:'ill',other:lvaClean(a.other,160),from:iso(a.from)||b.from,to:iso(a.to)||iso(a.from)||b.to,half:!!a.half,part:a.part==='an'?'an':'fn',
-    types:Array.isArray(a.types)?a.types.filter(k=>LVA_TYPES.some(t=>t[0]===k)):b.types,typeOther:lvaClean(a.typeOther,60),count:lvaClean(a.count,60),name:lvaClean(a.name)||b.name,desig:lvaClean(a.desig)||b.desig,circle:lvaClean(a.circle)||b.circle,date:iso(a.date)||b.date,place:lvaClean(a.place)||b.place,sig:a.sig!==false&&!!profileSig(meDoc),savedAt:+a.savedAt||0};
+    types:Array.isArray(a.types)?a.types.filter(k=>LVA_TYPES.some(t=>t[0]===k)):b.types,typeOther:lvaClean(a.typeOther,60),count:lvaClean(a.count,60),dutyOff:lvaClean(a.dutyOff,120),name:lvaClean(a.name)||b.name,desig:lvaClean(a.desig)||b.desig,circle:lvaClean(a.circle)||b.circle,date:iso(a.date)||b.date,place:lvaClean(a.place)||b.place,sig:a.sig!==false&&!!profileSig(meDoc),savedAt:+a.savedAt||0};
   if(o.to<o.from)o.to=o.from;if(o.from!==o.to)o.half=false;return o}
 let lvaCur=null;
 function lvaList(){const l=lvaJget('list',[]);return Array.isArray(l)?l.map(lvaNorm).filter(x=>x.id):[]}
@@ -4169,7 +4169,7 @@ function lvaDocHTML(a){a=lvaNorm(a);const sigSrc=a.sig?profileSig(meDoc):'';cons
   return `<div class="lvdoc" lang="ml"><div class="lvd-h">സമർപ്പണം</div>
   <div class="lvd-sub"><b>വിഷയം</b> : ലീവ് അപേക്ഷ</div>
   <p class="lvd-body">${lvaReasonHTML(a)} ${lvaPeriodHTML(a)} ലീവ് അനുവദിച്ച് നൽകണമെന്ന് അപേക്ഷിക്കുന്നു.</p>
-  <div class="lvd-type"><b>ലീവിന്റെ തരം</b> : ${tt?esc(tt)+'.':'<span class="lvd-dots"></span>'}${cnt}</div>
+  <div class="lvd-type"><b>ലീവിന്റെ തരം</b> : ${tt?esc(tt)+'.':'<span class="lvd-dots"></span>'}${cnt}</div>${a.types.includes('dof')&&a.dutyOff?'<div class="lvd-dof">(ഡ്യൂട്ടി ചെയ്ത അവധി ദിവസം : '+esc(a.dutyOff)+')</div>':''}
   <div class="lvd-pd"><div>സ്ഥലം : ${esc(a.place)}</div><div>തീയതി : ${esc(lvaDmy(a.date))}</div></div>
   <table class="lvd-sg"><tbody>
    <tr><td><span class="lvd-k">ഒപ്പ്</span> :<span class="lvd-line"></span></td><td><span class="lvd-k">ഒപ്പ്</span> :${sigSrc?'<img class="lvd-sig" src="'+sigSrc+'" alt="">':'<span class="lvd-line"></span>'}</td></tr>
@@ -4179,17 +4179,17 @@ function lvaDocHTML(a){a=lvaNorm(a);const sigSrc=a.sig?profileSig(meDoc):'';cons
 function lvaRead(){const a=lvaCur||lvaBlank();const v=id=>{const el=$(id);return el?el.value:''};const r=document.querySelector('input[name="lvaReason"]:checked');
   a.reason=r?r.value:a.reason;a.other=lvaClean(v('#lvaOther'),160);a.from=v('#lvaFrom')||a.from;a.to=v('#lvaTo')||a.from;if(a.to<a.from)a.to=a.from;
   a.half=!!($('#lvaHalf')&&$('#lvaHalf').checked)&&a.from===a.to;a.part=v('#lvaPart')==='an'?'an':'fn';
-  a.types=[...document.querySelectorAll('#lvaTypes input:checked')].map(x=>x.value);a.typeOther=lvaClean(v('#lvaTypeOther'),60);a.count=lvaClean(v('#lvaCount'),60);
+  a.types=[...document.querySelectorAll('#lvaTypes input:checked')].map(x=>x.value);a.typeOther=lvaClean(v('#lvaTypeOther'),60);a.count=lvaClean(v('#lvaCount'),60);a.dutyOff=lvaClean(v('#lvaDutyOff'),120);
   a.name=lvaClean(v('#lvaName'))||a.name;a.desig=lvaClean(v('#lvaDesig'))||a.desig;a.circle=lvaClean(v('#lvaCircle'))||a.circle;a.date=v('#lvaDate')||a.date;a.place=lvaClean(v('#lvaPlace'))||a.place;
   a.sig=!!($('#lvaSig')&&$('#lvaSig').checked);lvaCur=a;return a}
 function lvaFill(a){lvaCur=lvaNorm(a);a=lvaCur;
   $('#lvaReason').innerHTML=LVA_REASONS.map(r=>'<label class="lva-ch"><input type="radio" name="lvaReason" value="'+r[0]+'"'+(a.reason===r[0]?' checked':'')+'><span>'+esc(r[1])+' <small class="en">('+r[2]+')</small></span></label>').join('');
   $('#lvaTypes').innerHTML=LVA_TYPES.map(t=>'<label class="lva-ch lva-t"><input type="checkbox" value="'+t[0]+'"'+(a.types.includes(t[0])?' checked':'')+'><span>'+esc(t[1])+' <small class="en">('+t[2]+')</small></span></label>').join('');
   const set=(id,v)=>{const el=$(id);if(el)el.value=v==null?'':v};
-  set('#lvaOther',a.other);set('#lvaFrom',a.from);set('#lvaTo',a.to);set('#lvaPart',a.part);set('#lvaTypeOther',a.typeOther);set('#lvaCount',a.count);set('#lvaName',a.name);set('#lvaDesig',a.desig);set('#lvaCircle',a.circle);set('#lvaDate',a.date);set('#lvaPlace',a.place);
+  set('#lvaOther',a.other);set('#lvaFrom',a.from);set('#lvaTo',a.to);set('#lvaPart',a.part);set('#lvaTypeOther',a.typeOther);set('#lvaCount',a.count);set('#lvaDutyOff',a.dutyOff);set('#lvaName',a.name);set('#lvaDesig',a.desig);set('#lvaCircle',a.circle);set('#lvaDate',a.date);set('#lvaPlace',a.place);
   $('#lvaHalf').checked=a.half;$('#lvaSig').checked=a.sig;$('#lvaSigWrap').hidden=!profileSig(meDoc);lvaPaint()}
 function lvaPaint(){const a=lvaRead();const d=lvaDays(a);
-  $('#lvaOther').hidden=a.reason!=='oth';$('#lvaTypeOther').hidden=!a.types.includes('oth');$('#lvaCountWrap').hidden=!a.types.includes('cl');
+  $('#lvaOther').hidden=a.reason!=='oth';$('#lvaTypeOther').hidden=!a.types.includes('oth');$('#lvaCountWrap').hidden=!a.types.includes('cl');if($('#lvaDutyWrap'))$('#lvaDutyWrap').hidden=!a.types.includes('dof');
   $('#lvaHalfWrap').hidden=a.from!==a.to;$('#lvaPart').hidden=!a.half;
   if(a.types.includes('cl')&&!a.count&&!lvaPaint.typed){const s=lvaClSuggest(a);if(s){a.count=s;$('#lvaCount').value=s}}
   const used=lvaClUsedBefore(a);$('#lvaCountHint').textContent='ഈ ഫോണിൽ സേവ് ചെയ്ത ഈ വർഷത്തെ കാഷ്വൽ ലീവ്: '+lvaNum(used||0).replace('അര','½')+' ദിവസം (മുമ്പ് എടുത്തവ ഇതിൽ ഇല്ലെങ്കിൽ എണ്ണം തിരുത്തുക · edit if you took leave before using the app)';
@@ -4243,27 +4243,33 @@ lvaBind();
 /* ===== v102 (t379u): manual / blank printable leave form – the same സമർപ്പണം form with blank pen-writing lines,
    tick boxes for the leave types and the reasons printed without strike-through. Nothing is saved or written for it. ===== */
 let lvaMode='filled',lvaBlankPre=false;
+/* v103 (t381u): blank-form prefill values (name / designation / circle) – editable in the blank panel, kept in memory only (nothing saved) */
+let lvaBlankMe=null;
 const lvbDot=cls=>'<span class="lvb-dot'+(cls?' '+cls:'')+'"></span>';
-function lvaBlankDocHTML(pre){const a=lvaCur?lvaNorm(lvaCur):lvaBlank();const box='<span class="lvb-bx"></span>';
-  const me=pre?{n:esc(a.name),d:esc(a.desig),c:esc(lvaCircleText(a.circle))}:null;
+function lvaBlankSrc(){const a=lvaCur?lvaNorm(lvaCur):lvaBlank();return {name:a.name,desig:a.desig,circle:a.circle}}
+function lvaBlankMeVals(){if(!lvaBlankMe)lvaBlankMe=lvaBlankSrc();return lvaBlankMe}
+function lvaBlankMeSync(){const m=lvaBlankMeVals();const set=(id,v)=>{const el=$(id);if(el&&el.value!==v)el.value=v};set('#lvaBlankName',m.name);set('#lvaBlankDesig',m.desig);set('#lvaBlankCircle',m.circle);const w=$('#lvaBlankMe');if(w)w.hidden=!lvaBlankPre}
+function lvaBlankDocHTML(pre){const a=lvaCur?lvaNorm(lvaCur):lvaBlank();const box='<span class="lvb-bx"></span>';const bm=pre?lvaBlankMeVals():null;
+  const me=pre?{n:bm.name?esc(bm.name):'',d:bm.desig?esc(bm.desig):'',c:bm.circle?esc(lvaCircleText(bm.circle)):''}:null;
   const types=LVA_TYPES.map(t=>'<span class="lvb-tp">'+box+esc(t[1])+(t[0]==='oth'?' : '+lvbDot('s'):'')+'</span>').join('');
   return `<div class="lvdoc lvb" lang="ml"><div class="lvd-h">സമർപ്പണം</div>
   <div class="lvd-sub"><b>വിഷയം</b> : ലീവ് അപേക്ഷ</div>
-  <p class="lvd-body lvb-body"><span class="lvd-on">${esc(LVA_REASONS[0][1])}</span> / <span class="lvd-on">${esc(LVA_REASONS[1][1])}</span> / മറ്റ് കാരണം : ${lvbDot('m')}<br><span class="lvb-nw">${lvbDot('d')} മുതൽ</span> <span class="lvb-nw">${lvbDot('d')} വരെ</span> <span class="lvb-nw">(ആകെ ${lvbDot('xs')} ദിവസം)</span><br><span class="lvb-nw">അര ദിവസമാണെങ്കിൽ : ${box}പൂർവ്വാഹ്നം / ${box}അപരാഹ്നം</span><br>ലീവ് അനുവദിച്ച് നൽകണമെന്ന് അപേക്ഷിക്കുന്നു.</p>
+  <p class="lvd-body lvb-body"><span class="lvd-on">${esc(LVA_REASONS[0][1])}</span> / <span class="lvd-on">${esc(LVA_REASONS[1][1])}</span> / മറ്റ് കാരണം : ${lvbDot('m')}<br><span class="lvb-nw">${lvbDot('d')} മുതൽ</span> <span class="lvb-nw">${lvbDot('d')} വരെ</span> <span class="lvb-nw">(ആകെ ${lvbDot('xs')} ദിവസം)</span><br>ലീവ് അനുവദിച്ച് നൽകണമെന്ന് അപേക്ഷിക്കുന്നു.</p>
   <div class="lvb-type"><div class="lvd-type lvb-tl"><b>ലീവിന്റെ തരം</b> : ${lvbDot('l')}</div><div class="lvd-type lvb-tl lvb-cl">(കാഷ്വൽ ലീവ് എണ്ണം : ${lvbDot('s')} / ${LVA_CL_MAX})</div>
+  <div class="lvd-type lvb-tl lvb-dof">(ഡ്യൂട്ടി ഓഫ് ആണെങ്കിൽ — ഡ്യൂട്ടി ചെയ്ത അവധി ദിവസം / തീയതി :<br><span class="lvb-dofw">${lvbDot('dofw')})</span></div>
   <div class="lvb-grid">${types}</div></div>
   <div class="lvd-pd lvb-pd"><div>സ്ഥലം : ${pre?esc(a.place):lvbDot('m')}</div><div>തീയതി : ${lvbDot('m')}</div></div>
   <table class="lvd-sg lvb-sg"><tbody>
    <tr><td><span class="lvd-k">ഒപ്പ്</span> :<span class="lvd-line"></span></td><td><div class="lvb-faith">വിശ്വസ്തതയോടെ,</div><span class="lvd-k">ഒപ്പ്</span> :<span class="lvd-line"></span></td></tr>
-   <tr><td><span class="lvd-k">പേര്</span> :<span class="lvd-line"></span></td><td><span class="lvd-k">പേര്</span> : ${me?'<b>'+me.n+'</b>':'<span class="lvd-line"></span>'}</td></tr>
-   <tr><td><span class="lvd-k">SPHI / PHI</span> :<span class="lvd-line"></span><div class="lvd-cap">(അനുമതി നൽകുന്ന ഉദ്യോഗസ്ഥൻ)</div></td><td class="lvd-me">${me?me.d+'<br>'+me.c:'<span class="lvb-ml">തസ്തിക</span> : <span class="lvd-line"></span><br><span class="lvb-ml">സർക്കിൾ</span> : <span class="lvd-line"></span>'}<br>${esc(jdCorp())}</td></tr>
+   <tr><td><span class="lvd-k">പേര്</span> :<span class="lvd-line"></span></td><td><span class="lvd-k">പേര്</span> : ${me?(me.n?'<b>'+me.n+'</b>':'<span class="lvd-line"></span>'):'<span class="lvd-line"></span>'}</td></tr>
+   <tr><td><span class="lvd-k">SPHI / PHI</span> :<span class="lvd-line"></span><div class="lvd-cap">(അനുമതി നൽകുന്ന ഉദ്യോഗസ്ഥൻ)</div></td><td class="lvd-me">${me?(me.d?me.d:'<span class="lvb-ml">തസ്തിക</span> : <span class="lvd-line"></span>')+'<br>'+(me.c?me.c:'<span class="lvb-ml">സർക്കിൾ</span> : <span class="lvd-line"></span>'):'<span class="lvb-ml">തസ്തിക</span> : <span class="lvd-line"></span><br><span class="lvb-ml">സർക്കിൾ</span> : <span class="lvd-line"></span>'}<br>${esc(jdCorp())}</td></tr>
   </tbody></table></div>`}
-function lvaBlankPaint(){const p=$('#lvaBlankPrev');if(!p)return;p.innerHTML='<div class="lva-a4">'+lvaBlankDocHTML(lvaBlankPre)+'</div>';lvaBlankScale()}
+function lvaBlankPaint(){const p=$('#lvaBlankPrev');if(!p)return;lvaBlankMeSync();p.innerHTML='<div class="lva-a4">'+lvaBlankDocHTML(lvaBlankPre)+'</div>';lvaBlankScale()}
 function lvaBlankScale(){const p=$('#lvaBlankPrev');const d=p&&p.querySelector('.lva-a4');if(!d)return;const w=p.clientWidth||340;const sc=Math.min(1,w/794);d.style.transform='scale('+sc+')';p.style.height=Math.ceil(1123*sc)+'px'}
 function lvaSetMode(m){lvaMode=m==='blank'?'blank':'filled';const bl=lvaMode==='blank';const v=$('#v-leave');if(!v)return;
   v.classList.toggle('lva-isblank',bl);const fb=v.querySelector('.lva-form');if(fb)fb.hidden=bl;const bb=$('#lvaBlankBox');if(bb)bb.hidden=!bl;
   [['#lvaModeFilled',!bl],['#lvaModeBlank',bl]].forEach(([s,on])=>{const b=$(s);if(b){b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false')}});
-  if(bl){try{lvaRead()}catch(e){}lvaBlankPaint()}else lvaScale()}
+  if(bl){try{lvaRead()}catch(e){}lvaBlankMe=null;lvaBlankPaint()}else lvaScale()}
 async function lvaPrintHTML(html){let ps=$('#printSheet');if(!ps){ps=document.createElement('div');ps.id='printSheet';document.body.appendChild(ps)}
   ps.className='lvsheet';ps.innerHTML=html;document.body.classList.add('pf','lvpf');
   let st=$('#lvaPageCss');if(!st){st=document.createElement('style');st.id='lvaPageCss';document.head.appendChild(st)}
@@ -4287,6 +4293,7 @@ function lvaBlankBind(){const v=$('#v-leave');if(!v||lvaBlankBind.ok)return;lvaB
     if(t.closest&&t.closest('#lvaBlankPrint')){void lvaBlankPrint();return}
     if(t.closest&&t.closest('#lvaBlankShare')){void lvaBlankShare();return}});
   v.addEventListener('change',ev=>{if(ev.target&&ev.target.id==='lvaBlankPre'){lvaBlankPre=!!ev.target.checked;lvaBlankPaint()}});
+  v.addEventListener('input',ev=>{const t=ev.target;if(t&&/^lvaBlank(Name|Desig|Circle)$/.test(t.id||'')){const m=lvaBlankMeVals();m[{lvaBlankName:'name',lvaBlankDesig:'desig',lvaBlankCircle:'circle'}[t.id]]=lvaClean(t.value);const p=$('#lvaBlankPrev');if(p){p.innerHTML='<div class="lva-a4">'+lvaBlankDocHTML(lvaBlankPre)+'</div>';lvaBlankScale()}}});
   window.addEventListener('resize',()=>{if(lvaMode==='blank'&&v.classList.contains('active'))lvaBlankScale()})}
 lvaBlankBind();
 window.__lva={blankDocHTML:lvaBlankDocHTML,setMode:lvaSetMode,blankPrint:lvaBlankPrint,buildBlankPdf:lvaBuildBlankPdf,blankShare:lvaBlankShare,get mode(){return lvaMode},get blankPre(){return lvaBlankPre},open:lvaOpen,docHTML:lvaDocHTML,days:lvaDays,norm:lvaNorm,blank:lvaBlank,fill:lvaFill,read:lvaRead,save:lvaSave,list:lvaList,print:lvaPrint,endPrint:lvaEndPrint,buildPdf:lvaBuildPdf,share:lvaShare,clSuggest:lvaClSuggest,TYPES:LVA_TYPES,REASONS:LVA_REASONS,wd:lvaWd,dmy:lvaDmy};

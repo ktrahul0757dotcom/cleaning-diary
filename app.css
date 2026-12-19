@@ -2109,3 +2109,22 @@ body.wkp-open{overflow:hidden}
 .lvb-faith{font-weight:700;margin:0 0 22px}
 .lvb-sg td{padding-bottom:18px}
 .lvb-ml{display:inline-block;min-width:62px;font-weight:700}
+
+/* ===== v103 (t380u): Duty Off – holiday / date on which the duty was done ===== */
+.lvb-dof{font-size:17px}
+.lvb-dot.dofw{width:330px;margin-left:0}
+.lvb-dof{line-height:1.9}
+.lvb-dofw{display:inline-block;padding-left:1.2em;white-space:nowrap}
+.lvd-dof{font-size:17px;font-weight:600;margin:-48px 0 40px;padding-left:2px}
+.lva-duty{margin:4px 0 8px}
+.lvb-me{border:1.2px solid #cbd5d1;border-radius:10px;padding:6px 10px 10px;margin:0 0 10px;background:#fafcfb}
+.lvb-me .f{margin-top:6px}
+.lvb-mehint,.lva-circhint{margin:4px 0 2px}
+/* v103: keep the blank form comfortably on one A4 page after adding the Duty Off writing line */
+.lvdoc.lvb{padding-top:50px}
+.lvb .lvd-h{margin-bottom:18px}
+.lvb-body{margin-bottom:12px!important}
+.lvb-type{margin-bottom:14px}
+.lvb-pd{margin-bottom:16px!important}
+.lvb-faith{margin-bottom:18px}
+.lvb-sg td{padding-bottom:14px}
