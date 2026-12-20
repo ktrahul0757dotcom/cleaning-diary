@@ -1,4 +1,4 @@
-const APP_VER='v103';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v104';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -168,7 +168,7 @@ const scoreColor=s=>s==null?'#94a3b8':s>=85?'#15803d':s>=65?'#b45309':'#b91c1c';
 const worksText=(e,en)=>{const b=worksText0(e,en);const x=xcOf(e).map(k=>(en?KIND[k][2]:KIND[k][1])+': '+xcLabelsOf(e,k,en,false).concat(xcExtraText(e,k,en)).join(', '));return [b].concat(x).filter(Boolean).join(' · ')};
 const worksText0=(e,en)=>{const r=(e.works||[]).map(w=>dailyLabelOf(w,e,!!en,!en));const n=nightLabels(e,en,false);if(e.mass)return `${kindText(e,en)}: `+massLabels(e,en,false).concat(r).concat(n).join(', ');const bits=[];if(r.length)bits.push(r.join(', '));if(n.length)bits.push((en?KIND.night[2]:KIND.night[1])+': '+n.join(', '));return bits.join(' · ')};
 
-function show(v){if(v==='v-set')setTimeout(()=>{renderVer();if(typeof renderWkCrew==='function')renderWkCrew()},0);if(v==='v-new'&&typeof refreshFormOrd==='function')setTimeout(()=>{refreshFormOrd();if(typeof renderFormSa==='function')renderFormSa();if(typeof lvRender==='function')lvRender();if(can.work()&&me&&wkLoaded!==me.uid)void wkLoad();if(can.work())void rvEnsureFor(formDate())},0);$$('.view').forEach(e=>e.classList.toggle('active',e.id===v));$$('nav.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));window.scrollTo(0,0);
+function show(v){if(v==='v-set')setTimeout(()=>{renderVer();if(typeof renderWkCrew==='function')renderWkCrew();if(typeof bkRefreshMeta==='function')bkRefreshMeta()},0);if(v==='v-new'&&typeof refreshFormOrd==='function')setTimeout(()=>{refreshFormOrd();if(typeof renderFormSa==='function')renderFormSa();if(typeof lvRender==='function')lvRender();if(can.work()&&me&&wkLoaded!==me.uid)void wkLoad();if(can.work())void rvEnsureFor(formDate())},0);$$('.view').forEach(e=>e.classList.toggle('active',e.id===v));$$('nav.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));window.scrollTo(0,0);
   if(v==='v-new')setTimeout(()=>{renderFormSa();refreshNoChrome()},0);if(v==='v-report'&&!$('#reportOut').innerHTML)makeReport();if(v==='v-dash'&&meDoc)renderDash();
   if(v==='v-detail'){const e=entries.find(x=>x.id===detailId);if(e)$('#jdLines').innerHTML=jdHTMLE(e);else applyJd()}else applyJd()}
 const params=new URLSearchParams(location.search);const EMU=params.has('emulator');
@@ -521,7 +521,7 @@ function entriesSignature(list){return list.map(e=>[e.id,e.updatedAt?.seconds||e
 function subscribeEntries(){entryUnsub&&entryUnsub();entriesSig='';const f=$('#dFrom').value,t=$('#dTo').value;
   entryUnsub=onSnapshot(query(collection(db,'entries'),where('date','>=',f),where('date','<=',t),orderBy('date','desc')),s=>{
     const next=s.docs.map(d=>({id:d.id,_pending:d.metadata.hasPendingWrites,...d.data({serverTimestamps:'estimate'})}));
-    const sig=entriesSignature(next);entries=next;rvIngest(next,f,t);
+    const sig=entriesSignature(next);entries=next;rvIngest(next,f,t);if(typeof wclUpsertMany==='function')wclUpsertMany(next);
     const refreshDetail=()=>{if(detailId&&$('#v-detail').classList.contains('active'))renderDetail();consumeDeepLink()};
     if(sig===entriesSig){refreshDetail();return}
     entriesSig=sig;clearTimeout(dashTimer);dashTimer=setTimeout(()=>{renderDash();refreshDetail()},48);
@@ -575,6 +575,7 @@ function renderDash(){fillFilters();const list=filtered('d');const st=stats(list
     <div class="card"><div class="secttl">${hic('chart')}പ്രവർത്തനം <span class="en">(Activity – last 14 days)</span></div>${chartHTML(list)}</div>
     <div class="card dash-more">${fbDashHTML()}${sqDashHTML()}${typeDashHTML(list)}${ward}</div>`;
   if(!$('#dStats .dash-more').textContent.trim())$('#dStats .dash-more').remove();
+  if(typeof renderWcDash==='function')renderWcDash();
   if(!list.length){$('#dList').innerHTML=emptyHTML('inbox','ഈ കാലയളവിൽ ജോലികൾ ഇല്ല','No entries for this period');return}
   let h='',last='';for(const e of list){if(e.date!==last){h+=`<div class="dayhead">${ico('cal','sm')} ${fmtDate(e.date)}</div>`;last=e.date}const r=RATE[e.lastRating];
     h+=`<div class="card entry" data-id="${e.id}">${e.thumb?`<img class="thumb" data-tid="${e.id}" alt="" width="84" height="84" decoding="async">`:'<div class="thumb">🧹</div>'}<div class="info"><div class="t">📍 ${esc(massTitleOf(e))} <span class="en">${esc(e.time||'')}</span></div><div>${kindBadge(e)}${entryTypeBadge(e)}</div><div class="s">👷 ${esc(e.workerName)} · ${esc(massOnlyE(e)?(massWardOf(e)||''):(e.ward||''))}</div>${crewOf(e).length?`<div class="s crs">👥 ${esc(crewOf(e).join(', '))}</div>`:''}<div class="s">${esc(worksText(e))}</div><div>${e.photoCount?`<span class="badge">📷 ${e.photoCount}</span>`:''}${r?`<span class="badge ${r[2]}">${r[0]}</span>`:'<span class="badge">💬 അഭിപ്രായം ബാക്കി</span>'}${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">${e.score}</span>`:''}${e._pending?'<span class="badge r-ok">⏫ സിങ്ക് ബാക്കി</span>':''}</div></div><button class="epdf" data-epdf="${e.id}" aria-label="PDF – അയയ്ക്കുക / സേവ് / പ്രിൻ്റ് (Share / Save / Print)" aria-haspopup="menu" title="PDF – അയയ്ക്കുക / സേവ് / പ്രിൻ്റ്">${ico('share')}<span>PDF</span></button></div>`}
@@ -790,6 +791,7 @@ function reviewMonthHTML(list,m,circles){if(!list.length)return reviewPdfHTML(nu
 /* Reports tab card: read view for everyone, editor for admin/supervisor */
 let rvCur=null,rvEditing=false,rvTok=0;
 async function renderReviewCard(){const box=$('#rvBody');if(!box)return;const tok=++rvTok;paintRvMotto('#rvMotto');
+  if(rMode==='range'){const rf=$('#rFrom')?.value||rtWeekStart(today()),rt=$('#rTo')?.value||today();$('#rvTitleSub').textContent=lvaDmy(rf)+' – '+lvaDmy(rt);box.innerHTML='<p class="hint" style="margin-top:0">📄 ആഴ്ച / തീയതി റിപ്പോർട്ട് (Date-range report)</p>';$('#rvEdit').style.display='none';return}
   if(rMode!=='day'){const m=$('#rMonth').value||today().slice(0,7);$('#rvTitleSub').textContent=fmtMonth(m);box.innerHTML='<p class="hint">…</p>';const L=await getMonthReviews(m);if(tok!==rvTok)return;
     box.innerHTML=`<p class="hint" style="margin-top:0">📄 മാസ PDF-ൽ ഈ മാസത്തെ വിലയിരുത്തലുകളുടെ സംഗ്രഹം ഉണ്ടാകും <span class="en">(The monthly PDF includes a summary of this month's evaluations)</span></p>`+(L.length?`<div class="rv-sum">${RV_C.map((q,i)=>{let g=0,p=0;L.forEach(r=>{const c=rvCrit(r)[i];if(c.v==='good')g++;if(c.v==='poor')p++});return `<div class="rv-sr"><span class="rvq"><b>${i+1}.</b> ${q}</span><span class="rv-cnt"><span class="g">✓ ${RV_G}: ${g}</span><span class="p">✗ ${RV_P}: ${p}</span></span></div>`}).join('')}</div><p class="hint">🗓️ ${L.length} ദിവസം <span class="en">(days)</span>: ${L.map(r=>dmy(r.date).slice(0,5)).join(', ')}</p>`:'<p class="hint">ഈ മാസം വിലയിരുത്തൽ ഇല്ല – PDF-ൽ ശൂന്യ ഫോം (blank form for pen filling)</p>');$('#rvEdit').style.display='none';return}
   const d=$('#rDate').value||today();$('#rvTitleSub').textContent=fmtDate(d);if(rvEditing)return;box.innerHTML='<p class="hint">…</p>';
@@ -961,9 +963,12 @@ async function addPhotosFromInput(inp){const fs=[...inp.files];inp.value='';if(!
   const stampOn=!isTeamKind(kind)||isTeamGroupKind(kind);const live0=stampOn&&!use.every(f=>f&&f.lastModified&&Date.now()-f.lastModified>9e5)?await gpGetFix(7000):null;
   let gpWarn='';if(stampOn&&!live0&&gpDenied&&!gpWarned){gpWarned=true;gpWarn='\n⚠️ ലൊക്കേഷൻ അനുമതി ഇല്ല – ഫോട്ടോയിൽ GPS സ്റ്റാമ്പ് ഇല്ല (Allow Location in browser settings for the GPS stamp)'}
   for(let i=0;i<use.length;i++){const f=use[i];if(use.length>1)toast(`⏳ ഫോട്ടോ ${i+1} / ${use.length} ചേർക്കുന്നു (Adding photos)`,3000);
-    try{const ts=await fileTakenAt(f);let g=null;if(stampOn){const eg=await fileGps(f);if(eg)g={la:eg.la,lo:eg.lo};else if(live0&&Math.abs(Date.now()-ts)<9e5)g={la:live0.la,lo:live0.lo,...(live0.ac?{ac:live0.ac}:{})}}
+    try{const fp=typeof phFileFingerprint==='function'?await phFileFingerprint(f):'';
+      const dup=fp&&typeof phFindDup==='function'?phFindDup(fp):null;
+      if(dup){toast('⚠️ ഒരേ ഫോട്ടോ ആവർത്തിക്കുന്നു! (Duplicate photo: '+(f.name||'photo')+' already added)',5000)}
+      const ts=await fileTakenAt(f);let g=null;if(stampOn){const eg=await fileGps(f);if(eg)g={la:eg.la,lo:eg.lo};else if(live0&&Math.abs(Date.now()-ts)<9e5)g={la:live0.la,lo:live0.lo,...(live0.ac?{ac:live0.ac}:{})}}
       const place=stampOn?(rpPre&&typeof rpPlaceName==='function'?rpPlaceName(rpPre):((places.find(x=>x.id===$('#fPlace').value)||{}).name||'')):'';
-      const p=await compressPhoto(f,stampOn?{g,ts,place}:null);const id=doc(collection(db,'x')).id;curPhotos.push({id,kind,isNew:true,ts,...(g?{g}:{}),...p,src:p.thumb||p.inline,inline:p.inline,thumb:p.thumb,name:'',note:'',rp:rpPre,...(swPre?{sw:swPre}:{}),...(cat?{cat}:{}),...(!isTeamKind(kind)&&!isGroupCat(cat)?wkAutoFill(swPre?swPrefill(swPre):rpPre?wkPrefillFor(rpPre):wkPrefill()):{})});newIds.push(id);okN++}catch(e){fail++;toast('⚠️ ഫോട്ടോ ചേർക്കാനായില്ല'+(e&&e.code?' ('+e.code+')':''),4000)}
+      const p=await compressPhoto(f,stampOn?{g,ts,place}:null);const id=doc(collection(db,'x')).id;curPhotos.push({id,kind,isNew:true,ts,...(fp?{fp}:{}),...(dup?{isDup:true}:{}),...(g?{g}:{}),...p,src:p.thumb||p.inline,inline:p.inline,thumb:p.thumb,name:'',note:'',rp:rpPre,...(swPre?{sw:swPre}:{}),...(cat?{cat}:{}),...(!isTeamKind(kind)&&!isGroupCat(cat)?wkAutoFill(swPre?swPrefill(swPre):rpPre?wkPrefillFor(rpPre):wkPrefill()):{})});newIds.push(id);okN++}catch(e){fail++;toast('⚠️ ഫോട്ടോ ചേർക്കാനായില്ല'+(e&&e.code?' ('+e.code+')':''),4000)}
     use[i]=null}
   if(okN&&!gps){const fg=curPhotos.find(p=>!p.removed&&p.isNew&&p.g&&p.g.la!=null);if(fg){gps={lat:fg.g.la,lng:fg.g.lo,acc:fg.g.ac||0};renderGPS()}}
   if(rpPre&&okN){rgNoteTag(rpPre);{const r=rtRouteOf(rpPre);if(r)rtSetLast(r.id)}void rvEnsureFor(formDate())}renderFormPhotos();persistDraft();
@@ -2417,9 +2422,10 @@ function lastVisitText(lv,date){if(!lv)return 'ഇതുവരെ പോയി�
 function rvLastText(pid,date,excludeId){return lastVisitText(rvLast(pid,date,excludeId,false),date)}
 /* ordinal of special / mass work: my entries with that category, ordered by date then creation time */
 function rvOrd(cat,date,selfId,selfC){if(OM[omYm(date)]&&typeof formSpEntry==='function'&&$('#fDate')){const r=omOrd({...formOrdEntry(cat),date,id:selfId||'',createdAt:selfC||Date.now()+1e7},cat);if(r)return r}
-  const ws=rtWeekStart(date),ms=date.slice(0,8)+'01';let w=1,m=1;
-  if(rvIdx)for(const k in rvIdx){if(k===selfId)continue;const o=rvIdx[k];if(!o.k||!o.k.includes(cat))continue;
+  const ws=rtWeekStart(date),ms=date.slice(0,8)+'01';let w=1,m=1;const seenIds=new Set();
+  if(rvIdx)for(const k in rvIdx){if(k===selfId)continue;seenIds.add(k);const o=rvIdx[k];if(!o.k||!o.k.includes(cat))continue;
     const before=o.d<date||(o.d===date&&(!selfC||(o.c||0)<selfC));if(!before)continue;if(o.d>=ws)w++;if(o.d>=ms)m++}
+  if(typeof wclOmRecsInRange==='function'){const from=ws<ms?ws:ms;for(const o of wclOmRecsInRange(from,date)){if(o.id===selfId||seenIds.has(o.id)||!o.k||!o.k.includes(cat))continue;const before=o.d<date||(o.d===date&&(!selfC||(o.c||0)<selfC));if(!before)continue;if(o.d>=ws)w++;if(o.d>=ms)m++}}
   return {w,m}}
 /* v97: the 'n-th special / mass work of this month (week)' and the place-visit counts are counted when shown, from ALL entries of the team
    in that calendar month (one query per month, cached 2 min), in order date → time → creation time. Before v97 they came from a per-phone cache of
@@ -2437,13 +2443,17 @@ function omEnsure(dates,force){const yms=[...new Set((dates||[]).map(omYm).filte
 function omCmp(a,b){return a.d!==b.d?(a.d<b.d?-1:1):(a.t&&b.t&&a.t!==b.t)?(a.t<b.t?-1:1):a.c!==b.c?(a.c<b.c?-1:1):(a.id<b.id?-1:a.id>b.id?1:0)}
 /* {w,m} of entry e within category cat, or null when that month is not loaded */
 function omOrd(e,cat){const M=e&&OM[omYm(e.date)];if(!M)return null;const self=omRec(e);
-  const L=M.L.filter(x=>x.id!==self.id&&x.k.includes(cat)&&x.d<=e.date);L.push(self);L.sort(omCmp);
+  const seen=new Set([self.id]);const L=[];
+  for(const x of M.L){if(x.id===self.id||!x.k.includes(cat)||x.d>e.date)continue;seen.add(x.id);L.push(x)}
+  if(typeof wclOmRecsInRange==='function'){for(const x of wclOmRecsInRange(M.from,e.date)){if(seen.has(x.id)||!x.k.includes(cat)||x.d>e.date)continue;seen.add(x.id);L.push(x)}}
+  L.push(self);L.sort(omCmp);
   const run=from=>{let n=0;const seen=new Map();for(const x of L){if(x.d<from)continue;const key=x.pk?x.d+'|'+x.pk:'';const sn=key&&seen.get(key);let v;
       if(sn&&!sn.u.has(x.u)){v=sn.n;sn.u.add(x.u)}else{v=++n;if(key)seen.set(key,{n:v,u:new Set([x.u])})}if(x===self)return v}return n||1};
   return {w:run(rtWeekStart(e.date)),m:run(e.date.slice(0,8)+'01')}}
 /* visits of place pid this week / month up to e.date (distinct dates; any worker; deleted visits kept via the route doc's vd) */
 function omPlace(e,pid){const M=e&&pid&&OM[omYm(e.date)];if(!M)return null;const ms=e.date.slice(0,8)+'01',ws=rtWeekStart(e.date),from=ws<ms?ws:ms;const S=new Set();
   M.L.forEach(x=>{if(x.id!==e.id&&x.d>=from&&x.d<=e.date&&x.p.includes(pid))S.add(x.d)});if(omRec(e).p.includes(pid))S.add(e.date);
+  if(typeof wclOmRecsInRange==='function'){wclOmRecsInRange(from,e.date).forEach(x=>{if(x.id!==e.id&&x.p.includes(pid))S.add(x.d)})}
   {const pl=rtById(pid);if(pl&&pl.vd)pl.vd.forEach(d=>{if(d>=from&&d<=e.date)S.add(d)})}
   let w=0,m=0;S.forEach(d=>{if(d>=ws)w++;if(d>=ms)m++});return {w,m}}
 function formOrdEntry(cat){const f=formSpEntry();return {...f,cats:[cat],mass:true,massPlace:($('#fMassPlace')&&$('#fMassPlace').value.trim())||'',createdAt:f.createdAt||Date.now()+1e7}}
@@ -2751,6 +2761,7 @@ let saveBusy=false;$('#saveBtn').onclick=async()=>{if(saveBusy)return;if(typeof 
     if(rvV&&!rvV.empty){if(rvD!==fRv.d)toast('⚠️ തീയതി മാറി – വിലയിരുത്തൽ സേവ് ചെയ്തില്ല (date changed – evaluation not saved)');else saveRv(rvD,rvV).then(()=>{toast('✅ വിലയിരുത്തലും സേവ് ചെയ്തു (Evaluation saved too)');resetPdfBtn()}).catch(e=>toast('⚠️ വിലയിരുത്തൽ: '+(e.code||e.message),5000))}
     includeDateInRange(entryDate);
     upsertReportDoc(null,null,{id:ref.id,...data});
+    if(typeof wclUpsert==='function')wclUpsert({id:ref.id,...data});
     curPhotos.filter(p=>!p.removed&&!isTeamKind(p.kind)&&wkHas(p.wk)).forEach(p=>{wkRemember(p.wk);p.wk0=wkClone(p.wk)});await draftClear();
     toast(wasEdit?'✅ മാറ്റങ്ങൾ സേവ് ചെയ്തു (Updated)':'✅ സേവ് ചെയ്തു (Saved)',4000);
     resetForm();openDetail(ref.id)}
@@ -2799,13 +2810,14 @@ const canDelEntry=e=>!!e&&((e.workerUid===me.uid&&can.work())||can.sup());
 async function deleteEntry(id){const e=entries.find(x=>x.id===id);if(!e||!canDelEntry(e))return false;
   const keepV=e.workerUid===me.uid&&can.work()&&!!rvRec(e)&&rvRec(e).p.length>0;
   let ps,rs;try{[ps,rs]=await Promise.all([getDocs(collection(db,'entries',id,'photos')),getDocs(collection(db,'entries',id,'remarks'))])}catch(err){toast('⚠️ '+(err.code||err.message));return false}
-  if(!await ask(`🗑️ ഈ ജോലി സ്ഥിരമായി നീക്കം ചെയ്യണോ? (Permanently delete this entry?)\n📍 ${e.placeName||''} – ${fmtDate(e.date)}${e.time?' · '+e.time:''}\n👷 ${e.workerName||''}\n📷 ഫോട്ടോ (Photos): ${ps.size} · 👮 അഭിപ്രായം (Remarks): ${rs.size}\nഫോട്ടോകളും ഒരുമിച്ച് നീക്കും. ഇത് തിരിച്ചെടുക്കാൻ കഴിയില്ല. (Photos are deleted too. This cannot be undone.)${keepV?'\n📍 സ്ഥലങ്ങളുടെ "ഈ ആഴ്ച / ഈ മാസം എത്ര തവണ" എണ്ണം നിലനിൽക്കും. (The visit count of these places stays.)':''}`,{danger:true,yes:'നീക്കുക (Delete)'}))return false;
+  if(!await ask(`🗑️ ഈ ജോലി സ്ഥിരമായി നീക്കം ചെയ്യണോ? (Permanently delete this entry?)\n📍 ${e.placeName||''} – ${fmtDate(e.date)}${e.time?' · '+e.time:''}\n👷 ${e.workerName||''}\n📷 ഫോട്ടോ (Photos): ${ps.size} · 👮 അഭിപ്രായം (Remarks): ${rs.size}\nഫോട്ടോകളും ഒരുമിച്ച് നീക്കും. ഇത് തിരിച്ചെടുക്കാൻ കഴിയില്ല. (Photos are deleted too. This cannot be undone.)\n📊 ആഴ്ച / മാസ വർക്ക് കണക്കുകളും തീയതികളും നിലനിൽക്കും. (Weekly & monthly work counts and dates stay preserved.)${keepV?'\n📍 സ്ഥലങ്ങളുടെ "ഈ ആഴ്ച / ഈ മാസം എത്ര തവണ" എണ്ണം നിലനിൽക്കും. (The visit count of these places stays.)':''}`,{danger:true,yes:'നീക്കുക (Delete)'}))return false;
   try{
     if(storage)ps.docs.map(d=>d.data()).filter(p=>p.path).forEach(p=>S.deleteObject(S.ref(storage,p.path)).catch(()=>{}));
     /* Firestore does not cascade subcollections. Delete photo + remark docs first (rules use get(entry)), in batches of DEL_CHUNK, then the entry. */
     const refs=[...ps.docs.map(d=>d.ref),...rs.docs.map(d=>d.ref)];
     for(let i=0;i<refs.length;i+=DEL_CHUNK){toast(`⏳ ഫോട്ടോകൾ നീക്കുന്നു… ${Math.min(i+DEL_CHUNK,refs.length)}/${refs.length} (Deleting photos)`,4000);
       const b=writeBatch(db);refs.slice(i,i+DEL_CHUNK).forEach(r=>b.delete(r));await b.commit()}
+    if(typeof wclMarkDeleted==='function')wclMarkDeleted(e);
     await deleteDoc(doc(db,'entries',id));
     if(keepV){try{if(rtLoaded!==me.uid)await routeLoad();rvKeepVisits(e)}catch(er){console.warn('keepVisits',er)}}
     if(detailId===id){detailUnsubs.forEach(u=>u());detailUnsubs=[]}
@@ -2874,11 +2886,11 @@ $('#nAllRead').onclick=()=>{const b=writeBatch(db);notifs.filter(n=>!n.read).for
 ['#rMonth','#rDate','#rArea','#rWard','#rPlace','#rWorker','#rType','#rPhotos'].forEach(s=>$(s).addEventListener('change',()=>{if(s==='#rArea'||s==='#rWard')fillFilters();makeReport()}));
 $('#rMake').onclick=()=>makeReport();
 let reportToken=0,rMode='day',shareText='';
-$$('#rMode button').forEach(b=>b.onclick=()=>{rMode=b.dataset.m;$$('#rMode button').forEach(x=>x.classList.toggle('on',x===b));$('#rDayRow').style.display=rMode==='day'?'flex':'none';$('#rMonth').style.display=rMode==='month'?'':'none';makeReport()});
+$$('#rMode button').forEach(b=>b.onclick=()=>{rMode=b.dataset.m;$$('#rMode button').forEach(x=>x.classList.toggle('on',x===b));$('#rDayRow').style.display=rMode==='day'?'flex':'none';if($('#rRangeRow'))$('#rRangeRow').style.display=rMode==='range'?'':'none';$('#rMonth').style.display=rMode==='month'?'':'none';if($('#rMonthCardBtn'))$('#rMonthCardBtn').style.display=rMode==='month'?'':'none';if(rMode==='range'&&$('#rFrom')&&!$('#rFrom').value){$('#rFrom').value=rtWeekStart(today());$('#rTo').value=today()}makeReport()});
 const shiftDay=n=>{const d=new Date(($('#rDate').value||today())+'T12:00:00');d.setDate(d.getDate()+n);$('#rDate').value=ymd(d);makeReport()};
 $('#rPrev').onclick=()=>shiftDay(-1);$('#rNext').onclick=()=>shiftDay(1);$('#rToday').onclick=()=>{$('#rDate').value=today();makeReport()};
 let lastReportKey='',lastReportList=[];
-function makeReport(){lastReportKey=reportKey();resetPdfBtn();renderReviewCard();return rMode==='day'?makeDaily():makeMonthly()}
+function makeReport(){lastReportKey=reportKey();resetPdfBtn();renderReviewCard();if($('#rMonthCardBtn'))$('#rMonthCardBtn').style.display=rMode==='month'?'':'none';return rMode==='day'?makeDaily():rMode==='range'?makeRange():makeMonthly()}
 const placeKey=e=>e.placeId||e.placeName;
 async function rangeFeedback(from,to,a,w,ty,pl){try{const s=await getDocs(query(collection(db,'feedback'),where('createdAt','>=',from),where('createdAt','<=',to),orderBy('createdAt')));
   return s.docs.map(d=>({id:d.id,...d.data()})).filter(f=>f.status!=='hidden'&&(!a||f.area===a)&&(!w||f.ward===w)&&(!ty||placeTypeOf(f)===ty)&&(!pl||f.placeId===pl))}catch(e){console.error(e);return []}}
@@ -2979,7 +2991,7 @@ async function makeMonthly(){const tok=++reportToken;const m=$('#rMonth').value|
   if(!list.length){const fb=can.staff()?typeReportHTML([],fbList)+fbReportHTML(fbList)+sqMonthHTML(sqList):'';$('#reportOut').innerHTML=h+placeChecklistHTML(pls,list,true,wk)+emptyHTML('inbox','ജോലി എൻട്രികൾ ഇല്ല','No work entries')+(can.remark()?fieldRemarksHTML(ofList):'')+fb+CREDIT();return}
   h+=`<div class="rp-sum"><b>ആകെ (Summary):</b> ${list.length} ജോലി (entries) · ${st.days} ദിവസം (days) · ${st.places} സ്ഥലം (places) · ${st.workers} തൊഴിൽ (worker-days) · 📷 ${st.photos}${Object.keys(st.waste).length?' · 🗑️ '+Object.entries(st.waste).map(([u,v])=>`${+v.toFixed(2)} ${esc(u)}`).join(', '):''}<br>
     <b>ശുചിത്വ സ്കോർ (Cleanliness score): <span style="color:${scoreColor(st.avg)}">${st.avg??'–'}/100</span></b> · ഫോട്ടോ തെളിവ് (photo proof) ${st.proof}% · അഭിപ്രായം ബാക്കി (awaiting remark) ${st.awaiting}</div>`;
-  h+=catSumHTML(list)+placeChecklistHTML(pls,list,true,wk)+crewReportHTML(list,true)+massReportHTML(list,true);
+  h+=(typeof wcReportTableHTML==='function'?wcReportTableHTML('month',m,list):'')+catSumHTML(list)+placeChecklistHTML(pls,list,true,wk)+crewReportHTML(list,true)+massReportHTML(list,true);
   const byW={};list.forEach(e=>{const key=e.ward||e.placeName;(byW[key]=byW[key]||[]).push(e)});
   h+=`<table class="rp-tbl"><tr><th>വാർഡ് (Ward)</th><th>ജോലി (Entries)</th><th>സ്കോർ (Score)</th></tr>${Object.entries(byW).map(([k2,v])=>`<tr><td>${esc(k2)}</td><td>${v.length}</td><td>${stats(v).avg??'–'}</td></tr>`).join('')}</table>`;
   h+=typeReportHTML(list,fbList);if(can.staff())h+=fbReportHTML(fbList)+sqMonthHTML(sqList);
@@ -2994,13 +3006,13 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);toast('�
 $('#rShare').onclick=async()=>{const t=await ensureShare();if(navigator.share){try{await navigator.share({title:'ഭദ്രം ഈ ഭൂമി – റിപ്പോർട്ട്',text:t});return}catch(e){if(e.name==='AbortError')return}}copyText(t)};
 $('#rWa').onclick=async()=>{const t=await ensureShare();window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')};
 $('#rCopy').onclick=async()=>copyText(await ensureShare());
-async function fullReportMeta(){const meta={...reportMeta(),review:await reportReviewHTML(),gen:new Date()};attachReportLinks(meta,lastReportList||[]);upsertReportDoc(meta,lastReportList||[]);
+async function fullReportMeta(){const meta={...reportMeta(),review:rMode==='range'?'':await reportReviewHTML(),gen:new Date()};attachReportLinks(meta,lastReportList||[]);if(rMode!=='range')upsertReportDoc(meta,lastReportList||[]);
   const st=stats(lastReportList||[]);meta.cover=reportCoverHTML(lastReportList||[],st,meta,rMode==='month'?($('#rMonth').value||today().slice(0,7)):null);return meta}
 $('#rPrint').onclick=async()=>{if(!$('#reportOut .rp-h')||reportKey()!==lastReportKey)await makeReport();await printFormal($('#reportOut').innerHTML,await fullReportMeta())};
 /* ---------- on-device PDF (html2canvas + jsPDF, vendored for offline) ---------- */
 let pdfReady=null,pdfBusy=false;
 const loadScript=src=>new Promise((res,rej)=>{if(document.querySelector(`script[data-src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.dataset.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s)});
-const reportKey=()=>[rMode,rMode==='day'?$('#rDate').value:$('#rMonth').value,$('#rArea').value,$('#rWard').value,$('#rPlace').value,$('#rWorker').value,$('#rType').value,$('#rPhotos').checked].join('|');
+const reportKey=()=>[rMode,rMode==='day'?$('#rDate').value:rMode==='range'?($('#rFrom')?.value+'..'+$('#rTo')?.value):$('#rMonth').value,$('#rArea').value,$('#rWard').value,$('#rPlace').value,$('#rWorker').value,$('#rType').value,$('#rPhotos').checked].join('|');
 const PDF_LABEL='<svg class="ic"><use href="#i-share"/></svg><span>PDF ഷെയർ / WhatsApp <small class="en">(Share PDF)</small></span>';
 function resetPdfBtn(){pdfReady=null;const b=$('#rPdf');if(b&&!pdfBusy){b.classList.remove('ready');b.innerHTML=PDF_LABEL}}
 function pdfProg(on,msg,frac){$('#rPdfProg').hidden=!on;if(msg!=null)$('#rPdfMsg').textContent=msg;if(frac!=null)$('#rPdfProg .bar i').style.width=Math.round(frac*100)+'%'}
@@ -3012,11 +3024,11 @@ async function reportReviewHTML(){const cs=uniqCircles(lastReportList||[]);if(rM
 async function buildReportPdf(){
   await Promise.all([loadScript('vendor/html2canvas.min.js'),loadScript('vendor/jspdf.umd.min.js')]);
   if(!$('#reportOut .rp-h')||reportKey()!==lastReportKey)await makeReport();
-  const title=rMode==='day'?`Daily report ${($('#rDate').value||'').split('-').reverse().join('/')}`:`Monthly report ${$('#rMonth').value}`;
+  const title=rMode==='day'?`Daily report ${($('#rDate').value||'').split('-').reverse().join('/')}`:rMode==='range'?('Range report '+($('#rFrom')?.value||'')+' to '+($('#rTo')?.value||'')):`Monthly report ${$('#rMonth').value}`;
   const meta=await fullReportMeta();
   const pdf=await htmlToPdf($('#reportOut').innerHTML,title,pdfProg,meta);
   pdfProg(true,'✅ PDF തയ്യാർ (Ready)',1);
-  const name=`Bhadram-Ee-Bhoomi-${rMode==='day'?'Daily-Report-'+$('#rDate').value:'Monthly-Report-'+$('#rMonth').value}.pdf`;
+  const name='Bhadram-Ee-Bhoomi-'+(rMode==='day'?'Daily-Report-'+$('#rDate').value:rMode==='range'?'Range-Report-'+($('#rFrom')?.value||'')+'-to-'+($('#rTo')?.value||''):'Monthly-Report-'+$('#rMonth').value)+'.pdf';
   const blob=pdf.output('blob');return {file:new File([blob],name,{type:'application/pdf'}),blob,name,title,key:reportKey(),pages:pdf.getNumberOfPages()}}
 /* ---------- single work-entry PDF ---------- */
 const boxItem=(on,label,extra)=>`<div class="pci${on?' on':''}"><span class="pcb${on?' on':''}">${on?'✓':''}</span><span class="pcn">${label}</span>${extra||''}</div>`;
@@ -3396,6 +3408,7 @@ function formalHTML(html,meta){const d=document.createElement('div');d.innerHTML
   return cover+(cover?filtLine:head)+d.innerHTML+review+end}
 function reportMeta(){const fk=[$('#rArea').value,$('#rWard').value,$('#rPlace').value,$('#rWorker').value,$('#rType').value].join('|');let hsh=0;for(const c of fk)hsh=(hsh*31+c.charCodeAt(0))>>>0;const sfx=fk.replace(/\|/g,'')?'-F'+hsh.toString(36).slice(0,4).toUpperCase():'';
   if(rMode==='day'){const d=$('#rDate').value||today();return {titleMl:`ദിവസ റിപ്പോർട്ട് – ${fmtDate(d)}`,titleEn:`Daily Cleaning Report – ${d.split('-').reverse().join('/')}`,id:`DR-${d.replace(/-/g,'')}${sfx}`,jdLines:[lhLineL(lastReportList)]}}
+  if(rMode==='range'){const rf=$('#rFrom')?.value||rtWeekStart(today()),rt=$('#rTo')?.value||today();return {titleMl:'ആഴ്ച / തീയതി റിപ്പോർട്ട് – '+lvaDmy(rf)+' മുതൽ '+lvaDmy(rt)+' വരെ',titleEn:'Date-Range Cleaning Report – '+lvaDmy(rf)+' to '+lvaDmy(rt),id:'RR-'+rf.replace(/-/g,'')+'-'+rt.replace(/-/g,'')+sfx,jdLines:[lhLineL(lastReportList)]}}
   const m=$('#rMonth').value||today().slice(0,7);const [y,mo]=m.split('-');return {titleMl:`മാസ റിപ്പോർട്ട് – ${fmtMonth(m)}`,titleEn:`Monthly Cleaning Report – ${new Date(+y,+mo-1,1).toLocaleString('en-GB',{month:'long'})} ${y}`,id:`MR-${y}${mo}${sfx}`,jdLines:[lhLineL(lastReportList)]}}
 function footCanvas(meta,i,n){const W=PDF_PAGE.footW,H=PDF_PAGE.footH,S=3;const c=document.createElement('canvas');c.width=W*S;c.height=H*S;const x=c.getContext('2d');x.scale(S,S);footDraw(x,meta,i,n);return c.toDataURL('image/png')}
 /* v98: footer drawn straight onto any 2D context (A4 images draw it at full density, no PNG round trip) */
@@ -4201,7 +4214,7 @@ function lvaSave(quiet){const a=lvaRead();if(!lvaDays(a)){toast('⚠️ തീ�
   if(!a.id)a.id='lv'+Date.now().toString(36);a.savedAt=Date.now();let l=lvaJget('list',[]);if(!Array.isArray(l))l=[];l=l.filter(x=>x&&x.id!==a.id);l.unshift(a);l=l.slice(0,LVA_LIST_MAX);
   if(!lvaJset('list',l)){toast('⚠️ സേവ് ചെയ്യാനായില്ല (Could not save)');return null}
   lvaJset('prof',{name:a.name,desig:a.desig,circle:a.circle,place:a.place});lvaCur=a;lvaJset('cur',a);lvaRenderList();if(!quiet)toast('✅ അപേക്ഷ സേവ് ചെയ്തു (Saved on this phone)');return a}
-function lvaRenderList(){const l=lvaList();$('#lvaListN').textContent=l.length?String(l.length):'';
+function lvaRenderList(){if(typeof lvaRenderBalance==='function')lvaRenderBalance();const l=lvaList();$('#lvaListN').textContent=l.length?String(l.length):'';
   $('#lvaList').innerHTML=l.length?l.map(x=>'<div class="lva-item"><div class="lva-it"><b>'+esc(lvaDmy(x.from))+(x.to!==x.from?' – '+esc(lvaDmy(x.to)):'')+'</b> · '+esc(lvaNum(lvaDays(x)))+' ദിവസം<br><small>'+esc(lvaTypeText(x)||'')+(x.types.includes('cl')&&x.count?' ('+esc(x.count)+')':'')+'</small></div><div class="lva-ib"><button type="button" class="btn out sm" data-lvaopen="'+esc(x.id)+'">✏️ തുറക്കുക <small class="en">(Open)</small></button><button type="button" class="btn out sm" data-lvaprint="'+esc(x.id)+'">🖨️ പ്രിന്റ്</button><button type="button" class="btn out sm del" data-lvadel="'+esc(x.id)+'">🗑</button></div></div>').join(''):'<p class="hint">ഇതുവരെ ഇല്ല <span class="en">(None yet)</span></p>'}
 function lvaOpen(){lvaSetMode('filled');lvaPaint.typed=false;lvaFill(lvaJget('cur',null)||lvaBlank());lvaRenderList();show('v-leave');setTimeout(lvaScale,0)}
 async function lvaPrint(a){a=a||lvaSave(true);if(!a)return;let ps=$('#printSheet');if(!ps){ps=document.createElement('div');ps.id='printSheet';document.body.appendChild(ps)}
@@ -4303,3 +4316,525 @@ Object.assign(window.__app,{wkPickHTML,wkIsAuto,wkAutoFill,wkFillSiblings,wkMerg
   addEventListener('resize',syncDock);addEventListener('orientationchange',()=>setTimeout(syncDock,80));
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncDock).catch(()=>{});
   setTimeout(syncDock,300);setTimeout(syncDock,1200)})();
+
+/* ===== v104 (pt388u, pt389u): delete-safe work-count ledger, ALL work types weekly/monthly counts + dates + manual override, yearly leave balance, 1-page monthly summary card, backup/restore, range report, monthly calendar, duplicate-photo warning ===== */
+const WCL_MAX=2500;
+const wclUid=()=>(me&&me.uid)||'x';
+const wclKey=()=>'bhWcl.'+wclUid();
+const wcoKey=()=>'bhWco.'+wclUid();
+function wclRead(){try{const j=JSON.parse(localStorage.getItem(wclKey())||'null');if(j&&j.items&&typeof j.items==='object')return j}catch(_){}return {v:1,items:{}}}
+function wclWrite(o){try{const ks=Object.keys(o.items||{});if(ks.length>WCL_MAX){ks.sort((a,b)=>String(o.items[a].d||'').localeCompare(String(o.items[b].d||''))).slice(0,ks.length-WCL_MAX).forEach(k=>delete o.items[k])}localStorage.setItem(wclKey(),JSON.stringify(o));return true}catch(_){return false}}
+function wclRec(e,del){
+  const ph=e&&e.phPlaces&&typeof e.phPlaces==='object'?Object.values(e.phPlaces):[];
+  const rpv=[...new Set([...(Array.isArray(e&&e.rpv)?e.rpv:[]),...ph].filter(Boolean))];
+  const ks=kindsOf(e||{});
+  const pl=String((e&&(e.massPlace||e.othPlace||e.placeName))||'').slice(0,120);
+  const pk=nameKey(String((e&&(e.massPlace||(e.mass&&!e.placeId?e.placeName:'')||e.placeName))||''));
+  return {id:String((e&&e.id)||''),d:String((e&&e.date)||''),t:String((e&&(e.spFrom||e.time))||''),c:tsMs(e&&e.createdAt)||+(e&&e._c)||Date.now(),u:String((e&&e.workerUid)||wclUid()),wn:String((e&&e.workerName)||'').slice(0,80),k:ks,pl,pk,pid:String((e&&e.placeId)||''),area:String((e&&e.area)||''),ward:String((e&&e.ward)||''),circ:String((e&&(e.circle||e.othCircle))||''),rpv,rt:(e&&entryIsRoute(e))?1:0,del:del?1:0};
+}
+function wclUpsert(e,del){if(!e||!e.id||!/^\d{4}-\d{2}-\d{2}$/.test(e.date||''))return;const o=wclRead();const prev=o.items[e.id];const rec=wclRec(e,del!=null?del:(prev&&prev.del?1:0));if(del===false)rec.del=0;o.items[e.id]=rec;wclWrite(o)}
+function wclUpsertMany(list){if(!Array.isArray(list)||!list.length)return;const o=wclRead();let ch=false;for(const e of list){if(!e||!e.id||!/^\d{4}-\d{2}-\d{2}$/.test(e.date||''))continue;const rec=wclRec(e,0);const prev=o.items[e.id];if(!prev||prev.d!==rec.d||prev.pl!==rec.pl||prev.k.join(',')!==rec.k.join(',')||prev.rpv.length!==rec.rpv.length||prev.del!==0){o.items[e.id]=rec;ch=true}}if(ch)wclWrite(o)}
+function wclMarkDeleted(e){if(!e||!e.id)return;wclUpsert(e,1)}
+function wclAll(){const o=wclRead();return Object.values(o.items||{}).filter(x=>x&&x.d&&/^\d{4}-\d{2}-\d{2}$/.test(x.d))}
+function wclInRange(from,to){return wclAll().filter(x=>(!from||x.d>=from)&&(!to||x.d<=to))}
+function wclOmRecsInRange(from,to){return wclInRange(from,to).map(r=>({id:r.id,d:r.d,t:r.t||'',c:r.c||0,u:r.u||'',k:Array.isArray(r.k)?r.k:[],pk:r.pk||'',p:Array.isArray(r.rpv)?r.rpv:[]}))}
+function wclToPseudoEntry(r){return {id:r.id,date:r.d,time:r.t||'',createdAt:r.c||0,workerUid:r.u||'',workerName:r.wn||'',cats:Array.isArray(r.k)?r.k:[],mass:(r.k||[]).includes('mass')||(r.k||[]).includes('special'),placeId:r.pid||'',placeName:r.pl||'',massPlace:(r.k||[]).includes('mass')||(r.k||[]).includes('special')?r.pl:'',othPlace:(r.k||[]).includes('oth')?r.pl:'',othCircle:(r.k||[]).includes('oth')?r.circ:'',circle:r.circ||'',area:r.area||'',ward:r.ward||'',rpv:Array.isArray(r.rpv)?r.rpv:[],_rt:!!r.rt,_archived:true,_deleted:!!r.del}}
+function wclMerge(activeList,from,to){
+  const byId=new Map();const sigs=new Set();
+  const sigOf=x=>{const d=x.date||x.d||'';const ks=(Array.isArray(x.k)?x.k:kindsOf(x)).slice().sort().join(',');const pk=x.pk!=null?x.pk:nameKey(String(x.massPlace||x.othPlace||x.placeName||''));return d+'|'+pk+'|'+ks};
+  for(const e of (activeList||[])){if(!e||!e.date)continue;if(from&&e.date<from)continue;if(to&&e.date>to)continue;byId.set(e.id||('a_'+byId.size),e);sigs.add(sigOf(e))}
+  for(const r of wclInRange(from,to)){if(byId.has(r.id))continue;const sg=sigOf(r);if(sigs.has(sg))continue;byId.set(r.id,wclToPseudoEntry(r));sigs.add(sg)}
+  return [...byId.values()].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||''));
+}
+
+/* ---- 2. All Work Categories Weekly & Monthly Counts + Dates + Manual Edit/Override ---- */
+const WC_CATS=[
+  ['mass','💪','മാസ് വർക്ക്','Mass Work'],
+  ['special','⭐','സ്പെഷ്യൽ വർക്ക്','Special Work'],
+  ['oth','🏘️','മറ്റുള്ള സർക്കിൾ വർക്ക്','Other Circle Work'],
+  ['wst','🚛','മാലിന്യം വണ്ടിയിൽ ലോഡ്','Waste Load / Vehicle'],
+  ['night','🌙','നൈറ്റ് ഡ്യൂട്ടി','Night Duty'],
+  ['daily','🧹','ദൈനംദിന ശുചീകരണം','Daily Cleaning'],
+  ['aft','🌤️','ഉച്ച മുതൽ ശുചീകരണം','Afternoon Cleaning'],
+  ['route','🛣️','സ്ഥിരം റൂട്ട്','Fixed Route']
+];
+function wcoRead(){try{const j=JSON.parse(localStorage.getItem(wcoKey())||'null');return j&&typeof j==='object'?j:{}}catch(_){return {}}}
+function wcoWrite(o){try{localStorage.setItem(wcoKey(),JSON.stringify(o));return true}catch(_){return false}}
+function wcoScopeKey(periodType,periodKey){return (periodType==='month'?'m:':'w:')+periodKey}
+function wcoGet(periodType,periodKey,cat){const o=wcoRead();const sk=wcoScopeKey(periodType,periodKey);return (o[sk]&&o[sk][cat])||null}
+function wcoSet(periodType,periodKey,cat,val){const o=wcoRead();const sk=wcoScopeKey(periodType,periodKey);if(!o[sk])o[sk]={};o[sk][cat]=val;wcoWrite(o)}
+function wcoClear(periodType,periodKey,cat){const o=wcoRead();const sk=wcoScopeKey(periodType,periodKey);if(o[sk]){delete o[sk][cat];if(!Object.keys(o[sk]).length)delete o[sk];wcoWrite(o)}}
+function wcoParseDates(str){
+  const out=[];for(const raw of String(str||'').split(/[,;\n]+/)){const s=raw.trim();if(!s)continue;
+    let m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);if(m){out.push(s);continue}
+    m=/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(s);if(m){out.push(m[3]+'-'+pad(+m[2])+'-'+pad(+m[1]));continue}}
+  return [...new Set(out)].sort();
+}
+function wcMatchesCat(e,cat){
+  if(cat==='route')return !!(e._rt||entryIsRoute(e)||(Array.isArray(e.rpv)&&e.rpv.length));
+  return kindsOf(e).includes(cat);
+}
+function wcCompute(periodType,periodKey,activeList,rangeOpts){
+  let from,to;
+  if(periodType==='week'){from=periodKey;to=addDays(periodKey,6)}
+  else if(periodType==='month'){const [y,mo]=periodKey.split('-').map(Number);from=periodKey+'-01';to=periodKey+'-'+pad(new Date(y,mo,0).getDate())}
+  else{from=rangeOpts.from;to=rangeOpts.to}
+  const merged=wclMerge(activeList||entries||[],from,to);
+  const archivedTotal=merged.filter(x=>x._archived).length;
+  const rows=WC_CATS.map(([cat,icon,ml,en])=>{
+    const hits=merged.filter(x=>wcMatchesCat(x,cat));
+    const autoDates=[...new Set(hits.map(x=>x.date).filter(Boolean))].sort();
+    const autoCount=hits.length;
+    let ov=(periodType==='week'||periodType==='month')?wcoGet(periodType,periodKey,cat):null;
+    if(!ov&&periodType==='range'&&from===rtWeekStart(to)&&to<=addDays(from,6)){ov=wcoGet('week',from,cat)}
+    const manual=!!ov;
+    const count=manual?(+ov.count||0):autoCount;
+    const dates=manual?(Array.isArray(ov.dates)?ov.dates:[]):autoDates;
+    const note=manual?(ov.note||''):'';
+    const archivedCount=hits.filter(x=>x._archived).length;
+    return {cat,icon,ml,en,count,dates,autoCount,autoDates,manual,note,archivedCount};
+  });
+  return {periodType,periodKey,from,to,merged,archivedTotal,rows};
+}
+let wcDashTab='week';
+function renderWcDash(){
+  const wrap=$('#wcDashWrap');if(!wrap)return;
+  const pKey=wcDashTab==='week'?rtWeekStart(today()):today().slice(0,7);
+  const data=wcCompute(wcDashTab,pKey,entries);
+  const label=wcDashTab==='week'?('ഈ ആഴ്ച ('+lvaDmy(data.from)+' – '+lvaDmy(data.to)+')'):fmtMonth(pKey);
+  const anyArc=data.archivedTotal>0;
+  wrap.innerHTML='<div class="card wc-card">'
+    +'<div class="wc-hd"><h3>📊 വർക്ക് കണക്കും തീയതികളും <span class="en">(Work Counts &amp; Dates)</span></h3>'
+    +'<div class="wc-tabs" role="tablist">'
+    +'<button type="button" class="'+(wcDashTab==='week'?'on':'')+'" data-wctab="week">ഈ ആഴ്ച</button>'
+    +'<button type="button" class="'+(wcDashTab==='month'?'on':'')+'" data-wctab="month">ഈ മാസം</button>'
+    +'</div></div>'
+    +'<div class="hint" style="margin:-4px 0 8px">'+esc(label)+(anyArc?' · <span class="wc-tag arc">📦 പ്രിന്റ് കഴിഞ്ഞ് ഡിലീറ്റ് ചെയ്ത '+data.archivedTotal+' എണ്ണം ഉൾപ്പെടെ</span>':'')+'</div>'
+    +'<div class="wc-grid">'+data.rows.map(r=>{
+      const dTxt=r.dates.length?r.dates.map(lvaDmy).join(', '):'ഇതുവരെ ഇല്ല (None yet)';
+      return '<div class="wc-row'+(r.count?' has':'')+'">'
+        +'<div class="wc-row-l"><div class="wc-cat">'+r.icon+' '+esc(r.ml)+' <span class="en">('+esc(r.en)+')</span>'+(r.manual?' <span class="wc-tag man">✏️ തിരുത്തിയത്</span>':'')+(!r.manual&&r.archivedCount?' <span class="wc-tag arc">📦 '+r.archivedCount+'</span>':'')+'</div>'
+        +'<div class="wc-dates">📅 '+esc(dTxt)+(r.note?' · 📝 '+esc(r.note):'')+'</div></div>'
+        +'<div class="wc-row-r"><span class="wc-cnt'+(r.count?'':' z')+'">'+r.count+'</span><button type="button" class="wc-editbtn" data-wcoedit="'+r.cat+'" title="തിരുത്താൻ (Edit)">✏️</button></div></div>';
+    }).join('')+'</div>'
+    +'<div class="wc-foot"><span>💡 പ്രിന്റ് കഴിഞ്ഞ് എൻട്രി ഡിലീറ്റ് ചെയ്താലും ഈ കണക്കും തീയതികളും നഷ്ടപ്പെടില്ല.</span><button type="button" class="btn out sm" data-wcoopen="1">✏️ കണക്ക് തിരുത്താൻ / ചേർക്കാൻ</button></div></div>';
+  wrap.querySelectorAll('[data-wctab]').forEach(b=>b.onclick=()=>{wcDashTab=b.dataset.wctab;renderWcDash()});
+  wrap.querySelectorAll('[data-wcoedit]').forEach(b=>b.onclick=()=>wcoOpen(wcDashTab,b.dataset.wcoedit));
+  const ob=wrap.querySelector('[data-wcoopen]');if(ob)ob.onclick=()=>wcoOpen(wcDashTab,'mass');
+}
+function wcReportTableHTML(periodType,periodKey,activeList,rangeOpts){
+  const data=wcCompute(periodType,periodKey,activeList,rangeOpts);
+  const nonZero=data.rows.filter(r=>r.count>0||r.manual);
+  const rows=nonZero.length?nonZero:data.rows;
+  return '<div class="rp-sub">📊 വർക്ക് വിഭാഗം തിരിച്ചുള്ള കണക്കും തീയതികളും <span class="en">(Work Counts &amp; Dates – including archived/deleted after print)</span></div>'
+    +'<table class="rp-wctbl"><thead><tr><th>ജോലി വിഭാഗം (Work Type)</th><th style="width:58px;text-align:center">എണ്ണം</th><th>തീയതികൾ (Dates)</th></tr></thead><tbody>'
+    +rows.map(r=>'<tr><td>'+r.icon+' <b>'+esc(r.ml)+'</b> <span class="en">('+esc(r.en)+')</span>'+(r.manual?' <span class="wc-tag man">തിരുത്തിയത്</span>':'')+'</td><td class="c">'+r.count+'</td><td>'+(r.dates.length?esc(r.dates.map(lvaDmy).join(', ')):'–')+(r.note?'<br><small class="en">'+esc(r.note)+'</small>':'')+'</td></tr>').join('')
+    +'</tbody></table>'+(data.archivedTotal?'<div class="rp-arc-note">📦 പ്രിന്റ് എടുത്ത ശേഷം ആപ്പിൽ നിന്ന് നീക്കം ചെയ്ത <b>'+data.archivedTotal+'</b> എൻട്രികളുടെ കണക്കും തീയതികളും ഇതിൽ കൃത്യമായി ഉൾപ്പെടുത്തിയിട്ടുണ്ട്. <span class="en">(Includes '+data.archivedTotal+' archived work record(s) deleted after printing.)</span></div>':'');
+}
+function wcoFillForm(){
+  const sc=$('#wcoScope').value||'week',cat=$('#wcoCat').value||'mass';
+  const pKey=sc==='month'?today().slice(0,7):rtWeekStart(today());
+  const data=wcCompute(sc,pKey,entries);
+  const row=data.rows.find(r=>r.cat===cat)||data.rows[0];
+  $('#wcoAutoInfo').innerHTML='<b>ഓട്ടോ കണക്ക് (Auto):</b> '+row.autoCount+' · 📅 '+(row.autoDates.length?esc(row.autoDates.map(lvaDmy).join(', ')):'ഇതുവരെ ഇല്ല')+(row.manual?'<br><span class="wc-tag man">നിലവിൽ കൈകൊണ്ട് തിരുത്തിയ കണക്കാണ് സജീവം (Manual override active)</span>':'');
+  $('#wcoCount').value=String(row.count);
+  $('#wcoDates').value=row.dates.map(lvaDmy).join(', ');
+  $('#wcoNote').value=row.note||'';
+  $('#wcoAddDate').value=today();
+}
+function wcoOpen(scope,cat){
+  const m=$('#wcoModal');if(!m)return;
+  if(!$('#wcoCat').options.length){$('#wcoCat').innerHTML=WC_CATS.map(([k,ic,ml,en])=>'<option value="'+k+'">'+ic+' '+ml+' ('+en+')</option>').join('')}
+  if(scope)$('#wcoScope').value=scope;
+  if(cat)$('#wcoCat').value=cat;
+  wcoFillForm();m.classList.add('show');
+}
+function wcoBind(){
+  if(wcoBind.ok)return;wcoBind.ok=1;
+  const close=()=>$('#wcoModal')?.classList.remove('show');
+  if($('#wcoClose'))$('#wcoClose').onclick=close;
+  if($('#dashWcoBtn'))$('#dashWcoBtn').onclick=()=>wcoOpen(wcDashTab,'mass');
+  if($('#wcoScope'))$('#wcoScope').onchange=wcoFillForm;
+  if($('#wcoCat'))$('#wcoCat').onchange=wcoFillForm;
+  if($('#wcoAddDateBtn'))$('#wcoAddDateBtn').onclick=()=>{
+    const d=$('#wcoAddDate').value;if(!d)return;
+    const cur=wcoParseDates($('#wcoDates').value);if(!cur.includes(d))cur.push(d);cur.sort();
+    $('#wcoDates').value=cur.map(lvaDmy).join(', ');
+    if(+$('#wcoCount').value<cur.length)$('#wcoCount').value=String(cur.length);
+  };
+  if($('#wcoSave'))$('#wcoSave').onclick=()=>{
+    const sc=$('#wcoScope').value||'week',cat=$('#wcoCat').value||'mass';
+    const pKey=sc==='month'?today().slice(0,7):rtWeekStart(today());
+    const dates=wcoParseDates($('#wcoDates').value);
+    const count=Math.max(0,parseInt($('#wcoCount').value,10)||0);
+    const note=String($('#wcoNote').value||'').trim().slice(0,120);
+    wcoSet(sc,pKey,cat,{count,dates,note,updatedAt:Date.now()});
+    close();renderWcDash();if($('#v-report')?.classList.contains('active'))makeReport();
+    toast('✅ വർക്ക് കണക്ക് സേവ് ചെയ്തു (Work count updated)',3500);
+  };
+  if($('#wcoReset'))$('#wcoReset').onclick=()=>{
+    const sc=$('#wcoScope').value||'week',cat=$('#wcoCat').value||'mass';
+    const pKey=sc==='month'?today().slice(0,7):rtWeekStart(today());
+    wcoClear(sc,pKey,cat);
+    wcoFillForm();renderWcDash();if($('#v-report')?.classList.contains('active'))makeReport();
+    toast('🔄 ഓട്ടോ കണക്കിലേക്ക് മാറ്റി (Reset to automatic count)',3000);
+  };
+}
+
+/* ---- 3. Yearly CL & Duty Off Balance Counter (v-leave) ---- */
+function lvaClBaseGet(year){const m=lvaJget('clbase',{});return +(m&&m[year])||0}
+function lvaClBaseSet(year,val){const m=lvaJget('clbase',{});m[year]=Math.max(0,Math.min(20,+val||0));lvaJset('clbase',m)}
+function lvaYearStats(year){
+  const y=String(year||today().slice(0,4));
+  const list=lvaList().filter(x=>(x.from||'').slice(0,4)===y).sort((a,b)=>a.from.localeCompare(b.from));
+  const clItems=list.filter(x=>x.types.includes('cl'));
+  let clTaken=0;const rev=[...clItems].reverse();let base=0,k=0;
+  for(;k<rev.length;k++){
+    const m=[...String(rev[k].count||'').matchAll(/(\d+(?:\.5)?|\d*½)\s*\/\s*\d+/g)];
+    if(m.length){const t=m[m.length-1][1];base=t.includes('½')?(+(t.replace('½',''))||0)+0.5:+t;break}
+  }
+  const manualBase=lvaClBaseGet(y);
+  if(k<rev.length){clTaken=base+rev.slice(0,k).reduce((n,x)=>n+lvaDays(x),0)}
+  else{clTaken=manualBase+clItems.reduce((n,x)=>n+lvaDays(x),0)}
+  const clRem=Math.max(0,LVA_CL_MAX-clTaken);
+  const dofItems=list.filter(x=>x.types.includes('dof'));
+  const dofDays=dofItems.reduce((n,x)=>n+lvaDays(x),0);
+  const dofDetails=dofItems.map(x=>{const dt=lvaDmy(x.from)+(x.to!==x.from?'–'+lvaDmy(x.to):'');return x.dutyOff?(dt+' ('+x.dutyOff+')'):dt});
+  const others={};
+  for(const x of list){for(const t of x.types){if(t==='cl'||t==='dof')continue;const lbl=(LVA_TYPES.find(z=>z[0]===t)||[t,t])[1];others[lbl]=(others[lbl]||0)+lvaDays(x)}}
+  return {year:y,clTaken,clRem,clMax:LVA_CL_MAX,manualBase,dofDays,dofCount:dofItems.length,dofDetails,others,totalApps:list.length};
+}
+let lvaBalYearCur='';
+function lvaRenderBalance(){
+  const box=$('#lvaBalCard');if(!box)return;
+  const curY=today().slice(0,4);
+  const yrs=[...new Set([curY,...lvaList().map(x=>(x.from||'').slice(0,4)).filter(Boolean)])].sort().reverse();
+  if(!lvaBalYearCur||!yrs.includes(lvaBalYearCur))lvaBalYearCur=curY;
+  const st=lvaYearStats(lvaBalYearCur);
+  const pct=Math.min(100,Math.round((st.clTaken/st.clMax)*100));
+  const fmtN=n=>lvaNum(n).replace('അര','½');
+  box.innerHTML='<div class="lva-bal-hd"><h3>📊 വാർഷിക ലീവ് &amp; ഡ്യൂട്ടി ഓഫ് കൗണ്ടർ <span class="en">(Yearly Balance)</span></h3>'
+    +'<select id="lvaBalYear" aria-label="Year">'+yrs.map(y=>'<option value="'+y+'"'+(y===lvaBalYearCur?' selected':'')+'>'+y+'</option>').join('')+'</select></div>'
+    +'<div class="lva-bal-kpis">'
+    +'<div class="lva-bk"><b>'+esc(fmtN(st.clTaken))+'/'+st.clMax+'</b><span>കാഷ്വൽ ലീവ് എടുത്തത്<br>(CL Taken)</span></div>'
+    +'<div class="lva-bk rem"><b>'+esc(fmtN(st.clRem))+'</b><span>ബാക്കിയുള്ള CL<br>(CL Remaining)</span></div>'
+    +'<div class="lva-bk dof"><b>'+esc(fmtN(st.dofDays))+'</b><span>ഡ്യൂട്ടി ഓഫ്<br>(Duty Off)</span></div></div>'
+    +'<div class="lva-bar" aria-label="CL usage"><i style="width:'+pct+'%"></i></div>'
+    +(st.dofDetails.length?'<div class="lva-dof-list"><b>🗓️ ഡ്യൂട്ടി ഓഫ് വിവരങ്ങൾ ('+st.dofDetails.length+'):</b> '+st.dofDetails.map(esc).join(' · ')+'</div>':'<div class="hint" style="margin:4px 0 0">ഈ വർഷം ഡ്യൂട്ടി ഓഫ് രേഖപ്പെടുത്തിയിട്ടില്ല <span class="en">(No Duty Off recorded for '+esc(st.year)+')</span></div>')
+    +(Object.keys(st.others).length?'<div class="lva-oth-pills">'+Object.entries(st.others).map(([k,v])=>'<span>'+esc(k)+': <b>'+esc(fmtN(v))+'</b> ദിവസം</span>').join('')+'</div>':'')
+    +'<div class="lva-base-row"><span>മുൻ CL എണ്ണം (Prior CL):</span><input type="number" id="lvaBaseInp" min="0" max="20" step="0.5" value="'+st.manualBase+'"><button type="button" class="btn out sm" id="lvaBaseSave">✔ സേവ്</button></div>';
+  $('#lvaBalYear').onchange=()=>{lvaBalYearCur=$('#lvaBalYear').value;lvaRenderBalance()};
+  $('#lvaBaseSave').onclick=()=>{lvaClBaseSet(lvaBalYearCur,$('#lvaBaseInp').value);lvaRenderBalance();toast('✅ CL തുടക്ക എണ്ണം അപ്ഡേറ്റ് ചെയ്തു',2500)};
+}
+
+/* ---- 4. One-Page Monthly Work Summary Card (Native 1-Page A4 Print + jsPDF) ---- */
+let msCurMonth='',msCurHtml='';
+async function msBuildData(ym){
+  const [y,mo]=ym.split('-').map(Number);
+  const from=ym+'-01',to=ym+'-'+pad(new Date(y,mo,0).getDate());
+  let active=[];
+  try{const s=await getDocs(query(collection(db,'entries'),where('date','>=',from),where('date','<=',to),orderBy('date')));
+    active=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));
+    wclUpsertMany(active);
+  }catch(_){active=(entries||[]).filter(e=>e.date>=from&&e.date<=to)}
+  let sqCount=0;
+  try{const sq=await rangeSquad(new Date(from+'T00:00:00'),new Date(to+'T23:59:59.999'),'','','','');sqCount=sq.length}catch(_){}
+  const wc=wcCompute('month',ym,active);
+  const days=new Set(wc.merged.map(x=>x.date).filter(Boolean)).size;
+  const placeNames=[...new Set(wc.merged.map(x=>x.placeName||x.massPlace||x.othPlace||'').filter(Boolean))];
+  const circles=uniqCircles(wc.merged);
+  const circleText=circles.length?circles.join(', '):(JDC.circle||JD_CIRCLE_DEFAULT);
+  const worker=(meDoc&&meDoc.name)||(me&&me.displayName)||'';
+  const desig=(meDoc&&meDoc.desig)||WORKER_DESIG;
+  return {ym,from,to,wc,days,totalEntries:wc.merged.length,archivedTotal:wc.archivedTotal,placeNames,sqCount,circleText,worker,desig};
+}
+function msDocHTML(d){
+  const mLabel=fmtMonth(d.ym);
+  const placesTxt=d.placeNames.length?d.placeNames.slice(0,18).join(', ')+(d.placeNames.length>18?(' (+'+(d.placeNames.length-18)+' കൂടി)'):''):'–';
+  return '<div class="ms-a4"><div>'
+    +'<div class="ms-hd"><div class="ms-corp">തിരുവനന്തപുരം നഗരസഭ</div>'
+    +'<div class="ms-circ">പൊതുജനാരോഗ്യ വിഭാഗം · '+esc(lvaCircleText(d.circleText))+'</div>'
+    +'<div class="ms-title">മാസാന്ത്യ ശുചീകരണ പ്രവർത്തന സംഗ്രഹം (Monthly Work Summary Card)</div>'
+    +'<div class="ms-sub">'+esc(mLabel)+' · ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം</div></div>'
+    +'<div class="ms-meta"><div><b>തൊഴിലാളിയുടെ പേര്:</b> '+esc(d.worker||'–')+'</div><div><b>തസ്തിക:</b> '+esc(d.desig)+'</div><div><b>സർക്കിൾ:</b> '+esc(lvaCircleText(d.circleText))+'</div><div><b>മാസം:</b> '+esc(mLabel)+'</div></div>'
+    +'<div class="ms-kpis">'
+    +'<div class="ms-kpi"><b>'+d.days+'</b><span>പ്രവർത്തിച്ച ദിവസങ്ങൾ<br>(Working Days)</span></div>'
+    +'<div class="ms-kpi"><b>'+d.totalEntries+'</b><span>ആകെ വർക്ക് എൻട്രികൾ<br>(Total Entries)</span></div>'
+    +'<div class="ms-kpi"><b>'+d.placeNames.length+'</b><span>ശുചീകരിച്ച സ്ഥലങ്ങൾ<br>(Distinct Places)</span></div>'
+    +'<div class="ms-kpi"><b>'+d.sqCount+'</b><span>സ്ക്വാഡ് പരിശോധന<br>(Inspections)</span></div></div>'
+    +'<table class="ms-tbl"><thead><tr><th>ജോലി വിഭാഗം (Work Category)</th><th style="width:54px;text-align:center">എണ്ണം</th><th>ചെയ്ത തീയതികൾ (Dates)</th></tr></thead><tbody>'
+    +d.wc.rows.map(r=>'<tr><td><b>'+esc(r.ml)+'</b> <span style="color:#4b5563">('+esc(r.en)+')</span>'+(r.manual?' <small>[തിരുത്തിയത്]</small>':'')+'</td><td class="num">'+r.count+'</td><td class="dt">'+(r.dates.length?esc(r.dates.map(lvaDmy).join(', ')):'–')+(r.note?' — '+esc(r.note):'')+'</td></tr>').join('')
+    +'</tbody></table>'
+    +'<div class="ms-places"><b>പ്രധാനമായും ശുചീകരിച്ച സ്ഥലങ്ങൾ (Places Covered):</b> '+esc(placesTxt)+(d.archivedTotal?'<br><small>കുറിപ്പ്: പ്രിന്റ് എടുത്ത ശേഷം ആപ്പിൽ നിന്ന് നീക്കം ചെയ്ത '+d.archivedTotal+' ദിവസത്തെ വർക്കുകളുടെ കണക്കും തീയതികളും ഇതിൽ ഉൾപ്പെടുത്തിയിട്ടുണ്ട്.</small>':'')+'</div></div>'
+    +'<div><div class="ms-sigs">'
+    +'<div class="ms-sigbox"><div class="ms-sigline"></div><b>'+esc(d.worker||'തൊഴിലാളിയുടെ ഒപ്പ്')+'</b><br><span style="color:#4b5563">'+esc(d.desig)+'</span></div>'
+    +'<div class="ms-sigbox"><div class="ms-sigline"></div><b>പരിശോധിച്ച ഉദ്യോഗസ്ഥൻ</b><br><span style="color:#4b5563">SPHI / PHI · '+esc(lvaCircleText(d.circleText))+'</span></div></div>'
+    +'<div class="ms-foot"><span>ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം · തയ്യാറാക്കിയത്: '+fmtGen(new Date())+'</span><span>MS-'+d.ym.replace('-','')+' · പേജ് 1 / 1</span></div>'
+    +'<div class="ms-diary">'+esc(DIARY_FOOT)+'</div></div></div>';
+}
+function msScale(){const p=$('#msPrev');const d=p&&p.querySelector('.ms-a4');if(!d)return;const w=Math.max(260,(p.clientWidth||340)-16);const sc=Math.min(1,w/794);d.style.transform='scale('+sc+')';p.style.height=Math.ceil(1122*sc+16)+'px'}
+async function msOpen(ym){
+  msCurMonth=ym||$('#rMonth')?.value||today().slice(0,7);
+  const m=$('#msModal');if(!m)return;
+  $('#msPrev').innerHTML='<p class="hint" style="padding:20px">⏳ തയ്യാറാക്കുന്നു...</p>';
+  m.classList.add('show');
+  const d=await msBuildData(msCurMonth);
+  msCurHtml=msDocHTML(d);
+  $('#msPrev').innerHTML=msCurHtml;
+  setTimeout(msScale,30);
+}
+function msEndPrint(){document.body.classList.remove('pf','mspf');const st=$('#msPageCss');if(st)st.remove();const ps=$('#printSheet');if(ps&&ps.classList.contains('mssheet')){ps.innerHTML='';ps.className=''}}
+async function msPrint(){
+  if(!msCurHtml)return;
+  let ps=$('#printSheet');if(!ps){ps=document.createElement('div');ps.id='printSheet';document.body.appendChild(ps)}
+  ps.className='mssheet';ps.innerHTML=msCurHtml;document.body.classList.add('pf','mspf');
+  let st=$('#msPageCss');if(!st){st=document.createElement('style');st.id='msPageCss';document.head.appendChild(st)}
+  st.textContent='@media print{@page{size:A4 portrait;margin:0;@top-left{content:none}@top-center{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}}}';
+  if(window.__pdfSilent)return;
+  const done=()=>{msEndPrint();window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);print();
+}
+async function msBuildPdf(){
+  await Promise.all([loadScript('vendor/html2canvas.min.js'),loadScript('vendor/jspdf.umd.min.js')]);
+  const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;top:0;width:794px;height:1122px;background:#fff;z-index:-1';
+  host.innerHTML=msCurHtml;document.body.appendChild(host);
+  try{
+    const el=host.querySelector('.ms-a4');
+    const cv=await html2canvas(el,{scale:2.5,backgroundColor:'#ffffff',useCORS:true,width:794,height:1122});
+    const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:'p',unit:'mm',format:'a4',compress:true});
+    pdf.addImage(cv.toDataURL('image/jpeg',0.94),'JPEG',0,0,210,297);
+    const name='Bhadram-Monthly-Summary-'+msCurMonth+'.pdf';
+    const blob=pdf.output('blob');
+    return {file:new File([blob],name,{type:'application/pdf'}),blob,name,pages:1};
+  }finally{host.remove()}
+}
+
+/* ---- 5. One-Click Backup & Restore (Settings) ---- */
+const BK_PREFIXES=['lva.','bhWcl.','bhWco.','bhJd','wk.','rg.','sa.','bhSig'];
+function bkCollectKeys(){const out={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k)continue;if(BK_PREFIXES.some(p=>k===p||k.startsWith(p)))out[k]=localStorage.getItem(k)}return out}
+function bkRefreshMeta(){
+  const box=$('#bkMeta');if(!box)return;
+  const lv=lvaList().length,wl=wclAll().length,ov=Object.values(wcoRead()).reduce((n,o)=>n+Object.keys(o||{}).length,0);
+  const sig=!!profileSig(meDoc);
+  box.innerHTML='<span class="bk-chip">📝 ലീവ് അപേക്ഷകൾ: <b>'+lv+'</b></span><span class="bk-chip">📊 വർക്ക് കണക്ക് രേഖകൾ: <b>'+wl+'</b></span><span class="bk-chip">✏️ തിരുത്തലുകൾ: <b>'+ov+'</b></span><span class="bk-chip">✍️ ഒപ്പ്: <b>'+(sig?'ഉണ്ട്':'ഇല്ല')+'</b></span>';
+}
+function bkBuildPayload(){return {app:'bhadram-ee-bhoomi',schema:1,ver:APP_VER,exportedAt:new Date().toISOString(),uid:wclUid(),data:bkCollectKeys()}}
+function bkExport(){
+  const payload=bkBuildPayload();
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const name='bhadram-backup-'+today()+'.json';
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+  if($('#bkStatus'))$('#bkStatus').textContent='✅ ബാക്കപ്പ് ഫയൽ ('+name+') ഡൗൺലോഡ് ചെയ്തു ('+Object.keys(payload.data).length+' ഇനങ്ങൾ).';
+  toast('✅ ബാക്കപ്പ് ഡൗൺലോഡ് ചെയ്തു (Backup exported)',3500);
+  return payload;
+}
+function bkRestoreFromObject(obj){
+  if(!obj||typeof obj!=='object'||obj.app!=='bhadram-ee-bhoomi'||!obj.data||typeof obj.data!=='object'){
+    throw new Error('സാധുവായ ഭദ്രം ഈ ഭൂമി ബാക്കപ്പ് ഫയൽ അല്ല (Invalid backup JSON)');
+  }
+  let leavesMerged=0,wclMerged=0,wcoMerged=0,keysRestored=0;
+  for(const [k,v] of Object.entries(obj.data)){
+    if(typeof v!=='string')continue;
+    if(!BK_PREFIXES.some(p=>k===p||k.startsWith(p)))continue;
+    if(k.startsWith('lva.list.')){
+      try{
+        const incoming=JSON.parse(v);const cur=JSON.parse(localStorage.getItem(k)||'[]');
+        const map=new Map((Array.isArray(cur)?cur:[]).filter(x=>x&&x.id).map(x=>[x.id,x]));
+        (Array.isArray(incoming)?incoming:[]).filter(x=>x&&x.id).forEach(x=>{map.set(x.id,x);leavesMerged++});
+        localStorage.setItem(k,JSON.stringify([...map.values()].slice(0,LVA_LIST_MAX)));keysRestored++;continue;
+      }catch(_){}
+    }
+    if(k.startsWith('bhWcl.')){
+      try{
+        const incoming=JSON.parse(v);const cur=JSON.parse(localStorage.getItem(k)||'{"v":1,"items":{}}');
+        const items={...(cur&&cur.items||{})};
+        for(const [id,rec] of Object.entries((incoming&&incoming.items)||{})){items[id]=rec;wclMerged++}
+        localStorage.setItem(k,JSON.stringify({v:1,items}));keysRestored++;continue;
+      }catch(_){}
+    }
+    if(k.startsWith('bhWco.')){
+      try{
+        const incoming=JSON.parse(v);const cur=JSON.parse(localStorage.getItem(k)||'{}');
+        for(const [sk,cats] of Object.entries(incoming||{})){cur[sk]={...(cur[sk]||{}),...(cats||{})};wcoMerged+=Object.keys(cats||{}).length}
+        localStorage.setItem(k,JSON.stringify(cur));keysRestored++;continue;
+      }catch(_){}
+    }
+    localStorage.setItem(k,v);keysRestored++;
+  }
+  bkRefreshMeta();renderWcDash();if(typeof lvaRenderList==='function')lvaRenderList();
+  return {leavesMerged,wclMerged,wcoMerged,keysRestored};
+}
+
+/* ---- 6. Custom Date-Range / Weekly Report ---- */
+async function makeRange(){
+  const tok=++reportToken;
+  const rf=$('#rFrom')?.value||($('#rFrom').value=rtWeekStart(today()));
+  const rt=$('#rTo')?.value||($('#rTo').value=today());
+  if(rf>rt){$('#rTo').value=rf}
+  const from=$('#rFrom').value,to=$('#rTo').value;
+  $('#reportOut').innerHTML=skelHTML(3);
+  const a=$('#rArea').value,w=$('#rWard').value,k=$('#rWorker').value,rty=$('#rType').value,pl=$('#rPlace').value;
+  const s=await getDocs(query(collection(db,'entries'),where('date','>=',from),where('date','<=',to),orderBy('date')));if(tok!==reportToken)return;
+  const active=s.docs.map(x=>({id:x.id,...x.data({serverTimestamps:'estimate'})})).filter(e=>(!rty||placeTypeOf(e)===rty)&&(!a||e.area===a)&&(!w||e.ward===w)&&(!k||e.workerUid===k)&&(!pl||e.placeId===pl));
+  wclUpsertMany(active);
+  const merged=wclMerge(active,from,to);
+  lastReportList=merged;
+  await omEnsure([from,to],true);if(tok!==reportToken)return;
+  const st=stats(active);
+  const daysN=new Set(merged.map(x=>x.date).filter(Boolean)).size;
+  const placesN=new Set(merged.map(x=>x.placeName||x.massPlace||x.othPlace||'').filter(Boolean)).size;
+  const archivedOnly=merged.filter(x=>x._archived);
+  const wk=k?users.find(u=>u.uid===k)?.name:'',pn=pl?places.find(p=>p.id===pl)?.name:'';
+  const filt=[a,w,pn,wk,rty?typeInfo(rty).icon+' '+typeInfo(rty).ml:''].filter(Boolean).map(esc).join(' · ');
+  let h=REPORT_HEAD('📅 ആഴ്ച / തീയതി റിപ്പോർട്ട് (Date-Range Report) – '+lvaDmy(from)+' മുതൽ '+lvaDmy(to)+' വരെ',merged)+(filt?'<div class="rp-filt">🔎 '+filt+'</div>':'')+'</div>';
+  h+='<div class="rp-sum"><b>ആകെ (Summary):</b> '+merged.length+' ജോലി (entries'+(archivedOnly.length?', ഡിലീറ്റ് ചെയ്തവ '+archivedOnly.length+' ഉൾപ്പെടെ':'')+') · '+daysN+' ദിവസം (days) · '+placesN+' സ്ഥലം (places) · ⭐ ശുചിത്വ സ്കോർ: <b style="color:'+scoreColor(st.avg)+'">'+(st.avg??'–')+'/100</b> · ഫോട്ടോ തെളിവ് '+st.proof+'%</div>';
+  h+=wcReportTableHTML('range',from+'..'+to,active,{from,to});
+  if(archivedOnly.length){
+    h+='<div class="rp-sub">📦 പ്രിന്റ് കഴിഞ്ഞ് നീക്കം ചെയ്ത എൻട്രികൾ <span class="en">(Archived records – photos cleared)</span></div>'
+      +'<table class="rp-tbl"><tr><th>തീയതി (Date)</th><th>വിഭാഗം (Category)</th><th>സ്ഥലം (Place)</th></tr>'
+      +archivedOnly.map(x=>'<tr><td>'+esc(lvaDmy(x.date))+'</td><td>'+kindsOf(x).map(ck=>esc((KIND[ck]||[,''])[1])).join(', ')+'</td><td>'+esc(x.placeName||x.massPlace||x.othPlace||'–')+'</td></tr>').join('')+'</table>';
+  }
+  const withPh=$('#rPhotos').checked;
+  for(const e of active){
+    const [ps,rs]=await Promise.all([withPh?getDocs(collection(db,'entries',e.id,'photos')):null,getDocs(collection(db,'entries',e.id,'remarks'))]);if(tok!==reportToken)return;
+    h+=entryHTML(e,ps?ps.docs.map(d=>({id:d.id,...d.data()})).sort((x,z)=>x.ts-z.ts):[],rs.docs.map(d=>d.data({serverTimestamps:'estimate'})).sort((x,z)=>(x.createdAt?.seconds||0)-(z.createdAt?.seconds||0)),withPh,true);
+  }
+  if(!active.length&&!archivedOnly.length)h+=emptyHTML('inbox','ഈ കാലയളവിൽ ജോലികൾ ഇല്ല','No entries for this date range');
+  h+=CREDIT();
+  $('#reportOut').innerHTML=h;layoutReportPhotos($('#reportOut'));
+  shareText=['🧹 ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം','🏛️ '+jdLineL(merged),'📅 ആഴ്ച / തീയതി റിപ്പോർട്ട്: '+lvaDmy(from)+' – '+lvaDmy(to),'🧹 ആകെ ജോലി: '+merged.length+' · '+daysN+' ദിവസം · '+placesN+' സ്ഥലം','— ഭദ്രം ഈ ഭൂമി app'].join('\n');
+}
+
+/* ---- 7. Monthly Calendar View ---- */
+let calYm='',calSelDate='',calActiveList=[];
+async function calOpen(ym){
+  calYm=ym||today().slice(0,7);calSelDate='';
+  const m=$('#calModal');if(!m)return;
+  m.classList.add('show');await calLoadAndRender();
+}
+async function calLoadAndRender(){
+  const [y,mo]=calYm.split('-').map(Number);
+  const from=calYm+'-01',lastDay=new Date(y,mo,0).getDate(),to=calYm+'-'+pad(lastDay);
+  $('#calTitle').textContent=fmtMonth(calYm);
+  $('#calGrid').innerHTML='<p class="hint" style="grid-column:1/-1;text-align:center">⏳ ലോഡ് ചെയ്യുന്നു...</p>';
+  try{const s=await getDocs(query(collection(db,'entries'),where('date','>=',from),where('date','<=',to),orderBy('date')));
+    calActiveList=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));
+    wclUpsertMany(calActiveList);
+  }catch(_){calActiveList=(entries||[]).filter(e=>e.date>=from&&e.date<=to)}
+  const merged=wclMerge(calActiveList,from,to);
+  const byDay=new Map();for(const x of merged){if(!byDay.has(x.date))byDay.set(x.date,[]);byDay.get(x.date).push(x)}
+  const leavesByDay=new Map();
+  for(const lv of lvaList()){
+    if(!lv.from||lv.to<from||lv.from>to)continue;
+    let cur=lv.from<from?from:lv.from;const end=lv.to>to?to:lv.to;
+    while(cur<=end){if(!leavesByDay.has(cur))leavesByDay.set(cur,[]);leavesByDay.get(cur).push(lv);cur=addDays(cur,1)}
+  }
+  const tod=today();const firstDow=new Date(y,mo-1,1).getDay();
+  let okC=0,lvC=0,msC=0;let cells='';
+  for(let i=0;i<firstDow;i++)cells+='<div class="cal-cell empty"></div>';
+  for(let day=1;day<=lastDay;day++){
+    const iso=calYm+'-'+pad(day);
+    const reps=byDay.get(iso)||[];const lvs=leavesByDay.get(iso)||[];
+    const isPast=iso<tod,isFut=iso>tod,isTod=iso===tod;
+    let cls='cal-cell';let mks='';
+    if(reps.length){cls+=' ok';okC++;mks+='<span class="m-ok">✓'+(reps.length>1?reps.length:'')+'</span>'}
+    if(lvs.length){cls+=' lv';lvC++;mks+='<span class="m-lv">L</span>'}
+    if(!reps.length&&!lvs.length&&isPast){cls+=' miss';msC++;mks+='<span class="m-ms">–</span>'}
+    if(isFut)cls+=' fut';if(isTod)cls+=' tod';if(iso===calSelDate)cls+=' sel';
+    cells+='<button type="button" class="'+cls+'" data-calday="'+iso+'"><span class="cal-dnum">'+day+'</span><span class="cal-mk">'+(mks||'&nbsp;')+'</span></button>';
+  }
+  $('#calLegend').innerHTML='<span><i class="cal-dot ok"></i>റിപ്പോർട്ട്: <b>'+okC+'</b></span><span><i class="cal-dot lv"></i>ലീവ്: <b>'+lvC+'</b></span><span><i class="cal-dot ms"></i>വിട്ടുപോയത്: <b>'+msC+'</b></span>';
+  $('#calGrid').innerHTML=cells;
+  $('#calGrid').querySelectorAll('[data-calday]').forEach(b=>b.onclick=()=>{calSelDate=b.dataset.calday;calRenderDayDetail(calSelDate,byDay.get(calSelDate)||[],leavesByDay.get(calSelDate)||[]);$('#calGrid').querySelectorAll('.cal-cell').forEach(x=>x.classList.toggle('sel',x===b))});
+  const initDay=calSelDate||(tod.startsWith(calYm)?tod:from);
+  calRenderDayDetail(initDay,byDay.get(initDay)||[],leavesByDay.get(initDay)||[]);
+}
+function calRenderDayDetail(iso,reps,lvs){
+  const box=$('#calDayDetail');if(!box)return;
+  let h='<h4>📅 '+esc(lvaDmy(iso))+' ('+esc(lvaWd(iso))+')</h4>';
+  if(reps.length){
+    h+=reps.map(x=>'<div class="cal-det-item"><b>'+kindsOf(x).map(k=>((KIND[k]||[''])[0]+' '+((KIND[k]||[,''])[1]))).join(' · ')+'</b>'+(x._archived?' <span class="wc-tag arc">📦 ഡിലീറ്റ് ചെയ്തത്</span>':'')+'<br><small>📍 '+esc(x.placeName||x.massPlace||x.othPlace||'–')+(x.time?' · 🕐 '+esc(x.time):'')+'</small></div>').join('');
+  }
+  if(lvs.length){
+    h+=lvs.map(lv=>'<div class="cal-det-item">📝 <b>ലീവ്:</b> '+esc(lvaTypeText(lv))+(lv.dutyOff?' ('+esc(lv.dutyOff)+')':'')+' · '+esc(lvaNum(lvaDays(lv)))+' ദിവസം</div>').join('');
+  }
+  if(!reps.length&&!lvs.length){h+='<p class="hint" style="margin:4px 0">ഈ ദിവസം റിപ്പോർട്ടും ലീവും രേഖപ്പെടുത്തിയിട്ടില്ല. (No report or leave on this date.)</p>'}
+  h+='<button type="button" class="btn out sm" id="calJumpRep" style="margin-top:6px">📄 ഈ ദിവസത്തെ റിപ്പോർട്ട് കാണുക (Open Day Report)</button>';
+  box.innerHTML=h;
+  $('#calJumpRep').onclick=()=>{$('#calModal').classList.remove('show');rMode='day';$$$('#rMode button').forEach(x=>x.classList.toggle('on',x.dataset.m==='day'));$('#rDayRow').style.display='flex';if($('#rRangeRow'))$('#rRangeRow').style.display='none';$('#rMonth').style.display='none';$('#rDate').value=iso;show('v-report');makeReport()};
+}
+
+/* ---- 8. Duplicate-Photo Fingerprinting ---- */
+async function phFileFingerprint(file){
+  if(!file)return '';
+  try{
+    const buf=await file.arrayBuffer();
+    if(window.crypto&&crypto.subtle){
+      const hash=await crypto.subtle.digest('SHA-256',buf);
+      const hex=[...new Uint8Array(hash)].slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('');
+      return file.size+':'+hex;
+    }
+    const u=new Uint8Array(buf);let h1=2166136261>>>0,h2=2166136261>>>0;
+    const step=Math.max(1,Math.floor(u.length/4096));
+    for(let i=0;i<u.length;i+=step){h1^=u[i];h1=Math.imul(h1,16777619)>>>0;h2^=u[u.length-1-i];h2=Math.imul(h2,16777619)>>>0}
+    return file.size+':'+h1.toString(16)+h2.toString(16);
+  }catch(_){return file.size+':'+(file.name||'')+':'+(file.lastModified||'')}
+}
+function phFindDup(fp){if(!fp)return null;return curPhotos.find(p=>!p.removed&&p.fp&&p.fp===fp)||null}
+function phDupList(){const seen=new Set(),dups=[];for(const p of curPhotos){if(p.removed||!p.fp)continue;if(seen.has(p.fp))dups.push(p);else seen.add(p.fp)}return dups}
+function phHasDuplicates(){return phDupList().length>0}
+function renderDupPhotoWarn(){
+  let box=$('#dupPhotoWarn');
+  const dups=phDupList();
+  if(!dups.length){if(box)box.remove();return}
+  if(!box){const host=$('#saveBtn')?.parentElement||$('#v-new');if(!host)return;box=document.createElement('div');box.id='dupPhotoWarn';box.className='rp-arc-note';box.style.cssText='border-color:#f59e0b;background:#fffbeb;color:#92400e;margin:8px 0';host.parentElement?host.parentElement.insertBefore(box,host):host.appendChild(box)}
+  box.innerHTML='⚠️ <b>ഒരേ ഫോട്ടോ ആവർത്തിക്കുന്നു! (Duplicate photo warning):</b> '+dups.length+' ഫോട്ടോ ഇതിനകം ഈ എൻട്രിയിലുണ്ട്. പ്രിന്റിലും PDF-ലും ഒരേ ചിത്രം രണ്ടുതവണ വരുന്നത് ഒഴിവാക്കാൻ നീക്കാം. <button type="button" class="btn out sm" id="dupRmBtn" style="margin-top:6px">🗑️ ആവർത്തിച്ച ഫോട്ടോ നീക്കുക (Remove duplicates)</button>';
+  $('#dupRmBtn').onclick=()=>{for(const p of phDupList())p.removed=true;renderDupPhotoWarn();if(typeof renderPhotos==='function')renderPhotos();if(typeof rgRender==='function')rgRender();toast('✅ ആവർത്തിച്ച ഫോട്ടോ നീക്കി (Removed duplicate photos)',3000)};
+}
+
+/* ---- Wire all v104 UI buttons & events ---- */
+(function initV104(){
+  wcoBind();
+  if($('#dashCalBtn'))$('#dashCalBtn').onclick=()=>calOpen(today().slice(0,7));
+  if($('#rCalBtn'))$('#rCalBtn').onclick=()=>calOpen((rMode==='month'&&$('#rMonth')?.value)?$('#rMonth').value:today().slice(0,7));
+  if($('#calClose'))$('#calClose').onclick=()=>$('#calModal')?.classList.remove('show');
+  if($('#calPrev'))$('#calPrev').onclick=()=>{const [y,mo]=calYm.split('-').map(Number);const d=new Date(y,mo-2,1);calYm=d.getFullYear()+'-'+pad(d.getMonth()+1);calLoadAndRender()};
+  if($('#calNext'))$('#calNext').onclick=()=>{const [y,mo]=calYm.split('-').map(Number);const d=new Date(y,mo,1);calYm=d.getFullYear()+'-'+pad(d.getMonth()+1);calLoadAndRender()};
+  if($('#rMonthCardBtn'))$('#rMonthCardBtn').onclick=()=>msOpen($('#rMonth')?.value||today().slice(0,7));
+  if($('#msClose'))$('#msClose').onclick=()=>$('#msModal')?.classList.remove('show');
+  if($('#msPrint'))$('#msPrint').onclick=()=>msPrint();
+  if($('#msPdf'))$('#msPdf').onclick=async()=>{const b=$('#msPdf');b.disabled=true;try{const r=await msBuildPdf();if(navigator.share&&navigator.canShare&&navigator.canShare({files:[r.file]})){await navigator.share({files:[r.file],title:'മാസാന്ത്യ സമ്മറി കാർഡ്'})}else{const a=document.createElement('a');a.href=URL.createObjectURL(r.blob);a.download=r.name;a.click()}}catch(e){if(e&&e.name!=='AbortError')toast('⚠️ PDF തയ്യാറാക്കാനായില്ല')}finally{b.disabled=false}};
+  if($('#msSave'))$('#msSave').onclick=async()=>{const b=$('#msSave');b.disabled=true;try{const r=await msBuildPdf();const a=document.createElement('a');a.href=URL.createObjectURL(r.blob);a.download=r.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('✅ 1-പേജ് PDF സേവ് ചെയ്തു',3000)}catch(_){toast('⚠️ PDF സേവ് ചെയ്യാനായില്ല')}finally{b.disabled=false}};
+  window.addEventListener('resize',()=>{if($('#msModal')?.classList.contains('show'))msScale()});
+  $$('[data-rpre]').forEach(b=>b.onclick=()=>{
+    const p=b.dataset.rpre,t=today();
+    if(p==='week'){$('#rFrom').value=rtWeekStart(t);$('#rTo').value=t}
+    else{$('#rFrom').value=addDays(t,-(parseInt(p,10)-1));$('#rTo').value=t}
+    makeReport();
+  });
+  ['#rFrom','#rTo'].forEach(s=>{const el=$(s);if(el)el.addEventListener('change',()=>{if(rMode==='range')makeReport()})});
+  if($('#bkExport'))$('#bkExport').onclick=()=>bkExport();
+  if($('#bkImportBtn'))$('#bkImportBtn').onclick=()=>$('#bkImportFile')?.click();
+  if($('#bkImportFile'))$('#bkImportFile').onchange=async ev=>{
+    const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;
+    try{
+      const txt=await f.text();const obj=JSON.parse(txt);
+      const res=bkRestoreFromObject(obj);
+      const msg='✅ റീസ്റ്റോർ പൂർത്തിയായി: ലീവ് '+res.leavesMerged+' · വർക്ക് രേഖകൾ '+res.wclMerged+' · തിരുത്തലുകൾ '+res.wcoMerged+' · ആകെ '+res.keysRestored+' ഇനങ്ങൾ.';
+      if($('#bkStatus'))$('#bkStatus').textContent=msg;
+      toast(msg,5000);
+    }catch(e){
+      const em='⚠️ റീസ്റ്റോർ ചെയ്യാനായില്ല: '+(e&&e.message?e.message:'Invalid file');
+      if($('#bkStatus'))$('#bkStatus').textContent=em;
+      toast(em,5000);
+    }
+  };
+  Object.assign(window.__app,{
+    wclRead,wclAll,wclUpsert,wclMarkDeleted,wclMerge,wclInRange,
+    wcoRead,wcoSet,wcoClear,wcCompute,renderWcDash,wcoOpen,WC_CATS,
+    lvaYearStats,lvaRenderBalance,lvaClBaseGet,lvaClBaseSet,
+    msOpen,msBuildData,msDocHTML,msPrint,msEndPrint,msBuildPdf,
+    bkBuildPayload,bkExport,bkRestoreFromObject,bkRefreshMeta,
+    makeRange,calOpen,calLoadAndRender,
+    phFileFingerprint,phFindDup,phHasDuplicates,phDupList,renderDupPhotoWarn
+  });
+})();

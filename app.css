@@ -2128,3 +2128,145 @@ body.wkp-open{overflow:hidden}
 .lvb-pd{margin-bottom:16px!important}
 .lvb-faith{margin-bottom:18px}
 .lvb-sg td{padding-bottom:14px}
+
+/* ===== v104: delete-safe work-count tracker, calendar, leave balance, monthly 1-page summary card, range report, backup ===== */
+.v104-qrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.v104-qrow .btn{justify-content:center;padding:9px 10px;font-size:13px;line-height:1.25}
+.v104-rtools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.v104-rtools .btn{flex:1 1 140px;justify-content:center}
+.v104-presets{display:flex;flex-wrap:wrap;gap:6px}
+.v104-presets .btn{flex:1 1 90px;justify-content:center;font-size:12px;padding:7px 8px}
+
+/* Work-Count Tracker card on Dashboard & Reports */
+.wc-card{padding:14px}
+.wc-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.wc-hd h3{margin:0;font-size:15px;display:flex;align-items:center;gap:6px}
+.wc-tabs{display:inline-flex;background:var(--bg2,#eef2ee);border-radius:10px;padding:2px;gap:2px}
+.wc-tabs button{border:0;background:transparent;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:600;color:var(--muted,#4b5563);cursor:pointer}
+.wc-tabs button.on{background:var(--card,#fff);color:var(--pri,#14532d);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.wc-grid{display:grid;grid-template-columns:1fr;gap:7px}
+.wc-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--bd,#dce3dc);border-radius:10px;background:var(--bg,#fafbf9)}
+.wc-row.has{border-color:#b7d5c0;background:var(--card,#fff)}
+.wc-row-l{min-width:0;flex:1}
+.wc-cat{font-size:13px;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.wc-dates{font-size:11.5px;color:var(--muted,#4b5563);margin-top:3px;line-height:1.4;word-break:break-word}
+.wc-tag{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:#e6f4ea;color:#14532d;border:1px solid #b7d5c0}
+.wc-tag.man{background:#fef3c7;color:#92400e;border-color:#f5d08a}
+.wc-tag.arc{background:#e0f2fe;color:#075985;border-color:#bae6fd}
+.wc-row-r{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.wc-cnt{min-width:30px;height:28px;padding:0 8px;border-radius:8px;background:#14532d;color:#fff;font-weight:800;font-size:14px;display:inline-flex;align-items:center;justify-content:center}
+.wc-cnt.z{background:var(--bg2,#e5e7eb);color:var(--muted,#6b7280)}
+.wc-editbtn{border:1px solid var(--bd,#cbd5e1);background:var(--card,#fff);color:var(--ink,#111);border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer}
+.wc-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:11.5px;color:var(--muted,#4b5563)}
+
+/* Leave Yearly Balance Card */
+.lva-bal{padding:14px;margin-bottom:12px}
+.lva-bal-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.lva-bal-hd h3{margin:0;font-size:15px}
+.lva-bal-hd select{width:auto;min-width:90px;padding:5px 10px;font-size:13px}
+.lva-bal-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.lva-bk{background:var(--bg,#f8faf8);border:1px solid var(--bd,#dce3dc);border-radius:10px;padding:8px 6px;text-align:center}
+.lva-bk b{display:block;font-size:20px;line-height:1.15;color:#14532d}
+.lva-bk.rem b{color:#0f766e}
+.lva-bk.dof b{color:#1d4ed8}
+.lva-bk span{font-size:11px;color:var(--muted,#4b5563);display:block;margin-top:2px}
+.lva-bar{height:8px;background:var(--bg2,#e5e7eb);border-radius:999px;overflow:hidden;margin-bottom:8px}
+.lva-bar i{display:block;height:100%;background:#14532d;border-radius:999px;transition:width .25s}
+.lva-dof-list{font-size:12px;line-height:1.45;padding:8px 10px;border-radius:9px;background:var(--bg,#f8fafc);border:1px solid var(--bd,#dce3dc);margin-top:6px}
+.lva-dof-list b{color:#1e3a8a}
+.lva-oth-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.lva-oth-pills span{font-size:11px;padding:3px 8px;border-radius:999px;background:var(--bg2,#eef2ee);border:1px solid var(--bd,#dce3dc)}
+.lva-base-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed var(--bd,#dce3dc);font-size:12px}
+.lva-base-row input{width:76px;padding:5px 8px;font-size:13px}
+
+/* Backup & Restore Card */
+.bk-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bk-chip{font-size:11.5px;padding:4px 9px;border-radius:999px;background:var(--bg,#f5f7f5);border:1px solid var(--bd,#dce3dc)}
+
+/* Modals (wco, cal, ms) */
+.v104-modal .v104-mbox{width:min(96vw,540px);max-width:100%;box-sizing:border-box;max-height:90vh;overflow-y:auto;text-align:left;padding:14px}
+.v104-modal .v104-msbox{width:min(98vw,860px)}
+.v104-mhd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.v104-mhd h3{margin:0;font-size:15px;line-height:1.3}
+.v104-auto-info{font-size:12px;padding:8px 10px;border-radius:9px;background:var(--bg,#f5f7f5);border:1px solid var(--bd,#dce3dc);line-height:1.45}
+
+/* Monthly Calendar */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 8px}
+.cal-nav b{font-size:15px}
+.cal-leg{display:flex;flex-wrap:wrap;gap:8px;font-size:11.5px;margin-bottom:8px;padding:6px 8px;border-radius:8px;background:var(--bg,#f7f9f7);border:1px solid var(--bd,#dce3dc)}
+.cal-leg span{display:inline-flex;align-items:center;gap:4px}
+.cal-dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+.cal-dot.ok{background:#15803d}
+.cal-dot.lv{background:#1d4ed8}
+.cal-dot.ms{background:#d97706}
+.cal-wd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:11px;font-weight:700;color:var(--muted,#4b5563);margin-bottom:4px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-cell{min-height:46px;padding:4px 2px;border-radius:8px;border:1px solid var(--bd,#dce3dc);background:var(--card,#fff);display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer;font-size:12px;color:var(--ink,#111)}
+.cal-cell.empty{border:0;background:transparent;cursor:default}
+.cal-cell.ok{background:#ecfdf5;border-color:#86efac}
+.cal-cell.lv{background:#eff6ff;border-color:#93c5fd}
+.cal-cell.ok.lv{background:linear-gradient(135deg,#ecfdf5 50%,#eff6ff 50%);border-color:#60a5fa}
+.cal-cell.miss{background:#fffbeb;border-color:#fcd34d}
+.cal-cell.fut{opacity:.55}
+.cal-cell.tod{outline:2px solid #14532d;outline-offset:-1px}
+.cal-cell.sel{box-shadow:0 0 0 2px #0f766e}
+.cal-dnum{font-weight:700;font-size:12.5px;line-height:1.1}
+.cal-mk{font-size:10px;font-weight:800;line-height:1;display:flex;gap:2px;align-items:center}
+.cal-mk .m-ok{color:#15803d}
+.cal-mk .m-lv{color:#1d4ed8}
+.cal-mk .m-ms{color:#b45309}
+.cal-det{margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--bd,#dce3dc);background:var(--bg,#f8faf8);font-size:12.5px;line-height:1.45}
+.cal-det h4{margin:0 0 6px;font-size:13.5px}
+.cal-det-item{padding:5px 8px;border-radius:7px;background:var(--card,#fff);border:1px solid var(--bd,#e2e8f0);margin-bottom:5px}
+
+/* 1-Page Monthly Work Summary Card (Official Classic A4 Document) */
+.ms-prev{overflow:hidden;border:1px solid #cbd5e1;border-radius:8px;background:#f1f5f9;padding:8px;display:flex;justify-content:center}
+.ms-a4{width:794px;height:1122px;background:#fff;color:#111;box-sizing:border-box;padding:28px 34px 22px;font-family:"Noto Sans Malayalam","Inter",sans-serif;display:flex;flex-direction:column;justify-content:space-between;transform-origin:top center;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.ms-hd{text-align:center;border-bottom:2px solid #14532d;padding-bottom:8px;margin-bottom:10px}
+.ms-hd .ms-corp{font-size:16px;font-weight:800;color:#14532d;letter-spacing:.2px}
+.ms-hd .ms-circ{font-size:12.5px;font-weight:700;color:#1f2937;margin-top:2px}
+.ms-hd .ms-title{font-size:14.5px;font-weight:800;color:#111;margin-top:5px}
+.ms-hd .ms-sub{font-size:11px;color:#374151;margin-top:2px}
+.ms-meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:11.5px;margin-bottom:10px;padding:7px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#f8faf8}
+.ms-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.ms-kpi{border:1px solid #b7d5c0;border-radius:6px;padding:7px 6px;text-align:center;background:#fff}
+.ms-kpi b{display:block;font-size:18px;color:#14532d;line-height:1.15}
+.ms-kpi span{font-size:10.5px;color:#374151;display:block;margin-top:2px}
+.ms-tbl{width:100%;border-collapse:collapse;font-size:11.2px;margin-bottom:10px}
+.ms-tbl th,.ms-tbl td{border:1px solid #9ca3af;padding:5px 7px;text-align:left;vertical-align:top}
+.ms-tbl th{background:#ecfdf5;color:#14532d;font-weight:700}
+.ms-tbl td.num{text-align:center;font-weight:700;width:54px}
+.ms-tbl td.dt{font-size:10.5px;color:#1f2937;line-height:1.38}
+.ms-places{font-size:11px;border:1px solid #cbd5e1;border-radius:6px;padding:7px 10px;margin-bottom:10px;line-height:1.45}
+.ms-sigs{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:14px;padding-top:10px;font-size:11.5px}
+.ms-sigbox{text-align:center}
+.ms-sigline{border-top:1px solid #374151;margin:26px 14px 4px}
+.ms-foot{border-top:1px solid #14532d;padding-top:5px;display:flex;justify-content:space-between;align-items:center;font-size:9.5px;color:#374151}
+.ms-diary{text-align:center;font-size:9px;color:#4b5563;margin-top:2px}
+
+/* Print mode for 1-Page Monthly Summary Card */
+body.mspf > *:not(#printSheet){display:none !important}
+body.mspf #printSheet.mssheet{display:block !important;position:static !important;width:210mm;min-height:297mm;margin:0;padding:0;background:#fff}
+body.mspf #printSheet.mssheet .ms-a4{width:210mm;height:297mm;transform:none !important;box-shadow:none;margin:0;padding:11mm 12mm 9mm}
+
+/* Range & Monthly Work-Count table inside Reports */
+.rp-wctbl{width:100%;border-collapse:collapse;font-size:12px;margin:10px 0}
+.rp-wctbl th,.rp-wctbl td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;vertical-align:top}
+.rp-wctbl th{background:#ecfdf5;color:#14532d;font-weight:700}
+.rp-wctbl td.c{text-align:center;font-weight:700;width:54px}
+.rp-arc-note{font-size:11.5px;padding:8px 10px;border:1px solid #bae6fd;background:#f0f9ff;color:#0c4a6e;border-radius:8px;margin:8px 0}
+
+@media (prefers-color-scheme:dark){
+  .wc-row{background:var(--bg,#111b18);border-color:var(--bd,#243731)}
+  .wc-row.has{background:var(--card,#162420);border-color:#2d5a45}
+  .cal-cell{background:var(--card,#162420);color:var(--ink,#eef2ef);border-color:#273b35}
+  .cal-cell.ok{background:#122d22;border-color:#226646}
+  .cal-cell.lv{background:#14253d;border-color:#2b538a}
+  .cal-cell.miss{background:#2d2412;border-color:#7a5b1e}
+}
+
+/* v104 fix: keep 3-tab #rMode compact on 360px mobile with zero horizontal overflow */
+#rMode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#rMode button{min-width:0;padding:8px 4px;font-size:12px;line-height:1.2;white-space:normal;text-align:center;justify-content:center;gap:3px}
+#rMode button .en{display:block;font-size:10px}
+.rp-wctbl{table-layout:fixed;word-break:break-word}
