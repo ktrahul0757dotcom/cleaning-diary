@@ -1,4 +1,4 @@
-const APP_VER='v104';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v105';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -215,6 +215,7 @@ const teamSlot=p=>isTeamGroupKind(p.kind)?(isGroupEnd(p.kind)?1:0):2;
 const teamPhotosOf=list=>(list||[]).filter(p=>p&&!p.removed&&isTeamKind(p.kind)).sort((a,b)=>teamSlot(a)-teamSlot(b)||(a.ts||0)-(b.ts||0));
 const phCap=k=>{const t=PH_KIND[k]||['','',k];return `${t[0]} ${t[1]} (${t[2]})`};
 const PH_NOTE_MAX=300;
+const PH_NOTE_CHIPS=['Special Work ഉള്ളതിനാൽ വാരാൻ പറ്റിയില്ല','സ്വീപ്പ് മാത്രം ചെയ്തു (വാരിയില്ല)','വണ്ടി വൈകിയതിനാൽ വാരിയില്ല'];
 const TEAM_NAME_MAX=80;
 const phNoteOf=p=>{let n=String(p&&p.note||'').replace(/\r\n/g,'\n').replace(/\u00a0/g,' ');
   n=n.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').replace(/[ \t]{2,}/g,' ');
@@ -1406,8 +1407,15 @@ let wkpState={id:'',r:'',edit:false};
 function swRolesOfPhoto(p){const it=p&&p.sw?swItems.find(x=>x.id===p.sw):null;const base=swRolesFor(it&&it.w);wkOf(p).forEach(x=>{if(!base.includes(x.r))base.push(x.r)});return base}
 function wkPickHTML(p){if(!p||isTeamKind(p.kind)||grpPhoto(p,editing))return '';const cur=wkOf(p),auto=wkIsAuto(p);
   const rows=(p.sw?swRolesOfPhoto(p):WK_PRESET).map(r=>{const names=(cur.find(x=>x.r===r)||{n:[]}).n;
-    return `<div class="wkp-r"><span class="wkp-l">${esc(r)}</span><button type="button" class="wkp-col${names.length?' on':''}${auto&&names.length?' auto':''}" data-wkpick="${p.id}" data-r="${esc(r)}" aria-label="${esc(r)} – പേര് തിരഞ്ഞെടുക്കുക"><span class="wkp-v">${names.length?esc(names.join(', ')):'<i>പേര് തിരഞ്ഞെടുക്കുക</i>'}</span><span class="wkp-car">▾</span></button></div>`}).join('');
-  return `<div class="wkp" data-wkp="${p.id}">${rows}${auto?'<div class="wkp-auto">പേരുകൾ സ്വയം ചേർത്തത് – മാറ്റാൻ തൊടുക</div>':''}</div>`}
+    const isCol=r==='മാലിന്യം വാരിയത്';
+    const emptyLbl=isCol?'വാരിയില്ല / പേര് തിരഞ്ഞെടുക്കുക':'പേര് തിരഞ്ഞെടുക്കുക';
+    const mine=wkpRoleNames(r),oth=wkpOtherNames(r).filter(n=>!mine.includes(n));
+    const pool=[...new Set([...mine,...names,...oth])].slice(0,8);
+    const chips=pool.map(n=>{const on=names.includes(n);return `<button type="button" class="wkp-qchip${on?' on':''}" data-wkq="${p.id}" data-r="${esc(r)}" data-n="${esc(n)}" aria-pressed="${on}">${on?'✓ ':''}${esc(n)}</button>`}).join('')
+      +(isCol||names.length?`<button type="button" class="wkp-qchip none${!names.length?' on':''}" data-wkqclear="${p.id}" data-r="${esc(r)}">${isCol?'വാരിയില്ല / ആരുമില്ല':'ആരുമില്ല'}</button>`:'')
+      +`<button type="button" class="wkp-qchip add" data-wkqadd="${p.id}" data-r="${esc(r)}">+ പുതിയ പേര്</button>`;
+    return `<div class="wkp-r"><span class="wkp-l">${esc(r)}</span><button type="button" class="wkp-col${names.length?' on':''}${auto&&names.length?' auto':''}" data-wkpick="${p.id}" data-r="${esc(r)}" aria-label="${esc(r)} – പേര് തിരഞ്ഞെടുക്കുക"><span class="wkp-v">${names.length?esc(names.join(', ')):`<i>${emptyLbl}</i>`}</span><span class="wkp-car">▾</span></button><div class="wkp-qchips" role="group" aria-label="${esc(r)} – പെട്ടെന്ന് തിരഞ്ഞെടുക്കാൻ">${chips}</div></div>`}).join('');
+  return `<div class="wkp" data-wkp="${p.id}">${rows}${auto?'<div class="wkp-auto">സ്വയം ചേർത്തത് (തൊട്ട് മാറ്റാം)</div>':''}</div>`}
 function wkpRoleNames(r){const rec=wkNormCrew(wkCrew).find(x=>x.r===r);return rec?rec.n.map(i=>i.n):[]}
 function wkpOtherNames(r){const own=new Set(wkpRoleNames(r)),out=[];const add=n=>{n=wkCleanName(n);if(n&&!own.has(n)&&!out.includes(n))out.push(n)};
   add(wkMeName());wkNormCrew(wkCrew).forEach(x=>{if(x.r!==r)x.n.forEach(i=>add(i.n))});(wkNames||[]).forEach(add);return out.slice(0,24)}
@@ -1424,7 +1432,7 @@ function wkpPaint(){wkpEl();const b=$('#wkpBody');const p=curPhotos.find(x=>x.id
       <div class="wkp-sub">സേവ് ചെയ്ത പേരുകൾ <i>Saved names</i> – തൊട്ട് തിരഞ്ഞെടുക്കുക</div>
       <div class="wkp-list" id="wkpMine">${mine.map(opt).join('')+extra.map(opt).join('')||'<p class="hint" style="margin:4px 0">പേരുകൾ സേവ് ചെയ്തിട്ടില്ല – ✏️ അമർത്തി ചേർക്കുക <span class="en">(No saved names – tap ✏️ to add)</span></p>'}</div>
       ${oth.length?`<div class="wkp-sub">മറ്റ് പേരുകൾ <i>Other names</i></div><div class="wkp-list">${oth.map(opt).join('')}</div>`:''}
-      <div class="wkp-acts"><button type="button" class="btn out sm" data-wkpedit="1">✏️ പേരുകൾ ചേർക്കുക / മാറ്റുക <small>(Edit saved names)</small></button>${sel.length?'<button type="button" class="btn out sm" data-wkpclear="1">× ഒഴിവാക്കുക <small>(Clear)</small></button>':''}<button type="button" class="btn sm" data-wkpclose="1">✓ ശരി <small>(Done)</small></button></div>`}
+      <div class="wkp-acts"><button type="button" class="btn out sm" data-wkpedit="1">✏️ പേരുകൾ ചേർക്കുക / മാറ്റുക <small>(Edit saved names)</small></button>${sel.length||r==='മാലിന്യം വാരിയത്'?`<button type="button" class="btn out sm" data-wkpclear="1">× ${r==='മാലിന്യം വാരിയത്'?'വാരിയില്ല / ആരുമില്ല':'ഒഴിവാക്കുക'} <small>(Clear)</small></button>`:''}<button type="button" class="btn sm" data-wkpclose="1">✓ ശരി <small>(Done)</small></button></div>`}
   else{const mine=wkpRoleNames(r);
     b.innerHTML=`<div class="wkp-hd"><b>✏️ ${esc(wkRoleLabel(r))}</b><span>സേവ് ചെയ്ത പേരുകൾ <i>Saved names</i> – ചേർക്കുക, പേര് മാറ്റുക, നീക്കുക</span></div>
       <div class="wkp-ed" id="wkpEd">${mine.map(n=>`<div class="wkp-er"><input type="text" class="wkp-ren" lang="ml" maxlength="${WK_NAME_MAX}" data-old="${esc(n)}" value="${esc(n)}" aria-label="പേര് മാറ്റുക (Rename)"><button type="button" class="wkp-del" data-wkpdel="${esc(n)}" aria-label="നീക്കം ചെയ്യുക (Delete)">🗑️</button></div>`).join('')||'<p class="hint" style="margin:4px 0">ഇതുവരെ പേരുകളില്ല <span class="en">(No saved names yet)</span></p>'}</div>
@@ -1658,7 +1666,7 @@ function rgRender(){try{if(typeof wkCommitPending==='function')wkCommitPending()
   const cam=(pid,lbl)=>`<label class="rg-b">${lbl}<input type="file" accept="image/*" multiple hidden data-kind="route" data-cat="${esc(cat)}" data-rp="${esc(pid)}"></label>`;
   const src=p=>p.thumb||p.src||p.inline||p.url||p.data||'';
   const attPh=pid=>curPhotos.filter(p=>!p.removed&&!isTeamKind(p.kind)&&!p.sw&&p.rp===pid);
-  const thumbs=pid=>attPh(pid).map(p=>`<div class="rg-th wk-th" data-wksheet="${p.id}"><img src="${src(p)}" alt="">${gpBadge(p)}<button type="button" data-id="${p.id}" aria-label="remove photo">×</button>${wkBadgeHTML(p)}${wkPickHTML(p)}</div>`).join('');
+  const thumbs=pid=>attPh(pid).map((p,idx)=>`<div class="rg-th wk-th" data-wksheet="${p.id}"><div class="rg-th-top"><button type="button" class="rg-th-rm" data-id="${p.id}" aria-label="remove photo">×</button><div class="rg-th-img"><img src="${src(p)}" alt="">${gpBadge(p)}</div><div class="rg-th-meta"><span class="rg-th-no">ഫോട്ടോ ${idx+1}</span>${wkBadgeHTML(p)}</div></div>${wkPickHTML(p)}${phNoteFieldHTML(p,'കുറിപ്പ് (ഓപ്ഷണൽ) – ഉദാ: Special Work ഉള്ളതിനാൽ വാരിയില്ല / TRDCL ഇന്റർലോക്ക് മാറ്റുന്നു',true)}</div>`).join('');
   let h=`<div class="rg-sub">റൂട്ട് തിരഞ്ഞെടുക്കുക <span class="en">(Routes covered by this entry)</span></div><div class="rg-chips">${chips}</div>`;
   const secHead=(sec,places)=>{const dn=places.filter(p=>tg.has(p.id)).length;const t=sec?secToday(sec,wkLeave):null;const who=sec?secWhoHTML(sec,wkLeave):'';
     const warn=t&&t.miss.length?`<div class="rg-secw" role="note">⚠️ ${esc(t.miss.join(', '))} ലീവിലാണ് – പകരം ആളെ നൽകിയിട്ടില്ല. ഫോട്ടോയിൽ പേര് ചേർക്കുക. <span class="en">(On leave, no replacement – add names on the photos.)</span></div>`:'';
@@ -1667,7 +1675,7 @@ function rgRender(){try{if(typeof wkCommitPending==='function')wkCommitPending()
     const part=(places,key,sid)=>{const pend=[],done=[];places.forEach(p=>(tg.has(p.id)?done:pend).push(p));let o='';
       if(done.length){const attN=done.reduce((n,p)=>n+attPh(p.id).length,0);
         const bulk=attN>1?(sid?`<button type="button" class="rg-wkall" data-wksecall="${esc(r.id)}|${esc(sid)}">👷 ഈ ഭാഗത്തെ എല്ലാ ഫോട്ടോകളിലും <span class="en">(Apply to every attendance photo in this section)</span></button>`:`<button type="button" class="rg-wkall" data-wkrouteall="${esc(r.id)}">👷 ഈ റൂട്ടിലെ എല്ലാ ഫോട്ടോകളിലും <span class="en">(Apply to every attendance photo on this route)</span></button>`):'';
-        o+=`<div class="rg-ah">അറ്റൻഡ് ചെയ്തവ <span class="en">(Attended)</span> · ${done.length}</div>`+bulk+done.map(p=>`<div class="rg-pl done" data-rpid="${esc(p.id)}"><div class="rg-pn"><b>✓ ${esc(p.n)}</b><small>${tg.get(p.id)?tg.get(p.id)+' ഫോട്ടോ':'പ്രത്യേക ജോലി'}</small></div><div class="rg-thumbs">${thumbs(p.id)}</div><div class="rg-bt">${cam(p.id,'📷 ഫോട്ടോ ചേർക്കുക')}</div></div>`).join('')}
+        o+=`<div class="rg-ah">അറ്റൻഡ് ചെയ്തവ <span class="en">(Attended)</span> · ${done.length}</div>`+bulk+done.map(p=>`<div class="rg-pl done" data-rpid="${esc(p.id)}"><div class="rg-pn"><b>✓ ${esc(p.n)}</b><small>${tg.get(p.id)?tg.get(p.id)+' ഫോട്ടോ':'പ്രത്യേക ജോലി'}</small></div>${attPh(p.id).length>1?`<button type="button" class="rg-pl-apply" data-wkplapply="${esc(p.id)}">👥 ഈ സ്ഥലത്തെ എല്ലാ ഫോട്ടോകളിലും ഇതേ പേരുകൾ <span class="en">(Apply to all photos here)</span></button>`:''}<div class="rg-thumbs">${thumbs(p.id)}</div><div class="rg-bt">${cam(p.id,'📷 ഫോട്ടോ ചേർക്കുക')}</div></div>`).join('')}
       if(pend.length){const pendOpen=rgPendOpen.has(key)?' open':'';
         o+=`<details class="rg-pendbox"${pendOpen} data-rgpend="${esc(key)}"><summary>ഫോട്ടോ ബാക്കി <span class="en">(Not yet attended)</span> · ${pend.length} <span class="rg-caret" aria-hidden="true">▾</span></summary><div class="rg-pendlist">`+pend.map(p=>`<div class="rg-pl rg-pendrow" data-rpid="${esc(p.id)}"><div class="rg-pn"><b>${esc(p.n)}</b>${p.t?`<small>${esc(p.t)}</small>`:''}</div><div class="rg-bt">${cam(p.id,'📷 <span class="rg-blab">ഫോട്ടോ ചേർക്കുക</span>')}</div><input type="text" class="rg-mnin" lang="ml" maxlength="${RG_MISS_NOTE_MAX}" data-rgmn="${esc(p.id)}" value="${esc(rgMissNotes[p.id]||'')}" placeholder="കുറിപ്പ് (ഐച്ഛികം)" aria-label="${esc(p.n)} – കുറിപ്പ് (Note)"></div>`).join('')+`</div></details>`}
       return o};
@@ -1709,7 +1717,7 @@ async function swDelete(id){const it=swItems.find(x=>x.id===id);if(!it)return;
   swPhotos(id).forEach(p=>p.removed=true);swItems=swItems.filter(x=>x.id!==id);rgRender();persistDraft();toast('🗑 മായ്ച്ചു (Deleted)')}
 function swItemHTML(it,route){const ph=swPhotos(it.id),cat=PH_CAT_ORDER.find(formCatTicked)||'daily';
   const cam=(kind,lbl)=>`<label class="rg-b sw-phb">${lbl}<input type="file" accept="image/*" multiple hidden data-kind="${kind}" data-cat="${esc(cat)}" data-sw="${esc(it.id)}"${it.places&&it.places.length===1?` data-rp="${esc(it.places[0])}"`:''}></label>`;
-  const thumbs=kind=>ph.filter(p=>p.kind===kind).map(p=>`<div class="phitem sw-phitem">${`<div class="ph wk-th"><img src="${p.thumb||p.src||p.inline||p.url||p.data||''}" alt="">${gpBadge(p)}<button type="button" data-id="${p.id}" aria-label="remove">×</button></div>`}${wkBadgeHTML(p)}${wkPickHTML(p)}</div>`).join('');
+  const thumbs=kind=>ph.filter(p=>p.kind===kind).map(p=>`<div class="phitem sw-phitem">${`<div class="ph wk-th"><img src="${p.thumb||p.src||p.inline||p.url||p.data||''}" alt="">${gpBadge(p)}<button type="button" data-id="${p.id}" aria-label="remove">×</button></div>`}${wkBadgeHTML(p)}${wkPickHTML(p)}${phNoteFieldHTML(p,'കുറിപ്പ് (ഓപ്ഷണൽ) – ഫോട്ടോയെക്കുറിച്ച് എഴുതുക',true)}</div>`).join('');
   const placeChips=(route.places||[]).map(p=>`<button type="button" class="sw-pc${(it.places||[]).includes(p.id)?' on':''}" data-swplace="${esc(it.id)}" data-pid="${esc(p.id)}">${esc(p.n)}</button>`).join('');
   const hints=(swTitles.length?swTitles:SW_HINTS).map(t=>`<button type="button" class="sw-hc" data-swhint="${esc(it.id)}">${esc(t)}</button>`).join('');
   if(!it.open){const pn=(it.places||[]).map(id=>{const p=(route.places||[]).find(x=>x.id===id);return p?p.n:id}).filter(Boolean).join(', ');
@@ -1782,7 +1790,7 @@ function swViewHTML(e,photos){const sw=(photos||[]).filter(p=>p&&p.sw&&!isTeamKi
   const L=(Array.isArray(e&&e.swItems)?e.swItems:[]).filter(x=>x&&x.i);const items=L.filter(it=>sw.some(p=>p.sw===it.i)).map(it=>({it,ph:sw.filter(p=>p.sw===it.i)}));
   const orphan=sw.filter(p=>!L.some(it=>it.i===p.sw));if(orphan.length)items.push({it:{i:'',t:''},ph:orphan});
   return `<div class="sw-view"><div class="rp-sub">⭐ പ്രത്യേക ജോലി <span class="en">(Special work)</span></div>${items.map(x=>{const ty=swTypeText(x.it.w,x.it.wo),t=swCleanTitle(x.it.t)||ty||'പ്രത്യേക ജോലി';const who=wkMergeList(x.ph.map(p=>p.wk));
-    return `<div class="sw-vi"><div class="sw-vh"><b>${esc(t)}</b>${ty&&ty!==t?` · 🛠️ ${esc(ty)}`:''}${x.it.d?' <span class="sw-done">✓ ചെയ്തു</span>':''}</div>${wkHas(who)?`<div class="sw-who">${esc(wkTextE(who,e))}</div>`:''}<div class="rp-ph">${x.ph.map(p=>`<figure><img data-ph="${esc(p.id||'')}" alt="" decoding="async" data-cap="${esc(p.kind==='before'?'മുമ്പ്':p.kind==='after'?'ശേഷം':'ഫോട്ടോ')}"><figcaption>${p.kind==='before'?'മുമ്പ് (Before)':p.kind==='after'?'ശേഷം (After)':''}</figcaption>${rpCapHTML(p,e)}</figure>`).join('')}</div></div>`}).join('')}</div>`}
+    return `<div class="sw-vi"><div class="sw-vh"><b>${esc(t)}</b>${ty&&ty!==t?` · 🛠️ ${esc(ty)}`:''}${x.it.d?' <span class="sw-done">✓ ചെയ്തു</span>':''}</div>${wkHas(who)?`<div class="sw-who">${esc(wkTextE(who,e))}</div>`:''}<div class="rp-ph">${x.ph.map(p=>`<figure><img data-ph="${esc(p.id||'')}" alt="" decoding="async" data-cap="${esc(p.kind==='before'?'മുമ്പ്':p.kind==='after'?'ശേഷം':'ഫോട്ടോ')}"><figcaption>${p.kind==='before'?'മുമ്പ് (Before)':p.kind==='after'?'ശേഷം (After)':''}</figcaption>${rpCapHTML(p,e)}${phNoteHTML(p)}</figure>`).join('')}</div></div>`}).join('')}</div>`}
 function swStatusHTML(e,photos){const L=e&&Array.isArray(e.swItems)?e.swItems:[];if(!L.length)return '';
   const pp=e.phPlaces||{};
   return `<div class="sw-stat"><div class="rp-sub">➕ പ്രത്യേക ജോലി <i>Special work</i></div>`+L.map(it=>{
@@ -1887,9 +1895,9 @@ function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new 
       const xw=wkHas(x.p.wk)?x.p.wk:((x.tagged||[]).find(q=>wkHas(q.wk))||{}).wk;const wt=!shared&&wkHas(xw)?wkTextE(xw,e):'';
       const when=(()=>{const t=+(x.p.ts||0);if(!t)return '';const d=new Date(t);if(isNaN(d))return '';const p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`})();
       const fit=x.p.__fit;const src=fit?fit.src:phFullSrc(x.p);
-      lst.push(`<figure class="rg-cell rg-ph"${fit&&fit.por?' data-por="1"':''}><div class="rg-box"><img src="${src}" alt=""><span class="rg-ok">✓ അറ്റൻഡ്</span>${''}${more}</div><figcaption>${x.st||`<b>${esc(x.pl.n)}</b>`}${x.cat?`<span class="rg-k">${esc(x.cat)}</span>`:''}${wt?`<span class="rg-w">${esc(wt)}</span>`:''}${x.nt?`<span class="rg-n">${esc(x.nt)}</span>`:''}${obsCaption(e,x.pl.i)}</figcaption></figure>`);
+      lst.push(`<figure class="rg-cell rg-ph"${fit&&fit.por?' data-por="1"':''}><div class="rg-box"><img src="${src}" alt=""><span class="rg-ok">✓ അറ്റൻഡ്</span>${''}${more}</div><figcaption>${x.st||`<b>${esc(x.pl.n)}</b>`}${x.cat?`<span class="rg-k">${esc(x.cat)}</span>`:''}${wt?`<span class="rg-w">${esc(wt)}</span>`:''}${x.nt?`<span class="rg-n">കുറിപ്പ്: ${esc(x.nt)}</span>`:''}${obsCaption(e,x.pl.i)}</figcaption></figure>`);
       (x.extra||[]).forEach((q,qi)=>{const qf=q.__fit,qs=qf?qf.src:phFullSrc(q),qn=phNoteOf(q),qw=!shared&&wkHas(q.wk)?wkTextE(q.wk,e):'';
-        lst.push(`<figure class="rg-cell rg-ph rg-more"${qf&&qf.por?' data-por="1"':''}><div class="rg-box"><img src="${qs}" alt=""><span class="rg-ok">✓ ${qi+2}/${x.badgeN}</span></div><figcaption><b>${esc(x.pl.n)}</b>${qw?`<span class="rg-w">${esc(qw)}</span>`:''}${qn?`<span class="rg-n">${esc(qn)}</span>`:''}</figcaption></figure>`)});
+        lst.push(`<figure class="rg-cell rg-ph rg-more"${qf&&qf.por?' data-por="1"':''}><div class="rg-box"><img src="${qs}" alt=""><span class="rg-ok">✓ ${qi+2}/${x.badgeN}</span></div><figcaption><b>${esc(x.pl.n)}</b>${qw?`<span class="rg-w">${esc(qw)}</span>`:''}${qn?`<span class="rg-n">കുറിപ്പ്: ${esc(qn)}</span>`:''}</figcaption></figure>`)});
       return lst});
     const swH='';/* v101: special work moved to its own section (swSectionHTML) */
     secs.push({R,places,done,cells,swH,sharedWk,phs:built.map(x=>x.p?[x.p,...(x.extra||[])]:[]),cs:built.map(x=>x.pl.s||''),hp:built.map(x=>!!(x.p||x.swRef)),pls:built.map(x=>x.pl)})});
@@ -1939,11 +1947,12 @@ function rgStatusHTML(e,photos){const g=e&&e.routeGrid;if(!g||!g.show||!Array.is
     const st=Array.isArray(R.sc)&&R.sc.length?R.sc.map(s=>{const m=pl.filter(x=>x.s===s.i);return m.length?`${esc(s.n)} ${m.filter(x=>have.has(x.i)).length}/${m.length}`:''}).filter(Boolean).join(' · '):'';
     return `<div class="rg-sline"><b>🛣️ ${esc(R.n||'')}</b> · അറ്റൻഡ് ചെയ്തത് ${dn.length} / ആകെ ${pl.length}${st?` <span class="rg-ssec">(${st})</span>`:''}${pend.length?`<div class="rg-pend">ഫോട്ടോ ഇല്ലാത്തവ: ${pn}</div>`:''}</div>`}).join('');
   return `<div class="rg-stat"><div class="rp-sub">🛣️ റൂട്ട് ഗ്രിഡ് <i>Route grid</i></div>${lines}</div>`}
-function phNoteFieldHTML(p,ph){const n=String(p&&p.note||''),len=Math.min(n.length,PH_NOTE_MAX);
-  return `<div class="phnote-w"><textarea class="phnote" lang="ml" rows="4" maxlength="${PH_NOTE_MAX}" placeholder="${ph}" data-id="${p.id}" aria-describedby="phn-${p.id}">${esc(n)}</textarea><div class="phnote-cnt" id="phn-${p.id}" aria-live="polite"><span class="phnote-n">${len}</span> / ${PH_NOTE_MAX}</div></div>`}
-function fitPhNote(t){if(!t)return;t.style.height='auto';const min=Math.max(96,t.scrollHeight);const max=Math.max(min,Math.round(Math.min(240,window.innerHeight*0.42)));const h=Math.min(max,min)+'px';if(t.style.height!==h)t.style.height=h}
+function phNoteFieldHTML(p,ph,compact){const n=String(p&&p.note||''),len=Math.min(n.length,PH_NOTE_MAX),rows=compact?2:4;
+  const qChips=PH_NOTE_CHIPS.map(c=>`<button type="button" class="phq-chip${n.trim()===c?' on':''}" data-phqchip="${p.id}" data-phqv="${esc(c)}">${esc(c)}</button>`).join('');
+  return `<div class="phnote-w${compact?' cmp':''}"><label class="phnote-lbl">📝 കുറിപ്പ് <span class="en">(Note – optional)</span></label><textarea class="phnote" lang="ml" rows="${rows}" maxlength="${PH_NOTE_MAX}" placeholder="${ph}" data-id="${p.id}" aria-describedby="phn-${p.id}">${esc(n)}</textarea><div class="phq-chips" role="group" aria-label="പെട്ടെന്ന് ചേർക്കാവുന്ന കുറിപ്പുകൾ">${qChips}</div><div class="phnote-cnt" id="phn-${p.id}" aria-live="polite"><span class="phnote-n">${len}</span> / ${PH_NOTE_MAX}</div></div>`}
+function fitPhNote(t){if(!t)return;t.style.height='auto';const base=t.closest&&t.closest('.phnote-w.cmp')?56:96;const min=Math.max(base,t.scrollHeight);const max=Math.max(min,Math.round(Math.min(240,window.innerHeight*0.42)));const h=Math.min(max,min)+'px';if(t.style.height!==h)t.style.height=h}
 function bindFormPhotoUi(){
-  $$('#v-new .ph button, #v-new .rg-th button').forEach(b=>b.onclick=()=>{const p=curPhotos.find(x=>x.id===b.dataset.id);if(p)p.removed=true;renderFormPhotos();persistDraft()});
+  $$('#v-new .ph button[data-id], #v-new .rg-th button[data-id]').forEach(b=>b.onclick=()=>{const p=curPhotos.find(x=>x.id===b.dataset.id);if(p)p.removed=true;renderFormPhotos();persistDraft()});
   $$('#v-new textarea.phnote').forEach(t=>{const upd=()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);let v=t.value;if(v.length>PH_NOTE_MAX){v=v.slice(0,PH_NOTE_MAX);t.value=v}if(p)p.note=v;const c=t.parentElement&&t.parentElement.querySelector('.phnote-n');if(c)c.textContent=String(v.length);fitPhNote(t);persistDraft()};t.addEventListener('input',upd);fitPhNote(t)});
   $$('#v-new input.phname').forEach(t=>t.addEventListener('input',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(p)p.name=t.value.slice(0,TEAM_NAME_MAX);persistDraft()}));
   $$('#v-new input.phts').forEach(t=>t.addEventListener('change',()=>{const p=curPhotos.find(x=>x.id===t.dataset.id);if(!p)return;const v=localInputToTs(t.value);if(v)p.ts=v;persistDraft()}))}
@@ -2159,8 +2168,8 @@ function renderSpCrewChips(){const box=$('#fSpCrew');if(!box)return;const cur=ne
   box.innerHTML=list.map(c=>`<label class="mwc crc${cur.has(c.id)?' on':''}"><input type="checkbox" value="${esc(c.id)}"${cur.has(c.id)?' checked':''}><span class="mwbx"></span><span class="mwt">${esc(c.name)}${c.active===false?' <span class="en">(ഒഴിവാക്കി · removed)</span>':''}</span></label>`).join('')}
 if($('#fSpCrew'))$('#fSpCrew').addEventListener('change',e=>{const l=e.target.closest('.mwc');if(l)l.classList.toggle('on',e.target.checked)});
 function formSpEntry(){const c=editing&&editing.createdAt;return {id:editing&&editing.id||'',date:formDate(),workerUid:(editing&&editing.workerUid)||(me&&me.uid)||'',cats:['special'],time:($('#fTime')&&$('#fTime').value)||'',spFrom:($('#fSpFrom')&&$('#fSpFrom').value)||'',createdAt:c||0}}
-function refreshSpOrd(){const el=$('#fSpOrd');if(!el)return;const on=!!($('#fSpecial')&&$('#fSpecial').checked);el.hidden=!on;if(on){const n=((typeof omOrd==='function'&&omOrd(formOrdEntry('special'),'special'))||{}).m||spSerial(formSpEntry());el.textContent=n?`${spSerialMl(n)} (${spSerialEn(n)})`:''}}
-['#fDaily','#fMass','#fSpecial','#fNight','#fAft','#fWst','#fOth'].forEach(s=>$(s)&&$(s).addEventListener('change',()=>{if(!massOn()&&$('#fType').value){$('#fType').value='';renderPlaces()}syncMassForm();renderMassChips();renderNightChips();renderXcAll();renderFormSa()}));
+function refreshSpOrd(){const el=$('#fSpOrd');if(!el)return;const on=!!($('#fSpecial')&&$('#fSpecial').checked);el.hidden=!on;if(on){const n=((typeof omOrd==='function'&&omOrd(formOrdEntry('special'),'special'))||{}).m||spSerial(formSpEntry());el.innerHTML=n?`<span>${esc(spSerialMl(n))} (${esc(spSerialEn(n))})</span> <button type="button" class="kord-edit" data-fordedit="special" title="എണ്ണം തിരുത്തുക">✏️ എണ്ണം തിരുത്തുക</button>`:''}}
+['#fDaily','#fMass','#fSpecial','#fNight','#fAft','#fWst','#fOth'].forEach(s=>$(s)&&$(s).addEventListener('change',()=>{if(!massOn()&&$('#fType').value){$('#fType').value='';renderPlaces()}syncMassForm();renderMassChips();renderNightChips();renderXcAll();renderFormSa();if(typeof refreshFormOrd==='function')refreshFormOrd()}));
 $('#fPlace').addEventListener('change',syncMassForm);
 const DRAFT_DB='bhadram-ee-bhoomi',DRAFT_STORE='kv',DRAFT_KEY='entry-draft';
 function idbReq(fn){return new Promise((res,rej)=>{try{const r=indexedDB.open(DRAFT_DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(DRAFT_STORE))r.result.createObjectStore(DRAFT_STORE)};r.onsuccess=()=>{try{const s=r.result.transaction(DRAFT_STORE,'readwrite').objectStore(DRAFT_STORE);fn(s,res,rej)}catch(e){rej(e)}};r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
@@ -2426,7 +2435,7 @@ function rvOrd(cat,date,selfId,selfC){if(OM[omYm(date)]&&typeof formSpEntry==='f
   if(rvIdx)for(const k in rvIdx){if(k===selfId)continue;seenIds.add(k);const o=rvIdx[k];if(!o.k||!o.k.includes(cat))continue;
     const before=o.d<date||(o.d===date&&(!selfC||(o.c||0)<selfC));if(!before)continue;if(o.d>=ws)w++;if(o.d>=ms)m++}
   if(typeof wclOmRecsInRange==='function'){const from=ws<ms?ws:ms;for(const o of wclOmRecsInRange(from,date)){if(o.id===selfId||seenIds.has(o.id)||!o.k||!o.k.includes(cat))continue;const before=o.d<date||(o.d===date&&(!selfC||(o.c||0)<selfC));if(!before)continue;if(o.d>=ws)w++;if(o.d>=ms)m++}}
-  return {w,m}}
+  return typeof wcoAdjustOrd==='function'?wcoAdjustOrd(cat,date,{w,m},!selfId):{w,m}}
 /* v97: the 'n-th special / mass work of this month (week)' and the place-visit counts are counted when shown, from ALL entries of the team
    in that calendar month (one query per month, cached 2 min), in order date → time → creation time. Before v97 they came from a per-phone cache of
    the signed-in worker's own entries (refreshed at most every 6 h and empty for officers / other phones) or from numbers frozen at save time, so a
@@ -2449,7 +2458,8 @@ function omOrd(e,cat){const M=e&&OM[omYm(e.date)];if(!M)return null;const self=o
   L.push(self);L.sort(omCmp);
   const run=from=>{let n=0;const seen=new Map();for(const x of L){if(x.d<from)continue;const key=x.pk?x.d+'|'+x.pk:'';const sn=key&&seen.get(key);let v;
       if(sn&&!sn.u.has(x.u)){v=sn.n;sn.u.add(x.u)}else{v=++n;if(key)seen.set(key,{n:v,u:new Set([x.u])})}if(x===self)return v}return n||1};
-  return {w:run(rtWeekStart(e.date)),m:run(e.date.slice(0,8)+'01')}}
+  const res={w:run(rtWeekStart(e.date)),m:run(e.date.slice(0,8)+'01')};
+  return typeof wcoAdjustOrd==='function'?wcoAdjustOrd(cat,e.date,res,!(e&&e.id)):res}
 /* visits of place pid this week / month up to e.date (distinct dates; any worker; deleted visits kept via the route doc's vd) */
 function omPlace(e,pid){const M=e&&pid&&OM[omYm(e.date)];if(!M)return null;const ms=e.date.slice(0,8)+'01',ws=rtWeekStart(e.date),from=ws<ms?ws:ms;const S=new Set();
   M.L.forEach(x=>{if(x.id!==e.id&&x.d>=from&&x.d<=e.date&&x.p.includes(pid))S.add(x.d)});if(omRec(e).p.includes(pid))S.add(e.date);
@@ -2462,7 +2472,8 @@ function ordText(o){return `ഈ ആഴ്ചയിലെ ${o.w}-ാമത്ത�
 function ordEn(o){const sfx=n=>n%10===1&&n%100!==11?'st':n%10===2&&n%100!==12?'nd':n%10===3&&n%100!==13?'rd':'th';return `${o.w}${sfx(o.w)} this week · ${o.m}${sfx(o.m)} this month`}
 function formSelfC(){const c=editing&&editing.createdAt;return c&&typeof c.toMillis==='function'?c.toMillis():(+c||0)}
 function formOrd(cat){return rvOrd(cat,formDate(),editing&&editing.id,formSelfC())}
-function refreshFormOrd(){for(const k of RV_K){const el=$('#fOrd-'+k);if(!el)continue;const on=formCatTicked(k)&&can.work();el.hidden=!on;if(on){const o=formOrd(k);el.textContent=ordText(o)}}if(typeof refreshSpOrd==='function')refreshSpOrd()}
+const FORM_ORD_CATS=['special','mass','night','aft','wst','oth'];
+function refreshFormOrd(){for(const k of FORM_ORD_CATS){const el=$('#fOrd-'+k);if(!el)continue;const on=formCatTicked(k)&&can.work();el.hidden=!on;if(on){const o=formOrd(k);el.innerHTML=`<span class="kord-txt">${esc(ordText(o))}</span><button type="button" class="kord-edit" data-fordedit="${esc(k)}" title="എണ്ണം തിരുത്തുക (Edit count)">✏️ എണ്ണം തിരുത്തുക</button>`}}if(typeof refreshSpOrd==='function')refreshSpOrd()}
 function ordSnapshotFromForm(entryDate,cats){const ord={};for(const k of RV_K)if(cats.includes(k))ord[k]=rvOrd(k,entryDate,editing&&editing.id,formSelfC());return {ord}}
 /* v95: special work as its own section. Optional fields on the entry (all absent on old entries): spCrew[] / spCrewNames[] / spCrewOther (workers of the special work),
    spFrom / spTo (its own time). Its place is the existing massPlace / massWard / massArea. The monthly serial is computed from existing entries (nothing stored). */
@@ -2762,6 +2773,7 @@ let saveBusy=false;$('#saveBtn').onclick=async()=>{if(saveBusy)return;if(typeof 
     includeDateInRange(entryDate);
     upsertReportDoc(null,null,{id:ref.id,...data});
     if(typeof wclUpsert==='function')wclUpsert({id:ref.id,...data});
+    if(!wasEdit&&typeof wcoSyncNewEntry==='function')wcoSyncNewEntry({id:ref.id,...data});
     curPhotos.filter(p=>!p.removed&&!isTeamKind(p.kind)&&wkHas(p.wk)).forEach(p=>{wkRemember(p.wk);p.wk0=wkClone(p.wk)});await draftClear();
     toast(wasEdit?'✅ മാറ്റങ്ങൾ സേവ് ചെയ്തു (Updated)':'✅ സേവ് ചെയ്തു (Saved)',4000);
     resetForm();openDetail(ref.id)}
@@ -4431,19 +4443,49 @@ function wcReportTableHTML(periodType,periodKey,activeList,rangeOpts){
     +rows.map(r=>'<tr><td>'+r.icon+' <b>'+esc(r.ml)+'</b> <span class="en">('+esc(r.en)+')</span>'+(r.manual?' <span class="wc-tag man">തിരുത്തിയത്</span>':'')+'</td><td class="c">'+r.count+'</td><td>'+(r.dates.length?esc(r.dates.map(lvaDmy).join(', ')):'–')+(r.note?'<br><small class="en">'+esc(r.note)+'</small>':'')+'</td></tr>').join('')
     +'</tbody></table>'+(data.archivedTotal?'<div class="rp-arc-note">📦 പ്രിന്റ് എടുത്ത ശേഷം ആപ്പിൽ നിന്ന് നീക്കം ചെയ്ത <b>'+data.archivedTotal+'</b> എൻട്രികളുടെ കണക്കും തീയതികളും ഇതിൽ കൃത്യമായി ഉൾപ്പെടുത്തിയിട്ടുണ്ട്. <span class="en">(Includes '+data.archivedTotal+' archived work record(s) deleted after printing.)</span></div>':'');
 }
+let wcoRefDate='';
+function wcoBaseDate(){return (wcoRefDate&&/^\d{4}-\d{2}-\d{2}$/.test(wcoRefDate))?wcoRefDate:today()}
+function wcoAdjustOrd(cat,date,baseOrd,isUnsavedNew){
+  if(!date||!/^\d{4}-\d{2}-\d{2}$/.test(date))return baseOrd;
+  const ws=rtWeekStart(date),ym=date.slice(0,7);
+  const adj=(pt,pk,base)=>{
+    const ov=wcoGet(pt,pk,cat);if(!ov)return base;
+    const cnt=Math.max(0,+ov.count||0);
+    const ds=Array.isArray(ov.dates)?ov.dates.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)):[];
+    const later=ds.filter(d=>d>date).length;
+    if(ds.includes(date))return Math.max(1,cnt-later);
+    if(isUnsavedNew)return Math.max(base,Math.max(0,cnt-later)+1);
+    return Math.max(base,Math.max(1,cnt-later));
+  };
+  return {w:adj('week',ws,baseOrd.w),m:adj('month',ym,baseOrd.m)};
+}
+function wcoSyncNewEntry(e){
+  if(!e||!/^\d{4}-\d{2}-\d{2}$/.test(e.date||''))return;
+  const ws=rtWeekStart(e.date),ym=e.date.slice(0,7);
+  for(const [cat] of WC_CATS){
+    if(!wcMatchesCat(e,cat))continue;
+    for(const [pt,pk] of [['week',ws],['month',ym]]){
+      const ov=wcoGet(pt,pk,cat);if(!ov)continue;
+      const ds=Array.isArray(ov.dates)?ov.dates.slice():[];
+      if(!ds.includes(e.date)){ds.push(e.date);ds.sort();wcoSet(pt,pk,cat,{...ov,count:Math.max(ds.length,(+ov.count||0)+1),dates:ds,updatedAt:Date.now()})}
+    }
+  }
+}
 function wcoFillForm(){
   const sc=$('#wcoScope').value||'week',cat=$('#wcoCat').value||'mass';
-  const pKey=sc==='month'?today().slice(0,7):rtWeekStart(today());
+  const refD=wcoBaseDate();
+  const pKey=sc==='month'?refD.slice(0,7):rtWeekStart(refD);
   const data=wcCompute(sc,pKey,entries);
   const row=data.rows.find(r=>r.cat===cat)||data.rows[0];
   $('#wcoAutoInfo').innerHTML='<b>ഓട്ടോ കണക്ക് (Auto):</b> '+row.autoCount+' · 📅 '+(row.autoDates.length?esc(row.autoDates.map(lvaDmy).join(', ')):'ഇതുവരെ ഇല്ല')+(row.manual?'<br><span class="wc-tag man">നിലവിൽ കൈകൊണ്ട് തിരുത്തിയ കണക്കാണ് സജീവം (Manual override active)</span>':'');
   $('#wcoCount').value=String(row.count);
   $('#wcoDates').value=row.dates.map(lvaDmy).join(', ');
   $('#wcoNote').value=row.note||'';
-  $('#wcoAddDate').value=today();
+  $('#wcoAddDate').value=refD;
 }
-function wcoOpen(scope,cat){
+function wcoOpen(scope,cat,refDate){
   const m=$('#wcoModal');if(!m)return;
+  wcoRefDate=refDate||'';
   if(!$('#wcoCat').options.length){$('#wcoCat').innerHTML=WC_CATS.map(([k,ic,ml,en])=>'<option value="'+k+'">'+ic+' '+ml+' ('+en+')</option>').join('')}
   if(scope)$('#wcoScope').value=scope;
   if(cat)$('#wcoCat').value=cat;
@@ -4464,19 +4506,21 @@ function wcoBind(){
   };
   if($('#wcoSave'))$('#wcoSave').onclick=()=>{
     const sc=$('#wcoScope').value||'week',cat=$('#wcoCat').value||'mass';
-    const pKey=sc==='month'?today().slice(0,7):rtWeekStart(today());
+    const refD=wcoBaseDate();
+    const pKey=sc==='month'?refD.slice(0,7):rtWeekStart(refD);
     const dates=wcoParseDates($('#wcoDates').value);
     const count=Math.max(0,parseInt($('#wcoCount').value,10)||0);
     const note=String($('#wcoNote').value||'').trim().slice(0,120);
     wcoSet(sc,pKey,cat,{count,dates,note,updatedAt:Date.now()});
-    close();renderWcDash();if($('#v-report')?.classList.contains('active'))makeReport();
+    close();renderWcDash();if(typeof refreshFormOrd==='function')refreshFormOrd();if($('#v-report')?.classList.contains('active'))makeReport();
     toast('✅ വർക്ക് കണക്ക് സേവ് ചെയ്തു (Work count updated)',3500);
   };
   if($('#wcoReset'))$('#wcoReset').onclick=()=>{
     const sc=$('#wcoScope').value||'week',cat=$('#wcoCat').value||'mass';
-    const pKey=sc==='month'?today().slice(0,7):rtWeekStart(today());
+    const refD=wcoBaseDate();
+    const pKey=sc==='month'?refD.slice(0,7):rtWeekStart(refD);
     wcoClear(sc,pKey,cat);
-    wcoFillForm();renderWcDash();if($('#v-report')?.classList.contains('active'))makeReport();
+    wcoFillForm();renderWcDash();if(typeof refreshFormOrd==='function')refreshFormOrd();if($('#v-report')?.classList.contains('active'))makeReport();
     toast('🔄 ഓട്ടോ കണക്കിലേക്ക് മാറ്റി (Reset to automatic count)',3000);
   };
 }
@@ -4838,3 +4882,64 @@ function renderDupPhotoWarn(){
     phFileFingerprint,phFindDup,phHasDuplicates,phDupList,renderDupPhotoWarn
   });
 })();
+/* ===== v105: 1-tap mobile worker chips, per-photo quick note chips, per-place apply-all, inline ordinal count edit ===== */
+function initV105Ui(){
+  if(initV105Ui.ok)return;initV105Ui.ok=1;
+  const vn=$('#v-new');if(!vn)return;
+  vn.addEventListener('click',ev=>{
+    const fe=ev.target.closest&&ev.target.closest('[data-fordedit]');
+    if(fe){ev.preventDefault();ev.stopPropagation();wcoOpen('month',fe.dataset.fordedit,formDate());return}
+    const qn=ev.target.closest&&ev.target.closest('[data-phqchip]');
+    if(qn){ev.preventDefault();ev.stopPropagation();
+      const pid=qn.dataset.phqchip,val=qn.dataset.phqv||'';
+      const p=curPhotos.find(x=>x.id===pid&&!x.removed);if(!p)return;
+      const next=(String(p.note||'').trim()===val)?'':val;
+      p.note=next;
+      const wrap=qn.closest('.phnote-w');
+      if(wrap){
+        const ta=wrap.querySelector('textarea.phnote');if(ta){ta.value=next;fitPhNote(ta)}
+        const cnt=wrap.querySelector('.phnote-n');if(cnt)cnt.textContent=String(next.length);
+        wrap.querySelectorAll('[data-phqchip]').forEach(b=>b.classList.toggle('on',b.dataset.phqv===next));
+      }
+      persistDraft();return}
+    const wq=ev.target.closest&&ev.target.closest('[data-wkq]');
+    if(wq){ev.preventDefault();ev.stopPropagation();
+      const p=curPhotos.find(x=>x.id===wq.dataset.wkq&&!x.removed);if(!p)return;
+      const r=wq.dataset.r,n=wq.dataset.n;
+      const g=wkOf(p).find(x=>x.r===r);
+      if(g&&g.n.includes(n))wkRemoveName(p,r,n);
+      else{if(!wkAddName(p,r,n))return toast('⚠️ പരമാവധി പേരുകൾ (Name limit)');wkRemember([{r,n:[n]}])}
+      p.wa='';p.wk=wkOrd(p.wk);wkFillSiblings(p);renderFormPhotos();persistDraft();return}
+    const wqc=ev.target.closest&&ev.target.closest('[data-wkqclear]');
+    if(wqc){ev.preventDefault();ev.stopPropagation();
+      const p=curPhotos.find(x=>x.id===wqc.dataset.wkqclear&&!x.removed);if(!p)return;
+      const r=wqc.dataset.r;
+      p.wk=wkOf(p).filter(x=>x.r!==r);p.wa='';renderFormPhotos();persistDraft();return}
+    const wqa=ev.target.closest&&ev.target.closest('[data-wkqadd]');
+    if(wqa){ev.preventDefault();ev.stopPropagation();
+      wkpOpen(wqa.dataset.wkqadd,wqa.dataset.r);wkpState.edit=true;wkpPaint();
+      setTimeout(()=>{const inp=$('#wkpNew');if(inp)inp.focus()},60);return}
+    const wpa=ev.target.closest&&ev.target.closest('[data-wkplapply]');
+    if(wpa){ev.preventDefault();ev.stopPropagation();
+      const pid=wpa.dataset.wkplapply;
+      const ph=curPhotos.filter(p=>!p.removed&&!isTeamKind(p.kind)&&!p.sw&&p.rp===pid);
+      if(ph.length<2)return;
+      const src=ph.find(p=>wkHas(p.wk)&&!wkIsAuto(p))||ph.find(p=>wkHas(p.wk));
+      if(!src)return toast('⚠️ ആദ്യം ഒരു ഫോട്ടോയിൽ പേരുകൾ തിരഞ്ഞെടുക്കുക (Select names on one photo first)');
+      ph.forEach(p=>{if(p!==src){p.wk=wkClone(src.wk);p.wa=''}});
+      renderFormPhotos();persistDraft();toast('✅ ഈ സ്ഥലത്തെ എല്ലാ ഫോട്ടോകളിലും പേരുകൾ ചേർത്തു (Applied to all photos here)',2800);return}
+  });
+  vn.addEventListener('input',ev=>{
+    const ta=ev.target.closest&&ev.target.closest('textarea.phnote');if(!ta)return;
+    const p=curPhotos.find(x=>x.id===ta.dataset.id&&!x.removed);
+    let v=ta.value;if(v.length>PH_NOTE_MAX){v=v.slice(0,PH_NOTE_MAX);ta.value=v}
+    if(p)p.note=v;
+    const wrap=ta.closest('.phnote-w');
+    if(wrap){
+      const c=wrap.querySelector('.phnote-n');if(c)c.textContent=String(v.length);
+      wrap.querySelectorAll('[data-phqchip]').forEach(b=>b.classList.toggle('on',b.dataset.phqv===v.trim()));
+    }
+    fitPhNote(ta);persistDraft();
+  });
+}
+initV105Ui();
