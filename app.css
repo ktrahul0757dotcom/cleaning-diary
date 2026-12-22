@@ -2313,3 +2313,28 @@ body.mspf #printSheet.mssheet .ms-a4{width:210mm;height:297mm;transform:none !im
 @media print{.kord-edit,.wkp-qchips,.phq-chips,.rg-pl-apply{display:none!important}}
 
 .rg-th.wk-th button.rg-th-rm{order:3}
+
+/* ===== v106: Other-circle photo work type + 'പങ്കെടുത്ത ജീവനക്കാർ' picker ===== */
+.ow-type{margin:6px 0 4px;padding:6px 8px;border:1px solid #cfdcd4;border-radius:10px;background:#f7faf8}
+.ow-h{font-size:12.5px;font-weight:750;color:#1f3b2d;margin-bottom:4px}
+.ow-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ow-chip{position:static!important;top:auto!important;right:auto!important;width:auto!important;height:auto!important;min-width:0!important;min-height:44px!important;padding:6px 12px!important;border-radius:999px!important;border:1.5px solid #9fbcac!important;background:#fff!important;color:#142018!important;font:inherit;font-size:13px!important;font-weight:700!important;line-height:1.25!important;cursor:pointer;display:inline-flex;align-items:center;max-width:100%;white-space:normal;text-align:left}
+.ow-chip.on{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#fff!important}
+.ow-other{display:block;width:100%;box-sizing:border-box;min-height:44px;margin-top:6px;padding:8px 10px;border:1.5px solid #9fbcac;border-radius:8px;font:inherit;font-size:14px}
+.ow-pick .ow-l{font-weight:800;color:#1f3b2d}
+.ow-sel{font-size:13.5px;line-height:1.35;padding:7px 10px;border:1.5px solid #cfdcd4;border-radius:8px;background:#fff;margin:4px 0 6px;overflow-wrap:anywhere}
+.ow-sel i{color:#6b7280}
+.ow-pick .wkp-qchip{min-height:44px!important;white-space:normal;text-align:left;max-width:100%}
+.ow-pick .wkp-qchip.multi{border-color:#1d4ed8!important;color:#1e3a8a!important;background:#eff6ff!important}
+.ow-pick .wkp-qchip.multi.on{background:#1d4ed8!important;color:#fff!important}
+.ow-add{display:flex;gap:6px;align-items:stretch;margin-top:6px;flex-wrap:wrap}
+.ow-add .ow-name{flex:1 1 160px;min-width:0;min-height:44px;box-sizing:border-box;padding:8px 10px;border:1.5px solid #9fbcac;border-radius:8px;font:inherit;font-size:14px}
+.ow-add .ow-addbtn{min-height:44px;flex:0 0 auto}
+.ow-apply{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;min-height:44px;margin-top:8px;width:100%;box-sizing:border-box;white-space:normal}
+.ow-cap{font-size:10.5px;line-height:1.3;font-weight:700;color:#1f3b2d;margin-top:2px;overflow-wrap:anywhere;word-break:keep-all}
+.pdfpage .ba-ph figcaption .ow-cap,.fsheet .ba-ph figcaption .ow-cap,body.pf #printSheet .ba-ph figcaption .ow-cap,#reportOut .ow-cap,.rp-ph .ow-cap{font-size:10.5px!important;line-height:1.3!important;font-weight:700}
+.pdfpage .ow-cap,.fsheet .ow-cap,body.pf #printSheet .ow-cap{break-inside:avoid;page-break-inside:avoid}
+@media print{.ow-type,.ow-pick{display:none!important}}
+/* v106: Other-circle photo cards carry the work-type + participants pickers – full width on phones so chips and names are readable */
+@media (max-width:640px){.photos:has(> .phitem > .ow-type){grid-template-columns:minmax(0,1fr)}}
+.phitem > .wk-badge > span{white-space:normal;overflow-wrap:anywhere}
