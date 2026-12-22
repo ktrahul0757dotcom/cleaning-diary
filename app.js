@@ -1,4 +1,4 @@
-const APP_VER='v106';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v107';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1717,7 +1717,7 @@ async function swDelete(id){const it=swItems.find(x=>x.id===id);if(!it)return;
   swPhotos(id).forEach(p=>p.removed=true);swItems=swItems.filter(x=>x.id!==id);rgRender();persistDraft();toast('🗑 മായ്ച്ചു (Deleted)')}
 function swItemHTML(it,route){const ph=swPhotos(it.id),cat=PH_CAT_ORDER.find(formCatTicked)||'daily';
   const cam=(kind,lbl)=>`<label class="rg-b sw-phb">${lbl}<input type="file" accept="image/*" multiple hidden data-kind="${kind}" data-cat="${esc(cat)}" data-sw="${esc(it.id)}"${it.places&&it.places.length===1?` data-rp="${esc(it.places[0])}"`:''}></label>`;
-  const thumbs=kind=>ph.filter(p=>p.kind===kind).map(p=>`<div class="phitem sw-phitem">${`<div class="ph wk-th"><img src="${p.thumb||p.src||p.inline||p.url||p.data||''}" alt="">${gpBadge(p)}<button type="button" data-id="${p.id}" aria-label="remove">×</button></div>`}${wkBadgeHTML(p)}${wkPickHTML(p)}${phNoteFieldHTML(p,'കുറിപ്പ് (ഓപ്ഷണൽ) – ഫോട്ടോയെക്കുറിച്ച് എഴുതുക',true)}</div>`).join('');
+  const thumbs=kind=>ph.filter(p=>p.kind===kind).map(p=>`<div class="phitem sw-phitem">${`<div class="ph wk-th"><img src="${p.thumb||p.src||p.inline||p.url||p.data||''}" alt="">${gpBadge(p)}<button type="button" data-id="${p.id}" aria-label="remove">×</button></div>`}${wkBadgeHTML(p)}${wkPickHTML(p)}${pcPhotoPickHTML(p)}${phNoteFieldHTML(p,'കുറിപ്പ് (ഓപ്ഷണൽ) – ഫോട്ടോയെക്കുറിച്ച് എഴുതുക',true)}</div>`).join('');
   const placeChips=(route.places||[]).map(p=>`<button type="button" class="sw-pc${(it.places||[]).includes(p.id)?' on':''}" data-swplace="${esc(it.id)}" data-pid="${esc(p.id)}">${esc(p.n)}</button>`).join('');
   const hints=(swTitles.length?swTitles:SW_HINTS).map(t=>`<button type="button" class="sw-hc" data-swhint="${esc(it.id)}">${esc(t)}</button>`).join('');
   if(!it.open){const pn=(it.places||[]).map(id=>{const p=(route.places||[]).find(x=>x.id===id);return p?p.n:id}).filter(Boolean).join(', ');
@@ -1731,8 +1731,8 @@ function swItemHTML(it,route){const ph=swPhotos(it.id),cat=PH_CAT_ORDER.find(for
     ${it.w==='other'?`<input type="text" class="sw-wo" lang="ml" maxlength="${SW_WO_MAX}" placeholder="ജോലി എഴുതുക (Type the work)" aria-label="മറ്റ് ജോലി (Other work)" value="${esc(it.wo||'')}" data-swwo="${esc(it.id)}">`:''}
     <div class="sw-sub">സ്ഥലം (ഐച്ഛികം) <span class="en">(Places on this route, optional)</span></div>
     <div class="sw-pcs">${placeChips||'<span class="hint">സ്ഥലങ്ങളില്ല</span>'}</div>
-    <div class="sw-cols"><div><div class="sw-kl">📷 മുമ്പ് <span class="en">(Before)</span></div>${thumbs('before')}<div class="rg-bt">${cam('before','📷 മുമ്പ്')}</div></div>
-    <div><div class="sw-kl">📷 ശേഷം <span class="en">(After)</span></div>${thumbs('after')}<div class="rg-bt">${cam('after','📷 ശേഷം')}</div></div></div>
+    <div class="sw-cols sw-cols-one"><div><div class="sw-kl">📷 ഫോട്ടോ <span class="en">(Photos)</span></div>${thumbs('present')}<div class="rg-bt">${cam('present','📷 ഫോട്ടോ ചേർക്കുക')}</div></div>
+    ${ph.some(p=>p.kind==='before')?`<div class="pc-legacy"><div class="sw-kl">📷 മുമ്പ് <span class="en">(Before – saved earlier)</span></div>${thumbs('before')}</div>`:''}${ph.some(p=>p.kind==='after')?`<div class="pc-legacy"><div class="sw-kl">📷 ശേഷം <span class="en">(After – saved earlier)</span></div>${thumbs('after')}</div>`:''}</div>
     <div class="sw-acts"><button type="button" class="btn block sm" data-swsave="${esc(it.id)}">✔ സേവ് <span class="en">(Save)</span></button>
     <button type="button" class="btn out sm" data-swdone="${esc(it.id)}">${it.done?'↺ തിരിച്ചെടുക്കുക':'✓ ചെയ്തതായി അടയാളപ്പെടുത്തുക'}</button>
     <button type="button" class="btn out sm del" data-swdel="${esc(it.id)}">🗑 മായ്ക്കുക</button></div>
@@ -1762,7 +1762,7 @@ function swBlockHTML(e,ph,item,routeName,placeNames,no,total){
   const pk=ph.filter(p=>!grpPhoto(p,e)),shared=pk.length>0&&pk.every(p=>wkHas(p.wk)&&wkSig(p.wk)===wkSig(pk[0].wk));
   const n=Math.max(be.length,af.length);let rows='';
   for(let i=0;i<n;i++)rows+=`<div class="ba-row pair sw-pair">${baFrame(be[i]||null,e,'മുമ്പ്','Before',shared)}${baFrame(af[i]||null,e,'ശേഷം','After',shared)}</div>`;
-  for(let i=0;i<ot.length;i+=2){const a=ot[i],b=ot[i+1];const lb=p=>{const t=PH_KIND[p.kind];return [(t&&t[1])||'ഫോട്ടോ',(t&&t[2])||'Photo']};
+  for(let i=0;i<ot.length;i+=2){const a=ot[i],b=ot[i+1];const lb=p=>{const t=PH_KIND[p.kind];if(p.kind==='present'){const c=pcPairFor(p,e,PC_DEF);return [c.ml,c.en]}return [(t&&t[1])||'ഫോട്ടോ',(t&&t[2])||'Photo']};
     rows+=`<div class="ba-row pair sw-pair">${baFrame(a,e,...lb(a),shared)}${b?baFrame(b,e,...lb(b),shared):''}</div>`}
   if(!rows)return '';
   const pids=[];(item.p||[]).forEach(id=>{if(!pids.includes(id))pids.push(id)});ph.forEach(p=>{const id=(e.phPlaces||{})[p.id];if(id&&!pids.includes(id))pids.push(id)});
@@ -1959,7 +1959,7 @@ function bindFormPhotoUi(){
 function formPhotoSrc(p){return p.thumb||(p.isNew?(p.src||p.inline):'')||''}
 function teamGroupItemHTML(p){return `<div class="phitem"><div class="ph"><img src="${formPhotoSrc(p)}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><label class="phts-w"><span>സമയം <span class="en">(Time – photo or capture, editable)</span></span><input type="datetime-local" class="phts" data-id="${p.id}" value="${esc(tsToLocalInput(p.ts))}"></label>${phNoteFieldHTML(p,'പേരുകൾ / കുറിപ്പ് (Names / caption – optional)')}</div>`}
 function formCatTicked(k){const id=({daily:'#fDaily',special:'#fSpecial',mass:'#fMass',night:'#fNight',aft:'#fAft',wst:'#fWst',oth:'#fOth'})[k]||'';return !!(id&&$(id)&&$(id).checked)}
-function formPhSlotHTML(cat,kind){const t=PH_KIND[kind]||['',kind,kind];const cap=kind==='before'||kind==='after'||kind==='present'?' capture="environment"':'';
+function formPhSlotHTML(cat,kind){if(kind!=='present')return pcHasLegacy(cat,kind,inferredPhotoCat(editing))?pcLegacySlotHTML(cat,kind,false):'';const t=['📷','ഫോട്ടോ ചേർക്കുക','Add photo'];const cap=kind==='before'||kind==='after'||kind==='present'?' capture="environment"':'';
   return `<div class="phgroup"><div class="phlabel"><span class="dot ${esc(kind)}"></span><span class="phtxt">${esc(t[1])} <span class="en">(${esc(t[2])})</span></span></div>
     <div class="phbtns"><label class="tile"><svg class="ic lg"><use href="#i-camera"/></svg><span>ക്യാമറ<small>Camera</small></span><input type="file" accept="image/*"${cap} hidden data-kind="${esc(kind)}" data-cat="${esc(cat)}"></label><label class="tile alt"><svg class="ic lg"><use href="#i-image"/></svg><span>ഗാലറി<small>Gallery</small></span><input type="file" accept="image/*" multiple hidden data-kind="${esc(kind)}" data-cat="${esc(cat)}"></label></div>
     <div class="photos" id="ph-${esc(cat)}-${esc(kind)}"></div></div>`}
@@ -1969,9 +1969,9 @@ function renderWorkPhSections(){const box=$('#fWorkPh');if(!box)return;
   const uncatN=curPhotos.filter(p=>!p.removed&&!isTeamKind(p.kind)&&!isRouteKind(p.kind)&&!p.sw&&!phCatOf(p)).length;
   const cats=PH_CAT_ORDER.filter(k=>formCatTicked(k)||have.has(k)||(infer===k&&uncatN));
   let html=cats.map(k=>{const v=KIND[k];return `<div class="phcat" data-cat="${esc(k)}"><div class="phlabel phcat-h"><span class="phtxt">${v?esc(v[0])+' ':''}${v?esc(v[1]):esc(k)} <span class="en">(${v?esc(v[2]):''})</span></span>${isGroupCat(k)?'':wkSumPill(wkPhotosOfCat(k),'cat:'+k)}</div>${PH_ORDER.map(kind=>formPhSlotHTML(k,kind)).join('')}</div>`}).join('');
-  if(uncatN&&!infer)html+=`<div class="phcat phcat-uncat"><div class="phlabel phcat-h"><span class="phtxt">ഫോട്ടോകൾ <span class="en">(Photos – no category recorded)</span></span></div>${PH_ORDER.map(k=>{const t=PH_KIND[k];return `<div class="phgroup"><div class="phlabel"><span class="dot ${esc(k)}"></span><span class="phtxt">${esc(t[1])} <span class="en">(${esc(t[2])})</span></span></div><div class="photos" id="ph-uncat-${esc(k)}"></div></div>`}).join('')}</div>`;
+  if(uncatN&&!infer)html+=`<div class="phcat phcat-uncat"><div class="phlabel phcat-h"><span class="phtxt">ഫോട്ടോകൾ <span class="en">(Photos – no category recorded)</span></span></div>${PH_ORDER.map(k=>{if(k!=='present')return pcLegacySlotHTML('',k,true);const t=['📷','ഫോട്ടോ','Photo'];return `<div class="phgroup"><div class="phlabel"><span class="dot ${esc(k)}"></span><span class="phtxt">${esc(t[1])} <span class="en">(${esc(t[2])})</span></span></div><div class="photos" id="ph-uncat-${esc(k)}"></div></div>`}).join('')}</div>`;
   box.innerHTML=html}
-function phItemHTML(p){return `<div class="phitem" data-phid="${p.id}"><div class="ph"><img src="${formPhotoSrc(p)}" alt="">${gpBadge(p)}<button type="button" data-id="${p.id}" aria-label="remove">×</button></div>${wkBadgeHTML(p)}${owTypeHTML(p)}${wkPickHTML(p)}${rpRowHTML(p)}${phNoteFieldHTML(p,'ഫോട്ടോയെക്കുറിച്ച് എഴുതുക (വേണമെങ്കിൽ)')}</div>`}
+function phItemHTML(p){return `<div class="phitem" data-phid="${p.id}"><div class="ph"><img src="${formPhotoSrc(p)}" alt="">${gpBadge(p)}<button type="button" data-id="${p.id}" aria-label="remove">×</button></div>${wkBadgeHTML(p)}${owTypeHTML(p)}${wkPickHTML(p)}${rpRowHTML(p)}${pcPhotoPickHTML(p)}${phNoteFieldHTML(p,'ഫോട്ടോയെക്കുറിച്ച് എഴുതുക (വേണമെങ്കിൽ)')}</div>`}
 function renderFormPhotos(){renderWorkPhSections();
   for(const cat of PH_CAT_ORDER){for(const k of PH_ORDER){const box=$(`#ph-${cat}-${k}`);if(!box)continue;
     box.innerHTML=curPhotos.filter(p=>p.kind===k&&!p.removed&&phCatOf(p)===cat&&!isRouteKind(p.kind)&&!p.sw).map(phItemHTML).join('')}}
@@ -1982,6 +1982,7 @@ function renderFormPhotos(){renderWorkPhSections();
   const gStart=$('#phTeamGroupStart')||$('#phTeamGroup');if(gStart)gStart.innerHTML=curPhotos.filter(p=>isTeamGroupKind(p.kind)&&!isGroupEnd(p.kind)&&!p.removed).map(teamGroupItemHTML).join('');
   const gEnd=$('#phTeamGroupEnd');if(gEnd)gEnd.innerHTML=curPhotos.filter(p=>isGroupEnd(p.kind)&&!p.removed).map(teamGroupItemHTML).join('');
   const sBox=$('#phTeamSingle');if(sBox)sBox.innerHTML=curPhotos.filter(p=>p.kind==='team_single'&&!p.removed).map(p=>`<div class="phitem"><div class="ph"><img src="${formPhotoSrc(p)}" alt=""><button type="button" data-id="${p.id}" aria-label="remove">×</button></div><input type="text" class="phname" lang="ml" maxlength="${TEAM_NAME_MAX}" placeholder="പേര് (Name)" data-id="${p.id}" value="${esc(p.name||'')}">`).join('');
+  document.querySelectorAll("#fWorkPh .phgroup.pc-legacy").forEach(g=>{if(!g.querySelector(".phitem"))g.remove()});
   rgRender();bindFormPhotoUi()}
 if($('#fTeamMode'))$('#fTeamMode').addEventListener('click',e=>{const b=e.target.closest('[data-tm]');if(!b)return;e.preventDefault();setTeamMode(b.dataset.tm)});
 
@@ -2687,7 +2688,7 @@ function layoutPrintRouteSummary(root,orient){if(!root)return;
 
 
 function formSnapshot(){return{at:Date.now(),date:$('#fDate')&&$('#fDate').value,time:$('#fTime')&&$('#fTime').value,place:$('#fPlace')&&$('#fPlace').value,notes:$('#fNotes')&&$('#fNotes').value,circle:$('#fCircle')&&$('#fCircle').value,teamMode,
-  photos:curPhotos.filter(p=>!p.removed).map(p=>({id:p.id,kind:p.kind,cat:phCatOf(p)||'',inline:p.inline||p.src,thumb:p.thumb||'',note:p.note||'',name:p.name||'',ts:p.ts,rp:p.rp||'',sw:p.sw||'',g:p.g||null,wk:wkClone(p.wk),...(p.wa?{wa:p.wa}:{}),...(owKey(p.ow)?{ow:p.ow,...(p.owo?{owo:p.owo}:{})}:{}),isNew:p.isNew!==false})),rsShow:!!($('#fRsShow')&&$('#fRsShow').checked),rgOn,rgSel,swItems:swSnapshotFromForm().swItems,wkLeave:lvNorm(wkLeave),wkObs:obsNorm(wkObs),rgMn:rgMissNorm(rgMissNotes),saM:saManual,saN:saNotes,saC:saCats}}
+  photos:curPhotos.filter(p=>!p.removed).map(p=>({id:p.id,kind:p.kind,cat:phCatOf(p)||'',inline:p.inline||p.src,thumb:p.thumb||'',note:p.note||'',name:p.name||'',ts:p.ts,rp:p.rp||'',sw:p.sw||'',g:p.g||null,wk:wkClone(p.wk),...(p.wa?{wa:p.wa}:{}),...(owKey(p.ow)?{ow:p.ow,...(p.owo?{owo:p.owo}:{})}:{}),isNew:p.isNew!==false})),rsShow:!!($('#fRsShow')&&$('#fRsShow').checked),rgOn,rgSel,swItems:swSnapshotFromForm().swItems,wkLeave:lvNorm(wkLeave),wkObs:obsNorm(wkObs),rgMn:rgMissNorm(rgMissNotes),saM:saManual,saN:saNotes,saC:saCats,pcSel:{...pcSel}}}
 function photoDraftSig(live){return live.map(p=>p.id+':'+(p.inline||p.src||'').length+':'+(p.thumb||'').length+':'+(p.isNew?1:0)).join('|')}
 function persistDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{void persistDraftNow()},700)}
 async function persistDraftNow(){if(typeof wkCommitPending==='function')wkCommitPending();const live=curPhotos.filter(p=>!p.removed);if(!live.length)return;const snap=formSnapshot();const sig=photoDraftSig(live);
@@ -2696,7 +2697,7 @@ async function persistDraftNow(){if(typeof wkCommitPending==='function')wkCommit
   else draftPhotoSig=sig;
   return draftPut(snap)}
 async function restoreDraft(){try{const d=await draftGet();if(!d||!Array.isArray(d.photos)||!d.photos.length)return false;if(Date.now()-(d.at||0)>3*864e5){await draftClear();return false}if(curPhotos.some(p=>!p.removed))return false;
-  if(d.date)$('#fDate').value=d.date;if(d.time)$('#fTime').value=d.time;if(d.place&&$('#fPlace'))$('#fPlace').value=d.place;if(d.notes)$('#fNotes').value=d.notes;if(d.circle&&$('#fCircle'))$('#fCircle').value=d.circle;if($('#fRsShow'))$('#fRsShow').checked=!!d.rsShow;rgOn=d.rgOn!==false;rgSel=Array.isArray(d.rgSel)?d.rgSel:null;if(Array.isArray(d.swItems))swLoadFromEntry({swItems:d.swItems});wkLeave=lvNorm(d.wkLeave);wkObs=obsNorm(d.wkObs);rgMissNotes=rgMissNorm(d.rgMn);saManual=Array.isArray(d.saM)?d.saM.map(saItemSnap).filter(x=>x.t&&x.m):[];saNotes=d.saN&&typeof d.saN==='object'?d.saN:{};saCats=d.saC&&typeof d.saC==='object'?d.saC:{};if($('#fSaList'))$('#fSaList').dataset.v99='';if(saManual.length&&$('#fSaShow')){$('#fSaShow').checked=true;$('#fSaShow').dataset.ready='1'}renderFormSa();if(typeof lvRender==='function')lvRender();
+  if(d.pcSel&&typeof d.pcSel==='object')pcSel=pcNormMap(d.pcSel);if(d.date)$('#fDate').value=d.date;if(d.time)$('#fTime').value=d.time;if(d.place&&$('#fPlace'))$('#fPlace').value=d.place;if(d.notes)$('#fNotes').value=d.notes;if(d.circle&&$('#fCircle'))$('#fCircle').value=d.circle;if($('#fRsShow'))$('#fRsShow').checked=!!d.rsShow;rgOn=d.rgOn!==false;rgSel=Array.isArray(d.rgSel)?d.rgSel:null;if(Array.isArray(d.swItems))swLoadFromEntry({swItems:d.swItems});wkLeave=lvNorm(d.wkLeave);wkObs=obsNorm(d.wkObs);rgMissNotes=rgMissNorm(d.rgMn);saManual=Array.isArray(d.saM)?d.saM.map(saItemSnap).filter(x=>x.t&&x.m):[];saNotes=d.saN&&typeof d.saN==='object'?d.saN:{};saCats=d.saC&&typeof d.saC==='object'?d.saC:{};if($('#fSaList'))$('#fSaList').dataset.v99='';if(saManual.length&&$('#fSaShow')){$('#fSaShow').checked=true;$('#fSaShow').dataset.ready='1'}renderFormSa();if(typeof lvRender==='function')lvRender();
   curPhotos=d.photos.map(p=>{const inline=p.inline||p.src;return {...p,inline,thumb:p.thumb||'',src:p.thumb||inline,isNew:p.isNew!==false,removed:false,blob:undefined}});setTeamMode(d.teamMode||inferTeamMode(curPhotos));draftPhotoSig=photoDraftSig(curPhotos.filter(p=>!p.removed));renderFormPhotos();toast('💾 സേവ് ആകാത്ത ഫോട്ടോകൾ തിരിച്ചുവെച്ചു (Restored unsaved photos)',5000);return true}catch(e){console.warn('restoreDraft',e);return false}}
 function photoWriteData(p){const n=phNoteOf(p),nm=teamNameOf(p),w=wkNorm(p.wk);if(!p.url&&!p.inline)throw Object.assign(new Error('photo has no data'),{code:'failed-precondition'});
   return {kind:p.kind,ts:p.ts||Date.now(),by:me.uid,...(p.url?{url:p.url,path:p.path}:{data:p.inline}),...(n?{note:n}:{}),...(nm?{name:nm}:{}),...(w.length?{wk:w}:{}),...(phCatOf(p)?{cat:phCatOf(p)}:{}),...(p.sw?{sw:String(p.sw).slice(0,24)}:{}),...(p.g&&p.g.la!=null?{g:{la:+p.g.la,lo:+p.g.lo,...(p.g.ac?{ac:+p.g.ac}:{})}}:{})}}
@@ -2704,12 +2705,12 @@ function photoWriteData(p){const n=phNoteOf(p),nm=teamNameOf(p),w=wkNorm(p.wk);i
 /* v90: auto-tick the fixed-routes sub-option while the route grid is on, unless the user changed it by hand */
 function syncFixedRoute(){const f=$('#fFixedRoute');if(!f)return;const w=$('#fFixedWrap');if(w)w.style.display=($('#fDaily')&&!$('#fDaily').checked)?'none':'';if(f.dataset.manual==='1')return;f.checked=!!rgOn&&!($('#fDaily')&&!$('#fDaily').checked)}
 document.addEventListener('change',ev=>{const t=ev.target;if(!t)return;if(t.id==='fFixedRoute'){t.dataset.manual='1';return}if(t.id==='fRgShow'||t.id==='fDaily')syncFixedRoute()});
-function resetForm(){if($('#fFixedRoute')){$('#fFixedRoute').checked=true;$('#fFixedRoute').dataset.manual=''}editing=null;curPhotos=[];saManual=[];saNotes={};saCats={};saAddOpen='';saAddDraft={};if($('#fSaList'))$('#fSaList').dataset.v99='';rgOn=true;rgSel=null;rgMissNotes={};swItems=[];wkLeave=[];wkObs=[];if(typeof lvRender==='function')lvRender();draftPhotoSig='';gps=null;if($('#fRsShow'))$('#fRsShow').checked=false;if($('#fSaShow')){$('#fSaShow').checked=false;$('#fSaShow').dataset.ready=''}$('#fDate').value=today();$('#fTime').value=nowTime();if($('#fCircle'))$('#fCircle').value=JDC.circle;XC_KEYS.forEach(k=>{const u=XC_UI[k];if($(u.on))$(u.on).checked=false;if($(u.other)){$(u.other).value='';$(u.other).style.display='none'}$$(u.work+' input').forEach(i=>{i.checked=false;const l=i.closest('.chip');if(l)l.classList.remove('on')})});['#fWstVehicle','#fWstSacks','#fOthCircle','#fOthPlace'].forEach(x=>{if($(x))$(x).value=''});renderXcAll();{const ap=activePlaces();$('#fPlace').value=ap.length===1?ap[0].id:''}
+function resetForm(){pcSel={};if($('#fFixedRoute')){$('#fFixedRoute').checked=true;$('#fFixedRoute').dataset.manual=''}editing=null;curPhotos=[];saManual=[];saNotes={};saCats={};saAddOpen='';saAddDraft={};if($('#fSaList'))$('#fSaList').dataset.v99='';rgOn=true;rgSel=null;rgMissNotes={};swItems=[];wkLeave=[];wkObs=[];if(typeof lvRender==='function')lvRender();draftPhotoSig='';gps=null;if($('#fRsShow'))$('#fRsShow').checked=false;if($('#fSaShow')){$('#fSaShow').checked=false;$('#fSaShow').dataset.ready=''}$('#fDate').value=today();$('#fTime').value=nowTime();if($('#fCircle'))$('#fCircle').value=JDC.circle;XC_KEYS.forEach(k=>{const u=XC_UI[k];if($(u.on))$(u.on).checked=false;if($(u.other)){$(u.other).value='';$(u.other).style.display='none'}$$(u.work+' input').forEach(i=>{i.checked=false;const l=i.closest('.chip');if(l)l.classList.remove('on')})});['#fWstVehicle','#fWstSacks','#fOthCircle','#fOthPlace'].forEach(x=>{if($(x))$(x).value=''});renderXcAll();{const ap=activePlaces();$('#fPlace').value=ap.length===1?ap[0].id:''}
   $$('#fWork input').forEach(i=>{i.checked=false;i.closest('.chip').classList.remove('on')});$('#fWorkOther').value='';$('#fWorkOther').style.display='none';renderDailyChips();
   ['#fWorkers','#fWaste','#fNotes','#fMassOther','#fMassPlace','#fMassWard','#fMassArea','#fCrewOther','#fSpFrom','#fSpTo','#fSpCrewOther'].forEach(s=>{if($(s))$(s).value=''});$$('#fSpCrew input').forEach(i=>i.checked=false);$('#fWorkers').dataset.manual='';$$('#fCrew input').forEach(i=>i.checked=false);renderCrewChips();$('#fDaily').checked=true;$('#fMass').checked=false;$('#fSpecial').checked=false;if($('#fNight'))$('#fNight').checked=false;if($('#fNightOther')){$('#fNightOther').value='';$('#fNightOther').style.display='none'}if($('#fNightWork')){$$('#fNightWork input').forEach(i=>{i.checked=false;const l=i.closest('.chip');if(l)l.classList.remove('on')});renderNightChips();}$('#fType').value='';$$('#fMassWork input').forEach(i=>i.checked=false);renderMassChips();syncMassForm();$('#fWasteUnit').selectedIndex=0;setTeamMode('group');renderFormPhotos();renderGPS();clearNoForm();renderFormSa();refreshFormOrd();
   $('#formTitle').innerHTML='📝 പുതിയ ജോലി <span class="en">(New Work Entry)</span>';$('#cancelEdit').style.display='none';resetFormReview();renderCirclePickers()}
 $('#cancelEdit').onclick=()=>{resetForm();show('v-dash')};
-async function editEntry(e){resetForm();editing=e;if(e.placeId&&!isActivePlace(places.find(p=>p.id===e.placeId)))renderPlaces();$('#fDate').value=e.date;resetFormReview();$('#fTime').value=e.time||'';if($('#fCircle'))$('#fCircle').value=circleName(e.circle);$('#fPlace').value=e.placeId||'';
+async function editEntry(e){resetForm();editing=e;pcSel=pcNormMap(e.phCap);if(e.placeId&&!isActivePlace(places.find(p=>p.id===e.placeId)))renderPlaces();$('#fDate').value=e.date;resetFormReview();$('#fTime').value=e.time||'';if($('#fCircle'))$('#fCircle').value=circleName(e.circle);$('#fPlace').value=e.placeId||'';
   renderDailyChips();$$('#fWork input').forEach(i=>{i.checked=(e.works||[]).includes(i.value);i.closest('.chip').classList.toggle('on',i.checked)});$('#fWorkOther').value=e.workOther||'';$('#fWorkOther').style.display=(e.works||[]).includes('other')?'block':'none';
   $('#fWorkers').value=e.workers??'';$('#fWaste').value=e.waste??'';if(e.wasteUnit)$('#fWasteUnit').value=e.wasteUnit;$('#fNotes').value=e.notes||'';gps=e.gps||null;renderGPS();
   {const g=e.routeGrid;rgOn=g?!!g.show:true;rgSel=g&&g.show&&Array.isArray(g.routes)?g.routes.map(r=>r.id):null;rgMissNotes=rgMissNorm(e.routeGrid&&e.routeGrid.mn);if($('#fFixedRoute')){$('#fFixedRoute').checked=fixedRouteOf(e);$('#fFixedRoute').dataset.manual=''}swLoadFromEntry(e);wkLeave=lvNorm(e.wkLeave);wkObs=obsNorm(e.wkObs);if(typeof lvRender==='function')lvRender()}
@@ -2748,7 +2749,7 @@ let saveBusy=false;$('#saveBtn').onclick=async()=>{if(saveBusy)return;if(typeof 
     else if(thumbP&&thumbP.id!==editing?.thumbId){try{thumb=(await toCanvasBlob(await loadImage(thumbP.src),240,0.6)).c.toDataURL('image/jpeg',0.6)}catch(e){}}
     const data={date:$('#fDate').value||today(),time:$('#fTime').value,placeId:pl.id,placeName:pl.name,area:pl.area||'',ward:pl.ward||'',circle:circleName($('#fCircle')&&$('#fCircle').value),works,workLabels:works.filter(w=>w!=='other').map(id=>dailyById(id)?.ml||id),workOther:daily?$('#fWorkOther').value.trim():'',fixedRoute:!!($('#fFixedRoute')&&$('#fFixedRoute').checked),cats:[...(daily?['daily']:[]),...(night?['night']:[]),...mKind,...xcSel],xcWorks:xcW,xcLabels:xcL,xcOther:xcO,wstVehicle:xcOn('wst')?$('#fWstVehicle').value.trim().slice(0,30):'',wstSacks:xcOn('wst')&&$('#fWstSacks').value!==''?+$('#fWstSacks').value:null,othCircle:xcOn('oth')?circleName($('#fOthCircle').value)===JDC.circle&&!$('#fOthCircle').value.trim()?'':$('#fOthCircle').value.trim().slice(0,80):'',othPlace:xcOn('oth')?$('#fOthPlace').value.trim().slice(0,160):'',...(spOn?{spFrom:$('#fSpFrom').value||'',spTo:$('#fSpTo').value||'',spCrew:spIds,spCrewNames:spIds.map(id=>crewById(id)?.name||id),spCrewOther:$('#fSpCrewOther').value.trim().slice(0,500)}:{}),mass,massWorks:mIds,massLabels:mIds.map(id=>massById(id)?.ml||id),massOther:mOther,oneOff,massKind:mKind,massPlace:mPlace,massWard:mWard,massArea:mArea,nightWorks:nWorks,nightLabels:nWorks.filter(w=>w!=='other').map(id=>nightById(id)?.ml||id),nightOther:nWorks.includes('other')||nOther?nOther:'',crew:cIds,crewNames:cIds.map((id,i)=>crewById(id)?.name||(editing?.crewNames||[])[(editing?.crew||[]).indexOf(id)]||id),crewOther:$('#fCrewOther').value.trim().slice(0,500),
       workers:$('#fWorkers').value===''?null:+$('#fWorkers').value,waste:$('#fWaste').value===''?null:+$('#fWaste').value,wasteUnit:$('#fWasteUnit').value,notes:$('#fNotes').value.trim(),gps:gps||null,
-      photoCount:workLive.length,hasBefore:workLive.some(p=>p.kind==='before'),hasAfter:workLive.some(p=>p.kind==='after'),hasPresent:workLive.some(p=>p.kind==='present'),hasRoute:workLive.some(p=>isRoutePhoto(p)&&!p.sw),hasSwPhoto:workLive.some(p=>!!p.sw),teamMode,teamPhotoCount:teamPhotosOf(live).length,thumb,thumbId:thumbP?.id||'',updatedAt:serverTimestamp(),date:entryDate,squadAlerts:saSnapshotFromForm(),...noSnapshotFromForm(),...rpSnapshotFromForm(entryDate) ,...rgSnapshotFromForm(),...swSnapshotFromForm(),...lvSnapshotFromForm(),...owSnapshotFromForm()};Object.assign(data,ordSnapshotFromForm(entryDate,data.cats||[]));
+      photoCount:workLive.length,hasBefore:workLive.some(p=>p.kind==='before'),hasAfter:workLive.some(p=>p.kind==='after'),hasPresent:workLive.some(p=>p.kind==='present'),hasRoute:workLive.some(p=>isRoutePhoto(p)&&!p.sw),hasSwPhoto:workLive.some(p=>!!p.sw),teamMode,teamPhotoCount:teamPhotosOf(live).length,thumb,thumbId:thumbP?.id||'',updatedAt:serverTimestamp(),date:entryDate,squadAlerts:saSnapshotFromForm(),...noSnapshotFromForm(),...rpSnapshotFromForm(entryDate) ,...rgSnapshotFromForm(),...swSnapshotFromForm(),...lvSnapshotFromForm(),...owSnapshotFromForm(),...pcSnapshotFromForm()};Object.assign(data,ordSnapshotFromForm(entryDate,data.cats||[]));
     if(editing&&hasStoredType(editing)){data.placeType=editing.placeType||'';data.placeTypeOther=editing.placeTypeOther||''}
     ensureCircleInList(data.circle);if(data.othCircle)ensureCircleInList(data.othCircle);
     persistDraft();
@@ -3184,6 +3185,7 @@ async function preparePrintSheet(html,meta,orient){
   packPhotoRows(ps);
   diaryPrintSections(ps,meta);
   document.body.classList.add('pf');
+  fitWrappedPhotoLabels(ps);
   layoutPrintRouteSummary(ps,(typeof orient==='string'&&orient)||(meta&&meta.printOrient)||undefined);/* v88: build both portrait- and landscape-balanced route summaries; print CSS shows the one matching the page orientation */
   return ps}
 async function printFormal(html,meta){
@@ -3268,9 +3270,9 @@ function qrPairHTML(officerUrl,publicUrl,size){if(!officerUrl&&!publicUrl)return
 function rateStars(rating){const n=rating==='good'?3:rating==='ok'?2:rating==='bad'?1:0;if(!n&&rating)return '';return `<span class="rtstars">${'★'.repeat(n)}${'☆'.repeat(Math.max(0,3-n))}</span>`}
 function stampLine(e){const bits=[];if(e.date)bits.push(fmtDate(e.date));if(e.time)bits.push(e.time);if(e.placeName)bits.push(e.placeName);
   if(e.gps&&e.gps.lat!=null)bits.push(`${(+e.gps.lat).toFixed(5)}, ${(+e.gps.lng).toFixed(5)}${e.gps.acc?` ±${Math.round(e.gps.acc)} m`:''}`);return bits.join(' · ')}
-function baFrame(p,e,ml,en,hideWk){if(!p)return `<figure class="ba-ph empty"><div class="ba-lbl">${esc(ml)} <i>${esc(en)}</i></div><div class="ba-miss">ഫോട്ടോ ഇല്ല<br><i>No photo recorded</i></div></figure>`;
+function baFrame(p,e,ml,en,hideWk){if(!p)return `<figure class="ba-ph empty"><div class="ba-lbl">${esc(ml)}${en?` <i>${esc(en)}</i>`:''}</div><div class="ba-miss">ഫോട്ടോ ഇല്ല<br><i>No photo recorded</i></div></figure>`;
   const when=photoTakenLine(p)||[e.date?fmtDate(e.date):'',e.time].filter(Boolean).join(' · ');
-  return `<figure class="ba-ph"><div class="ba-lbl">${esc(ml)} <i>${esc(en)}</i></div><img src="${p.url||p.data||p.src||''}" alt="${esc(ml)}"><figcaption>${esc(when)}${rpCapHTML(p,e)}${wkCapHTML(p,hideWk,e)}${phNoteHTML(p)}</figcaption></figure>`}
+  return `<figure class="ba-ph"><div class="ba-lbl">${esc(ml)}${en?` <i>${esc(en)}</i>`:''}</div><img src="${p.url||p.data||p.src||''}" alt="${esc(ml)}"><figcaption>${esc(when)}${rpCapHTML(p,e)}${wkCapHTML(p,hideWk,e)}${phNoteHTML(p)}</figcaption></figure>`}
 function teamBlockHTML(e,photos){const tp=teamPhotosOf(photos);if(!tp.length)return '';
   const group=tp.filter(p=>isTeamGroupKind(p.kind)),singles=tp.filter(p=>p.kind==='team_single');
   const frame=(p,group)=>{const src=p.url||p.data||p.src||'';const when=photoTakenLine(p);const name=!group?teamNameOf(p):'';const note=phNoteOf(p);
@@ -3281,15 +3283,17 @@ function teamBlockHTML(e,photos){const tp=teamPhotosOf(photos);if(!tp.length)ret
   if(group.length)h+=`<div class="team-row ba-row${group.length>1?' pair':''}">`+group.map(p=>frame(p,true)).join('')+`</div>`;
   if(singles.length)h+=`<div class="team-grid">`+singles.map(p=>frame(p,false)).join('')+`</div>`;
   return h+'</div>'}
-function photoKindPacksHTML(e,list,hideCatWk){const sections=[{k:'before',ml:'മുമ്പ്',en:'Before'},{k:'after',ml:'ശേഷം',en:'After'},{k:'present',ml:'ഇപ്പോഴത്തെ അവസ്ഥ',en:'Present status'}];
+function photoKindPacksHTML(e,list,hideCatWk){const sections=[{k:'before',ml:'മുമ്പ്',en:'Before'},{k:'after',ml:'ശേഷം',en:'After'},{k:'present',ml:PC_DEF.ml,en:PC_DEF.en}];
   const known=new Set(sections.map(s=>s.k));
   const extra=[...new Set((list||[]).map(p=>p.kind).filter(k=>k&&!known.has(k)&&!isTeamKind(k)&&!isRouteKind(k)))];
   extra.forEach(k=>{const t=PH_KIND[k];sections.push({k,ml:(t&&t[1])||k,en:(t&&t[2])||k})});
   let h='';
   for(const s of sections){const items=(list||[]).filter(p=>p.kind===s.k);if(!items.length)continue;
     const packWk=hideCatWk?'':wkPackHTML(items,e);
-    h+=`<div class="ba-pack ba-${s.k}"><div class="rp-sub">${s.ml} <i>${s.en}</i></div>${packWk}`;
-    h+=`<div class="ba-grid">${items.map(p=>baFrame(p,e,s.ml,s.en,!!(hideCatWk||packWk))).join('')}</div></div>`}
+    const caps=items.map(p=>s.k==='present'?pcPairFor(p,e,{ml:s.ml,en:s.en}):{ml:s.ml,en:s.en});
+    const same=caps.every(c=>c.ml===caps[0].ml);
+    h+=`<div class="ba-pack ba-${s.k}"><div class="rp-sub">${esc(caps[0].ml)}${caps[0].en?` <i>${esc(caps[0].en)}</i>`:''}</div>${packWk}`;
+    h+=`<div class="ba-grid">${items.map((p,i)=>{const c=same?caps[0]:caps[i];return baFrame(p,e,c.ml,c.en,!!(hideCatWk||packWk))}).join('')}</div></div>`}
   return h}
 function photoFramesHTML(e,photos,opts){const ph=(photos||[]).slice().sort(phSort);
   let work=ph.filter(p=>!isTeamKind(p.kind));
@@ -3324,6 +3328,26 @@ function packPhotoRows(root){if(!root||!root.querySelectorAll)return;
       if(jsPdf){for(let i=0;i<buf.length;i+=3){const sl=buf.slice(i,i+3);const row=document.createElement('div');row.className='ba-row ba-row-port'+(sl.length<3?' odd':'');sl.forEach(x=>row.appendChild(x.fig));pack.appendChild(row)}return}
       const row=document.createElement('div');row.className='ba-row ba-row-port';buf.forEach(x=>row.appendChild(x.fig));pack.appendChild(row)};
     let buf=[],k=null;for(const it of items){if(k&&it.kind!==k){flush(buf,k);buf=[]}k=it.kind;buf.push(it)}flush(buf,k||'port')})}
+/* v107: a wrapped photo caption (2+ lines, e.g. 'പ്രവർത്തന പുരോഗതി Work in progress' or a long custom caption)
+   makes its photo block taller; shrink that photo by the extra caption height (same aspect ratio) so the block keeps
+   the height it had with a one-line caption and never crosses the jsPDF / print page boundary. */
+function fitWrappedPhotoLabels(root){if(!root||!root.querySelectorAll)return;
+  root.querySelectorAll('.ba-ph').forEach(fig=>{const lbl=fig.querySelector(':scope > .ba-lbl'),img=fig.querySelector(':scope > img');
+    if(!lbl||!img||fig.closest('.sw-pack'))return;
+    const h=lbl.getBoundingClientRect().height;if(!h)return;
+    const pw=lbl.style.whiteSpace,po=lbl.style.overflowWrap;lbl.style.whiteSpace='nowrap';lbl.style.overflowWrap='normal';
+    const one=lbl.getBoundingClientRect().height;lbl.style.whiteSpace=pw;lbl.style.overflowWrap=po;
+    const extra=Math.ceil(h-one);if(extra<=1){if(img.dataset.lblFit){img.style.removeProperty('max-height');delete img.dataset.lblFit}return}
+    if(img.dataset.lblFit)img.style.removeProperty('max-height');
+    const cur=img.getBoundingClientRect().height;if(!cur)return;
+    const target=Math.max(90,Math.round(cur-extra));if(target>=cur)return;
+    img.style.setProperty('max-height',target+'px','important');img.dataset.lblFit=String(extra);img.dataset.lblMax=String(target)});
+  /* containRasterImgs() rewrites inline max-height without !important, which drops the fitted value – call this again after it */
+  root.querySelectorAll('.ba-ph img[data-lbl-fit]').forEach(img=>{if(img.dataset.lblMax)img.style.setProperty('max-height',img.dataset.lblMax+'px','important')})}
+function keepFittedPhotoLabels(root){if(!root||!root.querySelectorAll)return;
+  root.querySelectorAll('.ba-ph').forEach(fig=>{const img=fig.querySelector(':scope > img');if(!img||!img.dataset.lblFit)return;
+    const extra=+img.dataset.lblFit||0;const cur=img.getBoundingClientRect().height;if(!cur||!extra)return;
+    const target=Math.max(90,Math.round(cur-extra));if(target>=cur)return;img.dataset.lblMax=String(target);img.style.setProperty('max-height',target+'px','important')})}
 async function layoutReportPhotos(root){if(!root)return;await Promise.all([...root.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));packPhotoRows(root)}
 function monthBarsHTML(list,month){if(!month||!/^\d{4}-\d{2}$/.test(month))return '';
   const [y,mo]=month.split('-').map(Number);const dim=new Date(y,mo,0).getDate();
@@ -3532,7 +3556,9 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
   const sheet=document.createElement('div');sheet.className='pdfpage'+(meta?' fsheet':'');sheet.innerHTML=html;document.body.appendChild(sheet);packPage1Core(sheet);fitPdfPageWidth(sheet,W);
   await Promise.race([Promise.all([...sheet.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):0)),new Promise(r=>setTimeout(r,20000))]);
   packPhotoRows(sheet);
+  fitWrappedPhotoLabels(sheet);
   containRasterImgs(sheet);
+  keepFittedPhotoLabels(sheet);
   coverRasterImgs(sheet);
   hoistRsPdf(sheet);
   balanceRouteSummary(sheet,PAGE_H,W);
@@ -3611,7 +3637,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
     if(lastH>PAGE_H*0.22||(!fitsW&&!tight))break;
     pages[pages.length-2]=prev.concat(last);pages.pop()}
   /* Keep the Team block on its own page immediately before the before/after section (including when both sit inside a .dr-e / .rp-e wrapper). */
-  {const isBaEl=el=>el&&el.classList&&!el.classList.contains('teamblk')&&!el.classList.contains('team-row')&&(el.classList.contains('ba-pack')||el.classList.contains('ba-cat')||el.classList.contains('ba-cat-h')||el.classList.contains('ba-row')||el.classList.contains('rp-ph')||(el.classList.contains('rp-sub')&&/മുമ്പ്|ശേഷം|Before|After|ഇപ്പോഴത്തെ അവസ്ഥ|Present status/.test(el.textContent||'')));
+  {const isBaEl=el=>el&&el.classList&&!el.classList.contains('teamblk')&&!el.classList.contains('team-row')&&(el.classList.contains('ba-pack')||el.classList.contains('ba-cat')||el.classList.contains('ba-cat-h')||el.classList.contains('ba-row')||el.classList.contains('rp-ph')||(el.classList.contains('rp-sub')&&/മുമ്പ്|ശേഷം|Before|After|ഇപ്പോഴത്തെ അവസ്ഥ|Present status|പ്രവർത്തന പുരോഗതി|Work in progress|ശുചീകരണ|Cleaning/.test(el.textContent||'')));
     const hasTeam=el=>el&&(el.classList.contains('teamblk')||!!el.querySelector?.('.teamblk'));
     const hasBa=el=>el&&(isBaEl(el)||[...el.querySelectorAll('.rp-sub,.ba-row,.rp-ph')].some(isBaEl));
     const splitTeamBa=el=>{if(!el||!el.children||!el.children.length)return [el];
@@ -5022,3 +5048,48 @@ function initV106Ui(){if(initV106Ui.ok)return;initV106Ui.ok=1;const vn=$('#v-new
   vn.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;const i=ev.target.closest&&ev.target.closest('input.ow-name');if(!i)return;ev.preventDefault();owAddTyped(i.dataset.owname)});
 }
 initV106Ui();
+
+/* ===== v107 (t396u/t397u): caption of 'present' photos (was fixed 'ഇപ്പോഴത്തെ അവസ്ഥ / Present status') is selectable =====
+   Default 'പ്രവർത്തന പുരോഗതി (Work in progress)'. Built-in choices + the user's own saved captions (localStorage 'bhPhCaps').
+   The chosen caption is kept per photo section (category) on the entry as phCap {section: caption}; entries without phCap print the new default.
+   Before / After photo kinds and their upload slots are unchanged. */
+const PC_BUILTIN=[{ml:'പ്രവർത്തന പുരോഗതി',en:'Work in progress'},{ml:'ശുചീകരണ പ്രവർത്തനം',en:'Cleaning work'},{ml:'നടന്ന ശുചീകരണം',en:'Cleaning carried out'},{ml:'ശുചീകരണത്തിനു ശേഷം',en:'After cleaning'},{ml:'ശുചീകരണത്തിനു മുൻപ്',en:'Before cleaning'},{ml:'ഇപ്പോഴത്തെ അവസ്ഥ',en:'Present status'}];
+const PC_DEF=PC_BUILTIN[0],PC_MAX=40,PC_SAVED_MAX=20;
+let pcSel={};
+const pcClean=s=>String(s||'').replace(/\s+/g,' ').trim().slice(0,PC_MAX);
+function pcNormMap(m){const o={};if(m&&typeof m==='object')for(const k in m){const v=pcClean(m[k]);if(v&&/^[\w-]{1,60}$/.test(k))o[k]=v}return o}
+function pcSaved(){try{const j=JSON.parse(localStorage.getItem('bhPhCaps')||'[]');return Array.isArray(j)?[...new Set(j.map(pcClean).filter(Boolean))].filter(x=>!PC_BUILTIN.some(b=>b.ml===x)).slice(0,PC_SAVED_MAX):[]}catch(e){return []}}
+function pcSaveList(l){try{localStorage.setItem('bhPhCaps',JSON.stringify(l.slice(0,PC_SAVED_MAX)))}catch(e){}}
+function pcEnOf(ml){const b=PC_BUILTIN.find(x=>x.ml===ml);return b?b.en:''}
+function pcCapOf(p,e){const m=pcNormMap(e&&e.phCap);if(!p||!Object.keys(m).length)return '';
+  if(m[p.id])return m[p.id];const c=workPhotoCat(p,e);if(c&&m[c])return m[c];if(!c&&m.uncat)return m.uncat;return ''}
+function pcPairFor(p,e,fb){const ml=pcCapOf(p,e);if(!ml)return fb;return {ml,en:pcEnOf(ml)}}
+function pcFormSel(sec){return pcClean(pcSel[sec])||PC_DEF.ml}
+function pcPickerHTML(sec){const cur=pcFormSel(sec),saved=pcSaved();
+  const chip=(ml,en,custom)=>'<button type="button" class="pc-chip'+(ml===cur?' on':'')+(custom?' pc-custom':'')+'" data-pcpick="'+esc(sec)+'" data-ml="'+esc(ml)+'" aria-pressed="'+(ml===cur)+'"><span>'+(ml===cur?'✓ ':'')+esc(ml)+'</span>'+(en?'<small class="en">'+esc(en)+'</small>':'')+'</button>';
+  return '<div class="pc-box" data-pcsec="'+esc(sec)+'"><div class="pc-h">🏷️ ഫോട്ടോയ്ക്ക് മുകളിലെ തലക്കെട്ട് <span class="en">(Caption above the photo)</span></div>'
+    +'<div class="pc-chips">'+PC_BUILTIN.map(b=>chip(b.ml,b.en,false)).join('')+saved.map(x=>chip(x,'',true)).join('')+'</div>'
+    +(saved.length?'<div class="pc-saved"><span class="pc-sl">സേവ് ചെയ്തവ നീക്കാൻ <span class="en">(Remove a saved caption)</span></span>'+saved.map(x=>'<button type="button" class="pc-del" data-pcdel="'+esc(x)+'" aria-label="remove '+esc(x)+'">✕ '+esc(x)+'</button>').join('')+'</div>':'')
+    +'<div class="pc-add"><input type="text" class="pc-in" lang="ml" maxlength="'+PC_MAX+'" data-pcin="'+esc(sec)+'" placeholder="സ്വന്തം തലക്കെട്ട് എഴുതുക (Type your own caption)"><button type="button" class="pc-save" data-pcadd="'+esc(sec)+'">＋ ചേർത്ത് സേവ് ചെയ്യുക</button></div></div>'}
+function pcRefresh(){document.querySelectorAll('#v-new .pc-box').forEach(b=>{b.outerHTML=pcPickerHTML(b.dataset.pcsec)})}
+function pcAddCustom(sec){const inp=document.querySelector('#v-new input.pc-in[data-pcin="'+sec+'"]');const v=pcClean(inp&&inp.value);if(!v)return toast('⚠️ തലക്കെട്ട് എഴുതുക (Type a caption)');
+  if(!PC_BUILTIN.some(b=>b.ml===v)){const l=pcSaved().filter(x=>x!==v);l.unshift(v);pcSaveList(l)}
+  pcSel[sec]=v;if(inp)inp.value='';pcRefresh();persistDraft();toast('✅ തലക്കെട്ട് ചേർത്തു: '+v,2500)}
+function pcSnapshotFromForm(){const phCap={};
+  curPhotos.filter(p=>!p.removed&&p.kind==='present'&&!isTeamKind(p.kind)&&!isRouteKind(p.kind)).forEach(p=>{const v=pcClean(pcSel[p.id]);if(v&&v!==PC_DEF.ml)phCap[p.id]=v});
+  const out={};if(Object.keys(phCap).length)out.phCap=phCap;else if(editing&&editing.phCap)out.phCap={};return out}
+function initV107Ui(){if(initV107Ui.ok)return;initV107Ui.ok=1;const vn=$('#v-new');if(!vn)return;
+  vn.addEventListener('click',ev=>{const t=ev.target;if(!t||!t.closest)return;
+    const pk=t.closest('[data-pcpick]');if(pk){ev.preventDefault();pcSel[pk.dataset.pcpick]=pcClean(pk.dataset.ml);pcRefresh();persistDraft();return}
+    const ad=t.closest('[data-pcadd]');if(ad){ev.preventDefault();pcAddCustom(ad.dataset.pcadd);return}
+    const dl=t.closest('[data-pcdel]');if(dl){ev.preventDefault();const vals={};document.querySelectorAll('#v-new input.pc-in').forEach(i=>vals[i.dataset.pcin]=i.value);pcSaveList(pcSaved().filter(x=>x!==dl.dataset.pcdel));pcRefresh();document.querySelectorAll('#v-new input.pc-in').forEach(i=>{if(vals[i.dataset.pcin])i.value=vals[i.dataset.pcin]});return}});
+  vn.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;const i=ev.target.closest&&ev.target.closest('input.pc-in');if(!i)return;ev.preventDefault();pcAddCustom(i.dataset.pcin)});
+}
+initV107Ui();
+
+/* ===== v107 (t400u): the separate Before / After upload option is removed from the entry form – one photo flow ('present') with a caption picker per photo =====
+   Legacy before / after photos already saved stay visible when the entry is edited (can be removed, not added) and print exactly as before. */
+function pcLegacySlotHTML(cat,kind,uncat){const t=PH_KIND[kind];
+  return '<div class="phgroup pc-legacy" data-legacy="'+esc(kind)+'"><div class="phlabel"><span class="dot '+esc(kind)+'"></span><span class="phtxt">'+esc(t[1])+' <span class="en">('+esc(t[2])+' – saved earlier)</span></span></div><div class="photos" id="ph-'+(uncat?'uncat-':esc(cat)+'-')+esc(kind)+'"></div></div>'}
+function pcHasLegacy(cat,kind,infer){return curPhotos.some(p=>!p.removed&&p.kind===kind&&!isTeamKind(p.kind)&&!isRouteKind(p.kind)&&!p.sw&&(phCatOf(p)===cat||(!phCatOf(p)&&infer===cat)))}
+function pcPhotoPickHTML(p){if(!p||p.kind!=='present'||isTeamKind(p.kind)||isRouteKind(p.kind))return '';return pcPickerHTML(p.id)}
