@@ -1,4 +1,4 @@
-const APP_VER='v108';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v109';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1755,15 +1755,16 @@ function swBind(){const w=$('#fRgWrap');if(!w||swBind.ok)return;swBind.ok=1;
   });
   w.addEventListener('input',ev=>{const o=ev.target.closest&&ev.target.closest('[data-swwo]');if(o){const it=swItems.find(x=>x.id===o.dataset.swwo);if(it){it.wo=o.value.slice(0,SW_WO_MAX);persistDraft()}return}
     const t=ev.target.closest&&ev.target.closest('[data-swtitle]');if(!t)return;const it=swItems.find(x=>x.id===t.dataset.swtitle);if(it)it.title=t.value.slice(0,SW_TITLE_MAX)})}
+const SW_CAP={noCnt:true};/* v109 (t407u) */
 /* v101 (t375u/t376u): one special job – its own heading, work type, route / place, names and Before / After pairs */
 function swBlockHTML(e,ph,item,routeName,placeNames,no,total){
   const kOrd=p=>p.kind==='before'?0:p.kind==='after'?1:2;ph=ph.slice().sort((a,b)=>kOrd(a)-kOrd(b)||((+a.ts||0)-(+b.ts||0)));
   const be=ph.filter(p=>p.kind==='before'),af=ph.filter(p=>p.kind==='after'),ot=ph.filter(p=>p.kind!=='before'&&p.kind!=='after');
   const pk=ph.filter(p=>!grpPhoto(p,e)),shared=pk.length>0&&pk.every(p=>wkHas(p.wk)&&wkSig(p.wk)===wkSig(pk[0].wk));
   const n=Math.max(be.length,af.length);let rows='';
-  for(let i=0;i<n;i++)rows+=`<div class="ba-row pair sw-pair">${baFrame(be[i]||null,e,'മുമ്പ്','Before',shared)}${baFrame(af[i]||null,e,'ശേഷം','After',shared)}</div>`;
+  for(let i=0;i<n;i++)rows+=`<div class="ba-row pair sw-pair">${baFrame(be[i]||null,e,'മുമ്പ്','Before',shared,SW_CAP)}${baFrame(af[i]||null,e,'ശേഷം','After',shared,SW_CAP)}</div>`;
   for(let i=0;i<ot.length;i+=2){const a=ot[i],b=ot[i+1];const lb=p=>{const t=PH_KIND[p.kind];if(p.kind==='present'){const c=pcPairFor(p,e,PC_DEF);return [c.ml,c.en]}return [(t&&t[1])||'ഫോട്ടോ',(t&&t[2])||'Photo']};
-    rows+=`<div class="ba-row pair sw-pair">${baFrame(a,e,...lb(a),shared)}${b?baFrame(b,e,...lb(b),shared):''}</div>`}
+    rows+=`<div class="ba-row pair sw-pair">${baFrame(a,e,...lb(a),shared,SW_CAP)}${b?baFrame(b,e,...lb(b),shared,SW_CAP):''}</div>`}
   if(!rows)return '';
   const pids=[];(item.p||[]).forEach(id=>{if(!pids.includes(id))pids.push(id)});ph.forEach(p=>{const id=(e.phPlaces||{})[p.id];if(id&&!pids.includes(id))pids.push(id)});
   const pn=pids.map(id=>placeNames[id]||((e.rpStats&&e.rpStats[id]&&e.rpStats[id].n)||'')).filter(Boolean).join(', ');
@@ -1790,7 +1791,7 @@ function swViewHTML(e,photos){const sw=(photos||[]).filter(p=>p&&p.sw&&!isTeamKi
   const L=(Array.isArray(e&&e.swItems)?e.swItems:[]).filter(x=>x&&x.i);const items=L.filter(it=>sw.some(p=>p.sw===it.i)).map(it=>({it,ph:sw.filter(p=>p.sw===it.i)}));
   const orphan=sw.filter(p=>!L.some(it=>it.i===p.sw));if(orphan.length)items.push({it:{i:'',t:''},ph:orphan});
   return `<div class="sw-view"><div class="rp-sub">⭐ പ്രത്യേക ജോലി <span class="en">(Special work)</span></div>${items.map(x=>{const ty=swTypeText(x.it.w,x.it.wo),t=swCleanTitle(x.it.t)||ty||'പ്രത്യേക ജോലി';const who=wkMergeList(x.ph.map(p=>p.wk));
-    return `<div class="sw-vi"><div class="sw-vh"><b>${esc(t)}</b>${ty&&ty!==t?` · 🛠️ ${esc(ty)}`:''}${x.it.d?' <span class="sw-done">✓ ചെയ്തു</span>':''}</div>${wkHas(who)?`<div class="sw-who">${esc(wkTextE(who,e))}</div>`:''}<div class="rp-ph">${x.ph.map(p=>`<figure><img data-ph="${esc(p.id||'')}" alt="" decoding="async" data-cap="${esc(p.kind==='before'?'മുമ്പ്':p.kind==='after'?'ശേഷം':'ഫോട്ടോ')}"><figcaption>${p.kind==='before'?'മുമ്പ് (Before)':p.kind==='after'?'ശേഷം (After)':''}</figcaption>${rpCapHTML(p,e)}${phNoteHTML(p)}</figure>`).join('')}</div></div>`}).join('')}</div>`}
+    return `<div class="sw-vi"><div class="sw-vh"><b>${esc(t)}</b>${ty&&ty!==t?` · 🛠️ ${esc(ty)}`:''}${x.it.d?' <span class="sw-done">✓ ചെയ്തു</span>':''}</div>${wkHas(who)?`<div class="sw-who">${esc(wkTextE(who,e))}</div>`:''}<div class="rp-ph">${x.ph.map(p=>`<figure><img data-ph="${esc(p.id||'')}" alt="" decoding="async" data-cap="${esc(p.kind==='before'?'മുമ്പ്':p.kind==='after'?'ശേഷം':'ഫോട്ടോ')}"><figcaption>${p.kind==='before'?'മുമ്പ് (Before)':p.kind==='after'?'ശേഷം (After)':''}</figcaption>${rpCapHTML(p,e,SW_CAP)}${phNoteHTML(p)}</figure>`).join('')}</div></div>`}).join('')}</div>`}
 function swStatusHTML(e,photos){const L=e&&Array.isArray(e.swItems)?e.swItems:[];if(!L.length)return '';
   const pp=e.phPlaces||{};
   return `<div class="sw-stat"><div class="rp-sub">➕ പ്രത്യേക ജോലി <i>Special work</i></div>`+L.map(it=>{
@@ -2566,7 +2567,8 @@ function rpSnapshotFromForm(entryDate){const live=curPhotos.filter(p=>!p.removed
 function rpCapHTML(p,e,opts){const pid=p&&p.id&&e&&e.phPlaces&&e.phPlaces[p.id];const s0=pid&&e.rpStats&&e.rpStats[pid];if(!s0||!s0.n)return '';const s={...s0,...(omPlace(e,pid)||{})};
   const rn=s.r&&String(s.r).length<=40?`<div class="rp-rn">🛣️ ${esc(s.r)}</div>`:'';
   const nm=opts&&opts.noName?'':`<b>📍 ${esc(s.n)}</b>`;
-  return `<div class="rp-cap">${nm}${rn}<div class="rp-c2"><span class="nw">ഈ ആഴ്ച ${+s.w||0} തവണ</span> · <span class="nw">ഈ മാസം ${+s.m||0} തവണ</span></div>${secCapHTML(s.sx,wkHas(p&&p.wk))}</div>`}
+  const c2=opts&&opts.noCnt?'':`<div class="rp-c2"><span class="nw">ഈ ആഴ്ച ${+s.w||0} തവണ</span> · <span class="nw">ഈ മാസം ${+s.m||0} തവണ</span></div>`;/* v109 (t407u): special-work photos keep place / route / section, not the week / month visit count */
+  return `<div class="rp-cap">${nm}${rn}${c2}${secCapHTML(s.sx,wkHas(p&&p.wk))}</div>`}
 function lvCoverNameSet(e){const s=new Set();lvNorm(e&&e.wkLeave).forEach(x=>(x.nbr||[]).forEach(n=>{const t=String(n||'').trim();if(t)s.add(nameKey(t))}));return s}
 function lvSubNameSet(e){const s=new Set();lvNorm(e&&e.wkLeave).forEach(x=>(x.subs||[]).forEach(n=>{const t=String(n||'').trim();if(t)s.add(nameKey(t))}));return s}
 function lvLeaveNameSet(e){const s=new Set();lvNorm(e&&e.wkLeave).forEach(x=>{const t=String(x.n||'').trim();if(t)s.add(nameKey(t))});return s}
@@ -3270,9 +3272,9 @@ function qrPairHTML(officerUrl,publicUrl,size){if(!officerUrl&&!publicUrl)return
 function rateStars(rating){const n=rating==='good'?3:rating==='ok'?2:rating==='bad'?1:0;if(!n&&rating)return '';return `<span class="rtstars">${'★'.repeat(n)}${'☆'.repeat(Math.max(0,3-n))}</span>`}
 function stampLine(e){const bits=[];if(e.date)bits.push(fmtDate(e.date));if(e.time)bits.push(e.time);if(e.placeName)bits.push(e.placeName);
   if(e.gps&&e.gps.lat!=null)bits.push(`${(+e.gps.lat).toFixed(5)}, ${(+e.gps.lng).toFixed(5)}${e.gps.acc?` ±${Math.round(e.gps.acc)} m`:''}`);return bits.join(' · ')}
-function baFrame(p,e,ml,en,hideWk){if(!p)return `<figure class="ba-ph empty"><div class="ba-lbl">${esc(ml)}${en?` <i>${esc(en)}</i>`:''}</div><div class="ba-miss">ഫോട്ടോ ഇല്ല<br><i>No photo recorded</i></div></figure>`;
+function baFrame(p,e,ml,en,hideWk,capOpts){if(!p)return `<figure class="ba-ph empty"><div class="ba-lbl">${esc(ml)}${en?` <i>${esc(en)}</i>`:''}</div><div class="ba-miss">ഫോട്ടോ ഇല്ല<br><i>No photo recorded</i></div></figure>`;
   const when=photoTakenLine(p)||[e.date?fmtDate(e.date):'',e.time].filter(Boolean).join(' · ');
-  return `<figure class="ba-ph"><div class="ba-lbl">${esc(ml)}${en?` <i>${esc(en)}</i>`:''}</div><img src="${p.url||p.data||p.src||''}" alt="${esc(ml)}"><figcaption>${esc(when)}${rpCapHTML(p,e)}${wkCapHTML(p,hideWk,e)}${phNoteHTML(p)}</figcaption></figure>`}
+  return `<figure class="ba-ph"><div class="ba-lbl">${esc(ml)}${en?` <i>${esc(en)}</i>`:''}</div><img src="${p.url||p.data||p.src||''}" alt="${esc(ml)}"><figcaption>${esc(when)}${rpCapHTML(p,e,capOpts)}${wkCapHTML(p,hideWk,e)}${phNoteHTML(p)}</figcaption></figure>`}
 function teamBlockHTML(e,photos){const tp=teamPhotosOf(photos);if(!tp.length)return '';
   const group=tp.filter(p=>isTeamGroupKind(p.kind)),singles=tp.filter(p=>p.kind==='team_single');
   const frame=(p,group)=>{const src=p.url||p.data||p.src||'';const when=photoTakenLine(p);const name=!group?teamNameOf(p):'';const note=phNoteOf(p);
