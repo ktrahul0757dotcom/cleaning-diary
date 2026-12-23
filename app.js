@@ -1,4 +1,4 @@
-const APP_VER='v107';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v108';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1554,7 +1554,7 @@ function initWkUi(){if(initWkUi.ok||!$('#v-new'))return;initWkUi.ok=1;initWkCrew
 
   $('#v-new').addEventListener('click',ev=>{
     const pk=ev.target.closest('[data-wkpick]');if(pk){ev.preventDefault();ev.stopPropagation();wkpOpen(pk.dataset.wkpick,pk.dataset.r);return}
-    const open=ev.target.closest('[data-wksheet]');if(open){if(ev.target.closest('[data-id],button[aria-label^="remove"]'))return;ev.preventDefault();ev.stopPropagation();wkOpenSheet(open.dataset.wksheet);return}
+    const open=ev.target.closest('[data-wksheet]');if(open){if(ev.target.closest('[data-id],button[aria-label^="remove"],details.pc-fold'))return;/* v108: caption picker inside the route photo card */ev.preventDefault();ev.stopPropagation();wkOpenSheet(open.dataset.wksheet);return}
     const miss=ev.target.closest('[data-wkmiss]');if(miss){ev.preventDefault();wkCycleMissing(miss.dataset.wkmiss);return}
     const meB=ev.target.closest('[data-wkme]'),chip=ev.target.closest('[data-wkchip]'),rn=ev.target.closest('[data-wkrn]'),rr=ev.target.closest('[data-wkrr]');
     const addR=ev.target.closest('[data-wkaddrole]'),prev=ev.target.closest('[data-wkprev]'),pl=ev.target.closest('[data-wkplace]');
@@ -1655,7 +1655,7 @@ function rgSnapshotFromForm(){const ids=rgIds(),R=rtRoutes.filter(r=>ids.include
 const RG_MISS_NOTE_MAX=80;let rgMissNotes={};
 function rgMissNorm(m){const o={};if(m&&typeof m==='object')Object.keys(m).forEach(k=>{const v=String(m[k]||'').trim().slice(0,RG_MISS_NOTE_MAX);if(v)o[k]=v});return o}
 let rgPendOpen=new Set();
-function rgRender(){try{if(typeof wkCommitPending==='function')wkCommitPending();const box=$('#fRgWrap');if(!box)return;
+function rgRender(){try{if(typeof pcRememberFolds==='function')pcRememberFolds();if(typeof wkCommitPending==='function')wkCommitPending();const box=$('#fRgWrap');if(!box)return;
   const has=can.work()&&rtRoutes.some(r=>r.places.length);box.hidden=!has;if(!has)return;
   const chk=$('#fRgShow');if(chk)chk.checked=rgOn;const body=$('#fRgBody');if(!body)return;body.hidden=!rgOn;if(!rgOn){body.innerHTML='';return}
   const ids=rgIds(),all=rtRoutes.filter(r=>r.places.length),tg=new Map();
@@ -1666,7 +1666,7 @@ function rgRender(){try{if(typeof wkCommitPending==='function')wkCommitPending()
   const cam=(pid,lbl)=>`<label class="rg-b">${lbl}<input type="file" accept="image/*" multiple hidden data-kind="route" data-cat="${esc(cat)}" data-rp="${esc(pid)}"></label>`;
   const src=p=>p.thumb||p.src||p.inline||p.url||p.data||'';
   const attPh=pid=>curPhotos.filter(p=>!p.removed&&!isTeamKind(p.kind)&&!p.sw&&p.rp===pid);
-  const thumbs=pid=>attPh(pid).map((p,idx)=>`<div class="rg-th wk-th" data-wksheet="${p.id}"><div class="rg-th-top"><button type="button" class="rg-th-rm" data-id="${p.id}" aria-label="remove photo">×</button><div class="rg-th-img"><img src="${src(p)}" alt="">${gpBadge(p)}</div><div class="rg-th-meta"><span class="rg-th-no">ഫോട്ടോ ${idx+1}</span>${wkBadgeHTML(p)}</div></div>${wkPickHTML(p)}${phNoteFieldHTML(p,'കുറിപ്പ് (ഓപ്ഷണൽ) – ഉദാ: Special Work ഉള്ളതിനാൽ വാരിയില്ല / TRDCL ഇന്റർലോക്ക് മാറ്റുന്നു',true)}</div>`).join('');
+  const thumbs=pid=>attPh(pid).map((p,idx)=>`<div class="rg-th wk-th" data-wksheet="${p.id}"><div class="rg-th-top"><button type="button" class="rg-th-rm" data-id="${p.id}" aria-label="remove photo">×</button><div class="rg-th-img"><img src="${src(p)}" alt="">${gpBadge(p)}</div><div class="rg-th-meta"><span class="rg-th-no">ഫോട്ടോ ${idx+1}</span>${wkBadgeHTML(p)}</div></div>${wkPickHTML(p)}${phNoteFieldHTML(p,'കുറിപ്പ് (ഓപ്ഷണൽ) – ഉദാ: Special Work ഉള്ളതിനാൽ വാരിയില്ല / TRDCL ഇന്റർലോക്ക് മാറ്റുന്നു',true)}${pcRouteFoldHTML(p)}</div>`).join('');
   let h=`<div class="rg-sub">റൂട്ട് തിരഞ്ഞെടുക്കുക <span class="en">(Routes covered by this entry)</span></div><div class="rg-chips">${chips}</div>`;
   const secHead=(sec,places)=>{const dn=places.filter(p=>tg.has(p.id)).length;const t=sec?secToday(sec,wkLeave):null;const who=sec?secWhoHTML(sec,wkLeave):'';
     const warn=t&&t.miss.length?`<div class="rg-secw" role="note">⚠️ ${esc(t.miss.join(', '))} ലീവിലാണ് – പകരം ആളെ നൽകിയിട്ടില്ല. ഫോട്ടോയിൽ പേര് ചേർക്കുക. <span class="en">(On leave, no replacement – add names on the photos.)</span></div>`:'';
@@ -1895,9 +1895,9 @@ function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new 
       const xw=wkHas(x.p.wk)?x.p.wk:((x.tagged||[]).find(q=>wkHas(q.wk))||{}).wk;const wt=!shared&&wkHas(xw)?wkTextE(xw,e):'';
       const when=(()=>{const t=+(x.p.ts||0);if(!t)return '';const d=new Date(t);if(isNaN(d))return '';const p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`})();
       const fit=x.p.__fit;const src=fit?fit.src:phFullSrc(x.p);
-      lst.push(`<figure class="rg-cell rg-ph"${fit&&fit.por?' data-por="1"':''}><div class="rg-box"><img src="${src}" alt=""><span class="rg-ok">✓ അറ്റൻഡ്</span>${''}${more}</div><figcaption>${x.st||`<b>${esc(x.pl.n)}</b>`}${x.cat?`<span class="rg-k">${esc(x.cat)}</span>`:''}${wt?`<span class="rg-w">${esc(wt)}</span>`:''}${x.nt?`<span class="rg-n">കുറിപ്പ്: ${esc(x.nt)}</span>`:''}${obsCaption(e,x.pl.i)}</figcaption></figure>`);
+      lst.push(`<figure class="rg-cell rg-ph"${fit&&fit.por?' data-por="1"':''}>${rgCapHTML(x.p,e)}<div class="rg-box"><img src="${src}" alt=""><span class="rg-ok">✓ അറ്റൻഡ്</span>${''}${more}</div><figcaption>${x.st||`<b>${esc(x.pl.n)}</b>`}${x.cat?`<span class="rg-k">${esc(x.cat)}</span>`:''}${wt?`<span class="rg-w">${esc(wt)}</span>`:''}${x.nt?`<span class="rg-n">കുറിപ്പ്: ${esc(x.nt)}</span>`:''}${obsCaption(e,x.pl.i)}</figcaption></figure>`);
       (x.extra||[]).forEach((q,qi)=>{const qf=q.__fit,qs=qf?qf.src:phFullSrc(q),qn=phNoteOf(q),qw=!shared&&wkHas(q.wk)?wkTextE(q.wk,e):'';
-        lst.push(`<figure class="rg-cell rg-ph rg-more"${qf&&qf.por?' data-por="1"':''}><div class="rg-box"><img src="${qs}" alt=""><span class="rg-ok">✓ ${qi+2}/${x.badgeN}</span></div><figcaption><b>${esc(x.pl.n)}</b>${qw?`<span class="rg-w">${esc(qw)}</span>`:''}${qn?`<span class="rg-n">കുറിപ്പ്: ${esc(qn)}</span>`:''}</figcaption></figure>`)});
+        lst.push(`<figure class="rg-cell rg-ph rg-more"${qf&&qf.por?' data-por="1"':''}>${rgCapHTML(q,e)}<div class="rg-box"><img src="${qs}" alt=""><span class="rg-ok">✓ ${qi+2}/${x.badgeN}</span></div><figcaption><b>${esc(x.pl.n)}</b>${qw?`<span class="rg-w">${esc(qw)}</span>`:''}${qn?`<span class="rg-n">കുറിപ്പ്: ${esc(qn)}</span>`:''}</figcaption></figure>`)});
       return lst});
     const swH='';/* v101: special work moved to its own section (swSectionHTML) */
     secs.push({R,places,done,cells,swH,sharedWk,phs:built.map(x=>x.p?[x.p,...(x.extra||[])]:[]),cs:built.map(x=>x.pl.s||''),hp:built.map(x=>!!(x.p||x.swRef)),pls:built.map(x=>x.pl)})});
@@ -4679,7 +4679,7 @@ async function msBuildPdf(){
 }
 
 /* ---- 5. One-Click Backup & Restore (Settings) ---- */
-const BK_PREFIXES=['lva.','bhWcl.','bhWco.','bhJd','wk.','rg.','sa.','bhSig'];
+const BK_PREFIXES=['lva.','bhWcl.','bhWco.','bhJd','wk.','rg.','sa.','bhSig','bhPhCaps'];
 function bkCollectKeys(){const out={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k)continue;if(BK_PREFIXES.some(p=>k===p||k.startsWith(p)))out[k]=localStorage.getItem(k)}return out}
 function bkRefreshMeta(){
   const box=$('#bkMeta');if(!box)return;
@@ -5062,7 +5062,7 @@ function pcSaved(){try{const j=JSON.parse(localStorage.getItem('bhPhCaps')||'[]'
 function pcSaveList(l){try{localStorage.setItem('bhPhCaps',JSON.stringify(l.slice(0,PC_SAVED_MAX)))}catch(e){}}
 function pcEnOf(ml){const b=PC_BUILTIN.find(x=>x.ml===ml);return b?b.en:''}
 function pcCapOf(p,e){const m=pcNormMap(e&&e.phCap);if(!p||!Object.keys(m).length)return '';
-  if(m[p.id])return m[p.id];const c=workPhotoCat(p,e);if(c&&m[c])return m[c];if(!c&&m.uncat)return m.uncat;return ''}
+  if(m[p.id])return m[p.id];if(isRouteKind(p.kind))return '';const c=workPhotoCat(p,e);if(c&&m[c])return m[c];if(!c&&m.uncat)return m.uncat;return ''}
 function pcPairFor(p,e,fb){const ml=pcCapOf(p,e);if(!ml)return fb;return {ml,en:pcEnOf(ml)}}
 function pcFormSel(sec){return pcClean(pcSel[sec])||PC_DEF.ml}
 function pcPickerHTML(sec){const cur=pcFormSel(sec),saved=pcSaved();
@@ -5071,12 +5071,14 @@ function pcPickerHTML(sec){const cur=pcFormSel(sec),saved=pcSaved();
     +'<div class="pc-chips">'+PC_BUILTIN.map(b=>chip(b.ml,b.en,false)).join('')+saved.map(x=>chip(x,'',true)).join('')+'</div>'
     +(saved.length?'<div class="pc-saved"><span class="pc-sl">സേവ് ചെയ്തവ നീക്കാൻ <span class="en">(Remove a saved caption)</span></span>'+saved.map(x=>'<button type="button" class="pc-del" data-pcdel="'+esc(x)+'" aria-label="remove '+esc(x)+'">✕ '+esc(x)+'</button>').join('')+'</div>':'')
     +'<div class="pc-add"><input type="text" class="pc-in" lang="ml" maxlength="'+PC_MAX+'" data-pcin="'+esc(sec)+'" placeholder="സ്വന്തം തലക്കെട്ട് എഴുതുക (Type your own caption)"><button type="button" class="pc-save" data-pcadd="'+esc(sec)+'">＋ ചേർത്ത് സേവ് ചെയ്യുക</button></div></div>'}
-function pcRefresh(){document.querySelectorAll('#v-new .pc-box').forEach(b=>{b.outerHTML=pcPickerHTML(b.dataset.pcsec)})}
+function pcRefresh(){document.querySelectorAll('#v-new .pc-box').forEach(b=>{const sec=b.dataset.pcsec,fold=b.closest('details.pc-fold');b.outerHTML=fold?pcRoutePickerHTML(sec):pcPickerHTML(sec);if(fold)pcFoldSumUpdate(fold)})}
 function pcAddCustom(sec){const inp=document.querySelector('#v-new input.pc-in[data-pcin="'+sec+'"]');const v=pcClean(inp&&inp.value);if(!v)return toast('⚠️ തലക്കെട്ട് എഴുതുക (Type a caption)');
   if(!PC_BUILTIN.some(b=>b.ml===v)){const l=pcSaved().filter(x=>x!==v);l.unshift(v);pcSaveList(l)}
   pcSel[sec]=v;if(inp)inp.value='';pcRefresh();persistDraft();toast('✅ തലക്കെട്ട് ചേർത്തു: '+v,2500)}
 function pcSnapshotFromForm(){const phCap={};
   curPhotos.filter(p=>!p.removed&&p.kind==='present'&&!isTeamKind(p.kind)&&!isRouteKind(p.kind)).forEach(p=>{const v=pcClean(pcSel[p.id]);if(v&&v!==PC_DEF.ml)phCap[p.id]=v});
+  /* v108 (t404u/t405u): Fixed Route photos – caption only when one is chosen (default: none, so route printouts stay as before) */
+  curPhotos.filter(p=>!p.removed&&isRouteKind(p.kind)).forEach(p=>{const v=pcClean(pcSel[p.id]);if(v)phCap[p.id]=v});
   const out={};if(Object.keys(phCap).length)out.phCap=phCap;else if(editing&&editing.phCap)out.phCap={};return out}
 function initV107Ui(){if(initV107Ui.ok)return;initV107Ui.ok=1;const vn=$('#v-new');if(!vn)return;
   vn.addEventListener('click',ev=>{const t=ev.target;if(!t||!t.closest)return;
@@ -5093,3 +5095,23 @@ function pcLegacySlotHTML(cat,kind,uncat){const t=PH_KIND[kind];
   return '<div class="phgroup pc-legacy" data-legacy="'+esc(kind)+'"><div class="phlabel"><span class="dot '+esc(kind)+'"></span><span class="phtxt">'+esc(t[1])+' <span class="en">('+esc(t[2])+' – saved earlier)</span></span></div><div class="photos" id="ph-'+(uncat?'uncat-':esc(cat)+'-')+esc(kind)+'"></div></div>'}
 function pcHasLegacy(cat,kind,infer){return curPhotos.some(p=>!p.removed&&p.kind===kind&&!isTeamKind(p.kind)&&!isRouteKind(p.kind)&&!p.sw&&(phCatOf(p)===cat||(!phCatOf(p)&&infer===cat)))}
 function pcPhotoPickHTML(p){if(!p||p.kind!=='present'||isTeamKind(p.kind)||isRouteKind(p.kind))return '';return pcPickerHTML(p.id)}
+
+/* ===== v108 (t404u/t405u): the same selectable / saved caption picker for Fixed Route (സ്ഥിര റൂട്ടുകൾ) photos =====
+   Each route photo gets a compact collapsible <details class="pc-fold">. Default for a route photo is 'തലക്കെട്ട് വേണ്ട' (no caption),
+   so existing route printouts look exactly as before unless a caption is chosen. The chosen caption is kept in entry.phCap[photoId]
+   and printed as a dark-green mini header (.rg-cap) above the route photo. */
+const pcFoldOpen=new Set();
+function pcRouteSel(id){return pcClean(pcSel[id])}
+function pcFoldSumText(id){const v=pcRouteSel(id);return v?'🏷️ തലക്കെട്ട്: '+v:'🏷️ തലക്കെട്ട് ചേർക്കുക (വേണമെങ്കിൽ)'}
+function pcRoutePickerHTML(id){const cur=pcRouteSel(id),saved=pcSaved();
+  const chip=(ml,en,custom)=>'<button type="button" class="pc-chip'+(ml===cur?' on':'')+(custom?' pc-custom':'')+(ml?'':' pc-none')+'" data-pcpick="'+esc(id)+'" data-ml="'+esc(ml)+'" aria-pressed="'+(ml===cur)+'"><span>'+(ml===cur?'✓ ':'')+esc(ml||'തലക്കെട്ട് വേണ്ട')+'</span><small class="en">'+esc(ml?en:'None')+'</small></button>';
+  return '<div class="pc-box pc-rbox" data-pcsec="'+esc(id)+'" data-pcroute="1"><div class="pc-h">🏷️ ഫോട്ടോയ്ക്ക് മുകളിലെ തലക്കെട്ട് <span class="en">(Caption above the photo)</span></div>'
+    +'<div class="pc-chips">'+chip('','',false)+PC_BUILTIN.map(b=>chip(b.ml,b.en,false)).join('')+saved.map(x=>chip(x,'',true)).join('')+'</div>'
+    +(saved.length?'<div class="pc-saved"><span class="pc-sl">സേവ് ചെയ്തവ നീക്കാൻ <span class="en">(Remove a saved caption)</span></span>'+saved.map(x=>'<button type="button" class="pc-del" data-pcdel="'+esc(x)+'" aria-label="remove '+esc(x)+'">✕ '+esc(x)+'</button>').join('')+'</div>':'')
+    +'<div class="pc-add"><input type="text" class="pc-in" lang="ml" maxlength="'+PC_MAX+'" data-pcin="'+esc(id)+'" placeholder="സ്വന്തം തലക്കെട്ട് എഴുതുക (Type your own caption)"><button type="button" class="pc-save" data-pcadd="'+esc(id)+'">＋ ചേർത്ത് സേവ് ചെയ്യുക</button></div></div>'}
+function pcRouteFoldHTML(p){if(!p||!isRouteKind(p.kind))return '';const id=p.id;
+  return '<details class="pc-fold" data-pcfold="'+esc(id)+'"'+(pcFoldOpen.has(id)?' open':'')+'><summary class="pc-fold-s'+(pcRouteSel(id)?' has':'')+'">'+esc(pcFoldSumText(id))+'</summary>'+pcRoutePickerHTML(id)+'</details>'}
+function pcFoldSumUpdate(f){const s=f&&f.querySelector(':scope > summary.pc-fold-s');if(!s)return;const id=f.dataset.pcfold;s.textContent=pcFoldSumText(id);s.classList.toggle('has',!!pcRouteSel(id))}
+function pcRememberFolds(){try{document.querySelectorAll('#fRgBody details.pc-fold').forEach(f=>{if(f.open)pcFoldOpen.add(f.dataset.pcfold);else pcFoldOpen.delete(f.dataset.pcfold)})}catch(e){}}
+function rgCapHTML(p,e){const c=p&&isRoutePhoto(p)?pcCapOf(p,e):'';if(!c)return '';const en=pcEnOf(c);return '<div class="rg-cap"><span>'+esc(c)+'</span>'+(en?' <i class="en">'+esc(en)+'</i>':'')+'</div>'}
+(function(){const w=$('#fRgWrap')||document;w.addEventListener('toggle',ev=>{const f=ev.target;if(!f||!f.matches||!f.matches('details.pc-fold'))return;if(f.open)pcFoldOpen.add(f.dataset.pcfold);else pcFoldOpen.delete(f.dataset.pcfold)},true)})();
