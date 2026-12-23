@@ -1,4 +1,4 @@
-const APP_VER='v109';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v110';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3460,7 +3460,7 @@ function footDraw(x,meta,i,n){const W=PDF_PAGE.footW,H=PDF_PAGE.footH;
   x.textAlign='right';x.fillText(meta.id||'',W-2,25);
   diaryFootLine(x,W,37.5)}
 /* v97: the small classic diary line at the very bottom of every page (jsPDF, A4 images; print uses @page @bottom-center) */
-function diaryFootLine(x,W,y){x.save();x.font='9.5px "Noto Sans Malayalam","Inter",sans-serif';x.fillStyle='#4b5563';x.textAlign='center';x.textBaseline='middle';
+function diaryFootLine(x,W,y){x.save();x.font='700 9.5px "Noto Sans Malayalam","Inter",sans-serif';x.fillStyle='#111';x.textAlign='center';x.textBaseline='middle';
   const tw=x.measureText(DIARY_FOOT).width,gap=8,ln=26;x.strokeStyle='#9ca3af';x.lineWidth=0.6;
   x.beginPath();x.moveTo(W/2-tw/2-gap-ln,y);x.lineTo(W/2-tw/2-gap,y);x.moveTo(W/2+tw/2+gap,y);x.lineTo(W/2+tw/2+gap+ln,y);x.stroke();
   x.fillText(DIARY_FOOT,W/2,y);x.restore()}
@@ -3750,7 +3750,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
       if(nat<=PAGE_H){pg.style.minHeight=PAGE_H+'px';if(mot)mot.style.marginTop=Math.max(8,PAGE_H-nat)+'px'}
       else if(mot)mot.style.marginTop='8px'}
     /* Raster one page at a time. Text pages stay at 3x for Malayalam; photo-heavy PDFs start at 2x (~200 DPI) and fall back to 1.5 if memory is tight. */
-    const hasPh=!!pg.querySelector('.dr-ph img,.rp-ph img,.dr-fb img,img.fbph,.ba-ph img,.ba-pack img,.teamblk img,.rg-box img,.sw-pack img'),Q=hasPh?0.9:0.86;
+    const hasPh=!!pg.querySelector('.dr-ph img,.rp-ph img,.dr-fb img,img.fbph,.ba-ph img,.ba-pack img,.teamblk img,.rg-box img,.sw-pack img'),Q=hasPh?0.94:0.92;/* v110 (t408u): higher JPEG quality so small headings stay crisp */
     const prefer=3;/* v98: photo pages at 3x too (were 2.2x) – stamps stay readable when zoomed */
     const tryScales=[...new Set([prefer,2.2,2,1.5])].filter(s=>s<=prefer);
     let cv=null,S=prefer,lastErr=null;
