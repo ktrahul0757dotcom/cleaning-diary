@@ -2406,3 +2406,63 @@ html body .ms-a4 :is(.ms-corp,.ms-title,.ms-tbl th,.ms-tbl th *,.ms-kpi b){color
 html body .ms-a4 :is(.ms-circ,.ms-sub,.ms-kpi span,.ms-foot,.ms-foot *,.ms-diary,.en,small,i){color:#111!important;font-weight:700!important}
 html body .ms-a4 .ms-tbl td,html body .ms-a4 .ms-tbl td *{color:#111!important}
 
+
+
+/* ======================= v111 (t411u): crisp, non-faded heading backgrounds in native print, jsPDF pages and A4 images ======================= */
+/* Cause: v95's print skin (.pdfpage.fsheet/.pf #printSheet .ba-lbl{background:#f1efe4}) gave every photo caption bar a pale grey-beige fill, and the date strip,
+   section headings, table headers, letterhead and motto sat on near-white / beige (#fffefb, #f7f4ea, #e5e7eb, #faf7ee, #f6f3ea) that washes out in Android Print / PDF.
+   Fix: photo caption bars = solid deep green #0b3d1f with bold white text; heading bands = vivid light green #dcfce7 with a crisp #0b3d1f border and bold #0b3d1f text.
+   P = html body .pdfpage x4 (jsPDF pages + A4 images), S = html body.pf.pf #printSheet x3 (native print) – specificity above v110's colour rules. Colours only (no font-weight, padding or border-width changes vs v110): frame lines are 1px inset box-shadows, so page breaks stay exactly as in v110. */
+html body .pdfpage, html body .pdfpage *, html body.pf #printSheet, html body.pf #printSheet *, html body .fsheet, html body .fsheet *, html body .lva-a4, html body .lva-a4 *, html body .ms-a4, html body .ms-a4 *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
+@media print{html, body, body *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}
+
+/* 1. photo caption header bars (Special / Mass work grid, daily Special Work block, Other Circle, team photos) – solid deep green, bold white text */
+html body .pdfpage.pdfpage.pdfpage.pdfpage .ba-lbl.ba-lbl, html body.pf.pf #printSheet#printSheet#printSheet .ba-lbl.ba-lbl, html body .fsheet.fsheet .ba-lbl.ba-lbl{background:#0b3d1f!important;color:#fff!important;border-bottom-color:#0b3d1f!important;opacity:1!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage .ba-lbl.ba-lbl *, html body.pf.pf #printSheet#printSheet#printSheet .ba-lbl.ba-lbl *, html body .fsheet.fsheet .ba-lbl.ba-lbl *{color:#fff!important;opacity:1!important;background:transparent!important}
+/* Fixed Route caption bars (v108) – same deep green */
+html body .pdfpage.pdfpage.pdfpage.pdfpage .rg-sec .rg-ph>.rg-cap, html body.pf.pf #printSheet#printSheet#printSheet .rg-sec .rg-ph>.rg-cap{background:#0b3d1f!important;color:#fff!important}
+
+/* 2. heading bands – date / day strip, section headings, work-type / category headings, special-work headings, officer section heading */
+html body .pdfpage.pdfpage.pdfpage.pdfpage :is(.diary-h,.rp-sub,.ewt-h,.ba-cat-h,.sw-head,.rg-title), html body.pf.pf #printSheet#printSheet#printSheet :is(.diary-h,.rp-sub,.ewt-h,.ba-cat-h,.sw-head,.rg-title){background:#dcfce7!important;border-bottom-color:#0b3d1f!important;box-shadow:inset 0 0 0 1px #0b3d1f!important;border-radius:0!important;opacity:1!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage :is(.diary-h,.rp-sub,.ewt-h,.ba-cat-h,.sw-head,.rg-title) *:not(.pcb):not(img), html body.pf.pf #printSheet#printSheet#printSheet :is(.diary-h,.rp-sub,.ewt-h,.ba-cat-h,.sw-head,.rg-title) *:not(.pcb):not(img),
+html body .pdfpage.pdfpage.pdfpage.pdfpage :is(.diary-h,.rp-sub,.ewt-h,.ba-cat-h,.sw-head,.rg-title), html body.pf.pf #printSheet#printSheet#printSheet :is(.diary-h,.rp-sub,.ewt-h,.ba-cat-h,.sw-head,.rg-title){color:#0b3d1f!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage :is(.diary-h,.rp-sub,.ewt-h,.ba-cat-h,.sw-head,.rg-title) :is(i,.en,.ord-t,.ba-grp,.diary-d,.diary-w), html body.pf.pf #printSheet#printSheet#printSheet :is(.diary-h,.rp-sub,.ewt-h,.ba-cat-h,.sw-head,.rg-title) :is(i,.en,.ord-t,.ba-grp,.diary-d,.diary-w){color:#111!important}
+/* daily Special Work block heading + frame: crisp white frame, green band heading */
+html body .pdfpage.pdfpage.pdfpage.pdfpage .sw-dh, html body.pf.pf #printSheet#printSheet#printSheet .sw-dh{background:#dcfce7!important;border-bottom-color:#0b3d1f!important;box-shadow:inset 0 0 0 1px #0b3d1f!important;border-radius:0!important;opacity:1!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage .sw-dh b, html body .pdfpage.pdfpage.pdfpage.pdfpage .sw-dh b *, html body.pf.pf #printSheet#printSheet#printSheet .sw-dh b, html body.pf.pf #printSheet#printSheet#printSheet .sw-dh b *{color:#0b3d1f!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage .sw-dh span, html body .pdfpage.pdfpage.pdfpage.pdfpage .sw-dh span *, html body.pf.pf #printSheet#printSheet#printSheet .sw-dh span, html body.pf.pf #printSheet#printSheet#printSheet .sw-dh span *{color:#111!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage :is(.sw-sec,.sw-dsec,.ba-ph,.ba-pack .ba-ph,.team-ph,.rg-sec .rg-ph), html body.pf.pf #printSheet#printSheet#printSheet :is(.sw-sec,.sw-dsec,.ba-ph,.ba-pack .ba-ph,.team-ph,.rg-sec .rg-ph){background:#fff!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage :is(.ba-ph,.team-ph), html body.pf.pf #printSheet#printSheet#printSheet :is(.ba-ph,.team-ph){border-color:#0b3d1f!important}
+/* photos: white letterbox (never black / beige), still contain – never stretched */
+html body .pdfpage.pdfpage.pdfpage.pdfpage :is(.ba-ph,.team-ph,.dr-ph,.rp-ph,.rg-ph) img, html body.pf.pf #printSheet#printSheet#printSheet :is(.ba-ph,.team-ph,.dr-ph,.rp-ph,.rg-ph) img{background:#fff!important;object-fit:contain!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage .rg-sec .rg-ph .rg-box, html body.pf.pf #printSheet#printSheet#printSheet .rg-sec .rg-ph .rg-box{background:#fff!important}
+
+/* 3. table headers (report key/value label column, officers' evaluation table, route tables) */
+html body .pdfpage.pdfpage.pdfpage.pdfpage table th, html body.pf.pf #printSheet#printSheet#printSheet table th{background:#dcfce7!important;color:#0b3d1f!important;border-color:#0b3d1f!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage table th *, html body.pf.pf #printSheet#printSheet#printSheet table th *{color:#0b3d1f!important;background:transparent!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage table td.rvn, html body.pf.pf #printSheet#printSheet#printSheet table td.rvn{background:#fff!important}
+
+/* 4. letterhead, report-title strip, route banner, dignity statement, QR page – no beige / grey washes */
+html body .pdfpage.pdfpage.pdfpage.pdfpage :is(.lh,.lh-top,.lh-office.lh-full,.cov,.cov-kpi,.ewt-block,.qrpg,.qr-url), html body.pf.pf #printSheet#printSheet#printSheet :is(.lh,.lh-top,.lh-office.lh-full,.cov,.cov-kpi,.ewt-block,.qrpg,.qr-url){background:#fff!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage :is(.lh-title,.rg-banner,.pdfmotto), html body.pf.pf #printSheet#printSheet#printSheet :is(.lh-title,.rg-banner,.pdfmotto){background:#dcfce7!important;border-color:#0b3d1f!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage :is(.lh-title b,.rg-banner,.rg-banner *,.pdfmotto,.pdfmotto *), html body.pf.pf #printSheet#printSheet#printSheet :is(.lh-title b,.rg-banner,.rg-banner *,.pdfmotto,.pdfmotto *){color:#0b3d1f!important}
+html body .fsheet .lh-title{background:#dcfce7!important}
+html body .fsheet :is(.lh-top,.lh){background:#fff!important}
+
+/* 5. monthly summary + leave form (preview, native print, their jsPDF) */
+html body .ms-a4 .ms-tbl th{background:#dcfce7!important;color:#0b3d1f!important;border-color:#0b3d1f!important}
+html body .ms-a4 .ms-tbl th *{color:#0b3d1f!important}
+html body .ms-a4 .ms-hd{border-bottom-color:#0b3d1f!important}
+html body .lva-a4 .lvd-h{border-bottom-color:#0b3d1f!important}
+html body .lva-a4 .lv-pdf-h, html body .lva-a4 .lv-pdf-h *{color:#0b3d1f!important}
+/* route attendance: badges, missed-place heading and progress track – crisp, not washed out */
+html body .pdfpage.pdfpage.pdfpage.pdfpage :is(.rg-ok,.rg-badge), html body.pf.pf #printSheet#printSheet#printSheet :is(.rg-ok,.rg-badge){background:#fff!important;border-color:#0b3d1f!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage .rg-miss-h, html body.pf.pf #printSheet#printSheet#printSheet .rg-miss-h{background:#dcfce7!important;border-color:#0b3d1f!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage .rg-bar, html body.pf.pf #printSheet#printSheet#printSheet .rg-bar{background:#dcfce7!important;box-shadow:inset 0 0 0 1px #0b3d1f}
+html body .pdfpage.pdfpage.pdfpage.pdfpage .rg-bar i, html body.pf.pf #printSheet#printSheet#printSheet .rg-bar i{background:#0b3d1f!important}
+/* v111: sheet background pure white (was #fffefb) */
+html body .pdfpage.pdfpage.pdfpage.pdfpage, html body.pf.pf #printSheet#printSheet#printSheet{background:#fff!important}
+
+/* v111: a heading band is never split across a page (Mass / special work heading wrapped to 3 lines and Chrome broke inside it, leaving an empty band fragment at the page bottom) – the whole heading moves to the next page with its first card */
+body.pf #printSheet .rp-sub, .pdfpage .rp-sub, .fsheet .rp-sub{break-inside:avoid!important;page-break-inside:avoid!important}
+
