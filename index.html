@@ -136,6 +136,7 @@
     <div class="pagehead noprint"><div><div class="eyebrow">ഡാഷ്ബോർഡ് · Dashboard</div><h2 class="ph-title">ഇന്നത്തെ അവലോകനം <span class="en">Overview</span></h2></div></div>
     <button type="button" class="btn sa-open noprint" data-sa-open><svg class="ic"><use href="#i-bell"/></svg><span>🚨 തിരുവനന്തപുരം നഗരസഭ/ സർക്കിൾ / സ്ക്വാഡ് തല അധികാരികൾ – അലർട്ട് <small>Squad alert – WhatsApp</small></span></button>
     <button type="button" class="btn out lv-open noprint" data-lv-open><span>📝 ലീവ് അപേക്ഷ <small>Leave application – print / PDF</small></span></button>
+    <button type="button" class="btn out seg-open noprint" data-seg-open><span>♻️ മാലിന്യ തരംതിരിവ് ചാർട്ട് <small>Segregation Chart – points, sacks, pickup, photos · print / PDF</small></span></button>
     <div class="v104-qrow noprint"><button type="button" class="btn out sm" id="dashCalBtn"><span>📅 മാസ കലണ്ടർ <small class="en">(Calendar)</small></span></button><button type="button" class="btn out sm" id="dashWcoBtn"><span>✏️ വർക്ക് കണക്ക് തിരുത്താൻ <small class="en">(Edit counts)</small></span></button></div>
     <div id="wcDashWrap" class="noprint"></div>
     <div class="card filters noprint">
@@ -494,6 +495,43 @@
     <div class="row noprint"><button type="button" class="btn out" id="lvaBack"><svg class="ic"><use href="#i-left"/></svg>തിരികെ <span class="en">(Back)</span></button></div>
   </section>
 
+
+  <!-- v113 (t417u): Segregation Chart – collection points, segregated sacks, pickup / waiting, re-dumping note, photos -->
+  <section id="v-seg" class="view">
+    <div class="pagehead noprint"><div><div class="eyebrow">തരംതിരിവ് · Segregation</div><h2 class="ph-title">♻️ മാലിന്യ തരംതിരിവ് ചാർട്ട് <span class="en">Segregation Chart</span></h2></div></div>
+    <p class="hint seg-intro noprint">തരം തിരിച്ച് ചാക്കുകളിൽ സൂക്ഷിച്ചിരിക്കുന്ന പോയിന്റുകൾ, ഓരോ തരത്തിന്റെയും ചാക്കുകളുടെ എണ്ണം, വണ്ടി എടുത്തോ ഇല്ലയോ എന്നിവ ഇവിടെ രേഖപ്പെടുത്താം. എല്ലാം ഈ ഫോണിൽ സൂക്ഷിക്കും.</p>
+    <div class="card seg-hdr noprint">
+      <h3 class="seg-h">📋 ചാർട്ടിന്റെ തലക്കെട്ട് <span class="en">(Chart header)</span></h3>
+      <div class="seg-corpline">തിരുവനന്തപുരം നഗരസഭ</div>
+      <label class="f" for="segCircle">സർക്കിളിന്റെ പേര് <span class="en">(Circle)</span></label><input type="text" id="segCircle" lang="ml" maxlength="80" list="circleList" autocomplete="off">
+      <div class="row">
+        <div><label class="f" for="segWard">വാർഡ് <span class="en">(Ward)</span></label><input type="text" id="segWard" lang="ml" maxlength="60" placeholder="ഉദാ: വഞ്ചിയൂർ"></div>
+        <div><label class="f" for="segDate">തീയതി <span class="en">(Date)</span></label><input type="date" id="segDate"></div>
+      </div>
+      <label class="f" for="segArea">റൂട്ട് / സ്ഥലം / ഏരിയ <span class="en">(Route / Area)</span></label><input type="text" id="segArea" lang="ml" maxlength="100" placeholder="ഉദാ: കോടതി കോംപ്ലക്സിന് ചുറ്റുമുള്ള ഭാഗങ്ങൾ (വഞ്ചിയൂർ)">
+      <label class="f" for="segWorker">തരം തിരിച്ച് ചാക്കുകളിൽ ശേഖരിച്ച സാനിട്ടേഷൻ വർക്കറുടെ പേര് <span class="en">(Sanitation worker)</span></label><input type="text" id="segWorker" lang="ml" maxlength="80" autocomplete="name">
+    </div>
+    <div class="seg-kpis noprint" id="segKpis"></div>
+    <div class="card seg-ptcard noprint">
+      <h3 class="seg-h">📍 പോയിന്റുകൾ / സ്ഥലങ്ങൾ <span class="en">(Collection points)</span></h3>
+      <div class="seg-add"><input type="text" id="segNewPt" lang="ml" maxlength="100" list="segPtList" placeholder="ഉദാ: കോടതിയുടെ മുൻ വശം" aria-label="പുതിയ പോയിന്റ് / സ്ഥലപ്പേര്"><button type="button" class="btn" id="segAddPt">➕ പോയിന്റ് ചേർക്കുക</button></div>
+      <datalist id="segPtList"></datalist>
+      <div id="segPts" class="seg-pts"></div>
+    </div>
+    <details class="card more seg-cats noprint" id="segCatsWrap"><summary>🗂️ മാലിന്യ തരങ്ങൾ <span class="en">(Waste categories – add / rename)</span></summary>
+      <p class="hint">പേര് മാറ്റി 💾 അമർത്തുക. പുതിയ തരം താഴെ ചേർക്കാം.</p>
+      <div id="segCats" class="seg-catlist"></div>
+      <div class="seg-add"><input type="text" id="segNewCat" lang="ml" maxlength="80" placeholder="ഉദാ: തുണി മാലിന്യം" aria-label="പുതിയ മാലിന്യ തരം"><button type="button" class="btn sec" id="segAddCat">➕ തരം ചേർക്കുക</button></div>
+    </details>
+    <div class="card seg-acts noprint">
+      <button type="button" class="btn big" id="segPreview"><span>📄 ചാർട്ട് കാണുക · പ്രിന്റ് / PDF <small>A4 preview · Print · Share PDF · A4 images</small></span></button>
+      <div class="row wrap"><button type="button" class="btn out" id="segSaveHist">💾 ചാർട്ട് സേവ് ചെയ്യുക</button><button type="button" class="btn out" id="segNewChart">🆕 പുതിയ ചാർട്ട്</button></div>
+      <p class="hint">«പുതിയ ചാർട്ട്» അമർത്തിയാൽ ഇപ്പോഴത്തേത് സേവ് ആകും; പോയിന്റുകളും വണ്ടി കാത്തിരിക്കുന്ന ചാക്കുകളും പുതിയതിലേക്ക് വരും.</p>
+    </div>
+    <details class="card more noprint" id="segHistWrap" open><summary>🗓️ മുൻ ചാർട്ടുകൾ <span class="en">(Saved charts)</span> <span class="cnt" id="segHistN"></span></summary><div id="segHist" class="seg-hist"></div></details>
+    <div class="row noprint"><button type="button" class="btn out" id="segBack"><svg class="ic"><use href="#i-left"/></svg>തിരികെ <span class="en">(Back)</span></button></div>
+  </section>
+
   <section id="v-route" class="view">
     <div class="pagehead"><div><div class="eyebrow">ക്രമീകരണം · Settings</div><h2 class="ph-title">സ്ഥിരം റൂട്ടുകൾ <span class="en">(My fixed routes)</span></h2></div><button class="btn sec sm" type="button" id="rtBack" style="flex:0 0 auto">← തിരികെ <span class="en">(Back)</span></button></div>
     <p class="hint" id="rtSync" style="margin:0 2px 8px"></p>
@@ -770,6 +808,16 @@
     <button type="button" class="btn out sm" id="msSave"><svg class="ic sm"><use href="#i-download"/></svg>PDF സേവ് <span class="en">(Save PDF)</span></button>
   </div>
   <div class="ms-prev" id="msPrev"></div>
+</div></div>
+<div class="modal v104-modal" id="segModal"><div class="box v104-mbox seg-mbox">
+  <div class="v104-mhd noprint"><h3>♻️ മാലിന്യ തരംതിരിവ് ചാർട്ട് <span class="en" id="segMTitle"></span></h3><button type="button" class="btn out sm" id="segClose">✕</button></div>
+  <div class="seg-mbtns noprint">
+    <button type="button" class="btn sm" id="segPrint"><svg class="ic sm"><use href="#i-print"/></svg>പ്രിൻ്റ് <span class="en">(Print A4)</span></button>
+    <button type="button" class="btn sec sm" id="segPdf"><svg class="ic sm"><use href="#i-share"/></svg>PDF ഷെയർ <span class="en">(Share PDF)</span></button>
+    <button type="button" class="btn out sm" id="segPdfSave"><svg class="ic sm"><use href="#i-download"/></svg>PDF സേവ് <span class="en">(Save PDF)</span></button>
+    <button type="button" class="btn out sm" id="segImg"><svg class="ic sm"><use href="#i-image"/></svg>A4 ചിത്രങ്ങൾ <span class="en">(A4 images)</span></button>
+  </div>
+  <div class="seg-prev" id="segPrev"></div>
 </div></div>
 <script src="qrcode.js"></script>
 <script src="firebase-config.js"></script>

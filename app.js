@@ -1,4 +1,4 @@
-const APP_VER='v112';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v113';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4689,13 +4689,14 @@ async function msBuildPdf(){
 }
 
 /* ---- 5. One-Click Backup & Restore (Settings) ---- */
-const BK_PREFIXES=['rt.','lva.','bhWcl.','bhWco.','bhJd','wk.','rg.','sa.','bhSig','bhPhCaps'];
+const BK_PREFIXES=['rt.','lva.','bhWcl.','bhWco.','bhJd','wk.','rg.','sa.','bhSig','bhPhCaps','bhSeg.'];
 function bkCollectKeys(){const out={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k)continue;if(BK_PREFIXES.some(p=>k===p||k.startsWith(p)))out[k]=localStorage.getItem(k)}return out}
 function bkRefreshMeta(){
   const box=$('#bkMeta');if(!box)return;
   const lv=lvaList().length,wl=wclAll().length,ov=Object.values(wcoRead()).reduce((n,o)=>n+Object.keys(o||{}).length,0);
   const sig=!!profileSig(meDoc);
   box.innerHTML='<span class="bk-chip">📝 ലീവ് അപേക്ഷകൾ: <b>'+lv+'</b></span><span class="bk-chip">📊 വർക്ക് കണക്ക് രേഖകൾ: <b>'+wl+'</b></span><span class="bk-chip">✏️ തിരുത്തലുകൾ: <b>'+ov+'</b></span><span class="bk-chip">✍️ ഒപ്പ്: <b>'+(sig?'ഉണ്ട്':'ഇല്ല')+'</b></span>';
+  try{const h=JSON.parse(localStorage.getItem('bhSeg.hist')||'[]');const c=JSON.parse(localStorage.getItem('bhSeg.cur')||'null');box.innerHTML+='<span class="bk-chip">♻️ തരംതിരിവ് ചാർട്ട്: <b>'+((c&&c.points?c.points.length:0))+'</b> പോയിന്റ് · <b>'+(Array.isArray(h)?h.length:0)+'</b> സേവ്</span>'}catch(_){}/* v113 */
 }
 function bkBuildPayload(){return {app:'bhadram-ee-bhoomi',schema:1,ver:APP_VER,exportedAt:new Date().toISOString(),uid:wclUid(),data:bkCollectKeys()}}
 function bkExport(){
@@ -4738,8 +4739,19 @@ function bkRestoreFromObject(obj){
         localStorage.setItem(k,JSON.stringify(cur));keysRestored++;continue;
       }catch(_){}
     }
+    if(k==='bhSeg.hist'){/* v113: merge saved segregation charts by id (backup wins), never drop charts made on this phone */
+      try{const inc=JSON.parse(v),cur=JSON.parse(localStorage.getItem(k)||'[]');const m=new Map((Array.isArray(cur)?cur:[]).filter(x=>x&&x.id).map(x=>[x.id,x]));
+        for(const x of (Array.isArray(inc)?inc:[]))if(x&&x.id)m.set(x.id,x);
+        const arr=[...m.values()].sort((a,b)=>String((b.hdr||{}).date||'').localeCompare(String((a.hdr||{}).date||''))||(b.savedAt||0)-(a.savedAt||0)).slice(0,SEG_HIST_MAX);
+        localStorage.setItem(k,JSON.stringify(arr));keysRestored++;continue}catch(_){}
+    }
+    if(k==='bhSeg.cats'){/* v113: keep custom waste types from both sides */
+      try{const inc=JSON.parse(v),cur=JSON.parse(localStorage.getItem(k)||'[]');const m=new Map((Array.isArray(cur)?cur:[]).filter(x=>x&&x.id).map(x=>[x.id,x]));
+        for(const x of (Array.isArray(inc)?inc:[]))if(x&&x.id)m.set(x.id,x);localStorage.setItem(k,JSON.stringify([...m.values()]));keysRestored++;continue}catch(_){}
+    }
     localStorage.setItem(k,v);keysRestored++;
   }
+  try{if(Object.keys(obj.data).some(k=>k.startsWith('bhSeg.'))&&typeof segLoad==='function'){segLoad();if($('#v-seg')?.classList.contains('active'))segRender()}}catch(_){}
   bkRefreshMeta();renderWcDash();if(typeof lvaRenderList==='function')lvaRenderList();
   try{if(Object.keys(obj.data).some(k=>k.startsWith('rt.routes.')||k.startsWith('rt.places.'))){rtLoadLocal();rtDirty=true;rtSaveLocal();void routeLoad()}}catch(_){}/* v112: restored routes (incl. place permanent workers) win over the cloud copy and sync up */
   return {leavesMerged,wclMerged,wcoMerged,keysRestored};
@@ -5126,3 +5138,263 @@ function pcFoldSumUpdate(f){const s=f&&f.querySelector(':scope > summary.pc-fold
 function pcRememberFolds(){try{document.querySelectorAll('#fRgBody details.pc-fold').forEach(f=>{if(f.open)pcFoldOpen.add(f.dataset.pcfold);else pcFoldOpen.delete(f.dataset.pcfold)})}catch(e){}}
 function rgCapHTML(p,e){const c=p&&isRoutePhoto(p)?pcCapOf(p,e):'';if(!c)return '';const en=pcEnOf(c);return '<div class="rg-cap"><span>'+esc(c)+'</span>'+(en?' <i class="en">'+esc(en)+'</i>':'')+'</div>'}
 (function(){const w=$('#fRgWrap')||document;w.addEventListener('toggle',ev=>{const f=ev.target;if(!f||!f.matches||!f.matches('details.pc-fold'))return;if(f.open)pcFoldOpen.add(f.dataset.pcfold);else pcFoldOpen.delete(f.dataset.pcfold)},true)})();
+
+/* ===== v113 (t417u): മാലിന്യ തരംതിരിവ് ചാർട്ട് (Segregation Chart) – editable collection points, segregated sacks per waste type,
+   waiting / picked-up tracking with days waiting, public re-dumping note, photos; chart history; multi-page A4 that never cuts a block
+   (native print, jsPDF share, A4 images all use the very same packed pages). Stored only on this phone (bhSeg.*) – no cloud writes. ===== */
+const SEG_BUILTIN=[['b1','കരിയിലകൾ','Dry leaves'],['b2','ലെഗസി മാലിന്യം','Legacy waste'],['b3','പൊട്ടുന്ന തരം കുപ്പികൾ','Breakable / glass bottles'],['b4','പൊട്ടുന്ന ഇലക്ട്രോണിക് ട്യൂബുകൾ, ബൾബുകൾ','Electronic tubes & bulbs'],['b5','ഡയപ്പറുകൾ','Diapers'],['b6','സാനിട്ടറി നാപ്കിനുകൾ','Sanitary napkins'],['b7','പ്ലാസ്റ്റിക് കുപ്പികൾ','Plastic bottles'],['b8','ഫുഡ് വേസ്റ്റ്','Food waste']];
+const SEG_HIST_MAX=40,SEG_PH_MAX=8,SEG_N_MAX=999,SEG_PTS_MAX=60;
+const SEG_MIX_TXT='പൊതുജനങ്ങൾ വീണ്ടും കലർത്തി / വീണ്ടും തരംതിരിക്കേണ്ടി വന്നു';
+const SEG_TITLE='മാലിന്യ തരംതിരിവ് ചാർട്ട്';
+const SEG_CLR_TXT='ഈ ഭാഗത്തുണ്ടായിരുന്ന തരംതിരിച്ച മാലിന്യ ചാക്കുകൾ പൂർണ്ണമായും എടുത്തു മാറ്റിയിരിക്കുന്നു';
+const SEG_AREA_LBL='റൂട്ട് / സ്ഥലം / ഏരിയ';
+/* v113 (owner sample): a point is fully cleared when nothing is left waiting and it was marked cleared or its sacks were picked up */
+function segCleared(p){const rs=Object.values(p.rows||{});if(rs.some(r=>r.st!=='done'&&r.n>0))return null;const picked=rs.filter(r=>r.st==='done'&&r.n>0);if(!p.clr&&!picked.length)return null;const ds=picked.map(r=>r.pick).filter(Boolean).sort();return {date:p.clr||ds[ds.length-1]||'',n:picked.reduce((a,r)=>a+r.n,0)}}
+function segClearPoint(id){const p=segPt(id);if(!p)return null;const t=today();for(const r of Object.values(p.rows)){if(r.n>0&&r.st!=='done'){r.st='done';r.pick=t}else if(r.st==='done'&&!r.pick)r.pick=t}p.clr=t;segSave();segRenderPoint(id);toast('✓ «'+p.name+'» – എല്ലാ ചാക്കുകളും വണ്ടി എടുത്തു ('+segDmy(t)+')',3500);return p}
+const SEG_WORKER_LBL='തരം തിരിച്ച് ചാക്കുകളിൽ ശേഖരിച്ച സാനിട്ടേഷൻ വർക്കറുടെ പേര്';
+function segJget(k,d){try{const v=localStorage.getItem('bhSeg.'+k);return v==null?d:JSON.parse(v)}catch(_){return d}}
+function segJset(k,v){try{localStorage.setItem('bhSeg.'+k,JSON.stringify(v));return true}catch(e){segFull();return false}}
+function segFull(){toast('⚠️ ഫോൺ സ്റ്റോറേജ് നിറഞ്ഞു – പഴയ ചാർട്ടുകളോ ഫോട്ടോകളോ മായ്ച്ച ശേഷം വീണ്ടും ശ്രമിക്കുക (Storage full)',6000)}
+const segClean=(s,m=120)=>String(s==null?'':s).replace(/\s+/g,' ').trim().slice(0,m);
+const segIso=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')?s:'';
+const segId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const segDmy=iso=>lvaDmy(iso)||'';
+function segCatsDefault(){return SEG_BUILTIN.map(([id,ml,en])=>({id,ml,en,b:1}))}
+function segCatsNorm(a){if(!Array.isArray(a)||!a.length)return segCatsDefault();const out=[],seen=new Set();
+  for(const c of a){if(!c||!c.id||seen.has(String(c.id)))continue;const id=String(c.id),ml=segClean(c.ml,80);if(!ml)continue;seen.add(id);const bi=SEG_BUILTIN.find(x=>x[0]===id);out.push({id,ml,en:bi?bi[2]:'',b:bi?1:0})}
+  for(const [id,ml,en] of SEG_BUILTIN)if(!seen.has(id))out.push({id,ml,en,b:1});return out}
+function segCats(){return segCatsNorm(segJget('cats',null))}
+function segCatEn(c){const bi=c&&SEG_BUILTIN.find(x=>x[0]===c.id);return bi&&bi[1]===c.ml?bi[2]:''}
+function segRowNorm(r){r=r||{};return {n:Math.max(0,Math.min(SEG_N_MAX,parseInt(r.n,10)||0)),st:r.st==='done'?'done':'wait',since:segIso(r.since),pick:segIso(r.pick)}}
+function segPtNorm(p){p=p||{};const rows={};for(const [k,v] of Object.entries(p.rows||{}))if(k)rows[k]=segRowNorm(v);
+  return {id:String(p.id||segId('p')),name:segClean(p.name,100)||'പോയിന്റ്',rows,mix:!!p.mix,rem:segClean(p.rem,200),clr:segIso(p.clr),
+    photos:(Array.isArray(p.photos)?p.photos:[]).filter(x=>x&&x.id).map(x=>({id:String(x.id),w:+x.w||0,h:+x.h||0,cap:segClean(x.cap,80),ts:+x.ts||0})).slice(0,SEG_PH_MAX)}}
+function segChartNorm(c){c=c&&typeof c==='object'?c:{};const h=c.hdr||{};
+  return {id:String(c.id||''),hdr:{circle:segClean(h.circle,80),ward:segClean(h.ward,60),area:segClean(h.area,100),date:segIso(h.date),dm:!!h.dm,worker:segClean(h.worker,80)},
+    points:(Array.isArray(c.points)?c.points:[]).map(segPtNorm).slice(0,SEG_PTS_MAX),cats:c.cats?segCatsNorm(c.cats):null,savedAt:+c.savedAt||0}}
+let segC=null,segEditPt='',segPrevChart=null,segPrevPages=null,segBusy=false;
+function segMeName(){try{return wkMeName()}catch(_){return segClean((meDoc&&meDoc.name)||'')}}
+function segLoad(){segC=segChartNorm(segJget('cur',null));segDefaults();return segC}
+function segDefaults(){const h=segC.hdr;if(!h.circle)h.circle=lvaCircleText(JDC.circle||'');if(!h.worker)h.worker=segMeName();if(!h.dm||!h.date){h.date=today();h.dm=false}}
+function segSave(){if(!segC)return false;return segJset('cur',segC)}
+function segPt(id){return segC&&segC.points.find(p=>p.id===id)}
+function segPhSrc(id){try{return localStorage.getItem('bhSeg.ph.'+id)||''}catch(_){return ''}}
+function segDays(since,ref){if(!since)return null;const a=Date.parse(since+'T00:00:00'),b=Date.parse((ref||today())+'T00:00:00');if(isNaN(a)||isNaN(b))return null;return Math.max(0,Math.round((b-a)/864e5))}
+function segWaitTxt(d){if(d==null)return '';if(d===0)return 'ഇന്ന് ശേഖരിച്ചത്';let t=d+' ദിവസമായി';if(d>=7){const w=Math.floor(d/7),r=d%7;t+=' ('+w+' ആഴ്ച'+(r?' '+r+' ദിവസം':'')+')'}return t}
+function segRowsOf(p,cats){return cats.filter(c=>p.rows[c.id]).map(c=>({c,r:p.rows[c.id]})).concat(Object.keys(p.rows).filter(k=>!cats.some(c=>c.id===k)).map(k=>({c:{id:k,ml:k,en:''},r:p.rows[k]})))}
+function segStats(c,cats){const ref=c.hdr.date||today();const per=cats.map(k=>({c:k,wait:0,done:0,pts:0,maxD:0}));const by=Object.fromEntries(per.map(x=>[x.c.id,x]));
+  let wait=0,done=0,maxD=0,mix=0,photos=0;
+  for(const p of c.points){if(p.mix)mix++;photos+=p.photos.length;for(const [id,r] of Object.entries(p.rows)){const s=by[id];if(!s||!r.n)continue;s.pts++;if(r.st==='done'){s.done+=r.n;done+=r.n}else{s.wait+=r.n;wait+=r.n;const d=segDays(r.since,ref);if(d!=null){s.maxD=Math.max(s.maxD,d);maxD=Math.max(maxD,d)}}}}
+  return {per,wait,done,total:wait+done,maxD,mix,photos,points:c.points.length}}
+
+/* ---------- editor (mobile) ---------- */
+function segKpisHTML(){const cats=segCats(),s=segStats(segC,cats);
+  return '<div class="seg-kpi"><b>'+s.points+'</b><span>പോയിന്റുകൾ</span></div><div class="seg-kpi"><b>'+s.total+'</b><span>ആകെ ചാക്കുകൾ</span></div><div class="seg-kpi wt"><b>'+s.wait+'</b><span>വണ്ടി കാത്തിരിക്കുന്നു</span></div><div class="seg-kpi dn"><b>'+s.done+'</b><span>വണ്ടി എടുത്തു ✓</span></div>'
+    +(s.maxD?'<div class="seg-kpi lg"><b>'+s.maxD+'</b><span>ദിവസം – ഏറ്റവും നീണ്ട കാത്തിരിപ്പ്</span></div>':'')+(s.mix?'<div class="seg-kpi mx"><b>'+s.mix+'</b><span>വീണ്ടും തരംതിരിച്ച പോയിന്റ്</span></div>':'')}
+function segRowHTML(p,c,r,ref){const d=segDays(r.since,ref);const done=r.st==='done';
+  return '<div class="seg-row'+(done?' done':'')+'" data-row="'+esc(c.id)+'"><div class="seg-row-top"><b class="seg-cat">'+esc(c.ml)+'</b><button type="button" class="seg-x" data-segrmrow aria-label="ഈ തരം നീക്കുക (Remove)">✕</button></div>'
+    +'<div class="seg-row-ctl"><div class="seg-step"><button type="button" data-segminus aria-label="കുറയ്ക്കുക">−</button><input type="number" inputmode="numeric" min="0" max="'+SEG_N_MAX+'" data-segn value="'+r.n+'" aria-label="ചാക്കുകളുടെ എണ്ണം"><button type="button" data-segplus aria-label="കൂട്ടുക">+</button><span>ചാക്ക്</span></div>'
+    +'<div class="seg-st" role="group"><button type="button" data-segst="wait" class="'+(done?'':'on')+'">⏳ വണ്ടി കാത്തിരിക്കുന്നു</button><button type="button" data-segst="done" class="'+(done?'on':'')+'">✓ വണ്ടി എടുത്തു</button></div></div>'
+    +'<div class="seg-row-dt"><label>ശേഖരിച്ച തീയതി <small class="en">(Stored since)</small><input type="date" data-segsince value="'+esc(r.since)+'"></label>'
+    +(done?'<label>വണ്ടി എടുത്ത തീയതി <small class="en">(Picked up)</small><input type="date" data-segpick value="'+esc(r.pick)+'"></label>'
+      :'<span class="seg-days'+(d!=null&&d>=7?' long':'')+'" data-segdays>'+esc(segWaitTxt(d)||'തീയതി ചേർത്താൽ ദിവസങ്ങൾ കാണാം')+'</span>')+'</div></div>'}
+function segPtHTML(p,i,n,cats,ref){const tot=Object.values(p.rows).reduce((s,r)=>s+r.n,0);const rows=segRowsOf(p,cats),miss=cats.filter(c=>!p.rows[c.id]);const ed=segEditPt===p.id;
+  return '<div class="seg-pt" data-pt="'+esc(p.id)+'"><div class="seg-pt-hd"><span class="seg-pt-no">'+(i+1)+'</span><div class="seg-pt-nm">'
+    +(ed?'<input type="text" lang="ml" maxlength="100" data-segrenin value="'+esc(p.name)+'" aria-label="പോയിന്റിന്റെ പേര്"><div class="seg-rbtn"><button type="button" class="btn sm" data-segrensave>💾 സേവ്</button><button type="button" class="btn out sm" data-segrencancel>✕</button></div>'
+        :'<b>'+esc(p.name)+'</b><small>ആകെ <b data-segtot>'+tot+'</b> ചാക്ക്</small>')
+    +'</div><div class="seg-pt-tools"><button type="button" data-segup aria-label="മുകളിലേക്ക്"'+(i?'':' disabled')+'>▲</button><button type="button" data-segdn aria-label="താഴേക്ക്"'+(i<n-1?'':' disabled')+'>▼</button><button type="button" data-segren aria-label="പേര് മാറ്റുക">✏️</button><button type="button" class="del" data-segdel aria-label="പോയിന്റ് മായ്ക്കുക">🗑</button></div></div>'
+    +(rows.length?rows.map(x=>segRowHTML(p,x.c,x.r,ref)).join(''):'<p class="hint seg-none">ഇവിടെ സൂക്ഷിച്ചിരിക്കുന്ന മാലിന്യ തരം താഴെ നിന്ന് തിരഞ്ഞെടുക്കുക <span class="en">(Pick the waste types stored here)</span></p>')
+    +(()=>{const cl=segCleared(p);return cl?'<div class="seg-clrnote">✓ '+SEG_CLR_TXT+(cl.date?' <b>('+esc(segDmy(cl.date))+')</b>':'')+'</div>':'<button type="button" class="btn sm seg-clr" data-segclr>✓ എല്ലാം വണ്ടി എടുത്തു <small class="en">(All sacks cleared – one tap)</small></button>'})()
+    +(miss.length?'<div class="seg-addcat"><span class="seg-lab">➕ തരം ചേർക്കുക <small class="en">(Add type)</small></span>'+miss.map(c=>'<button type="button" class="seg-chip" data-segaddrow="'+esc(c.id)+'">+ '+esc(c.ml)+'</button>').join('')+'</div>':'')
+    +'<label class="seg-mix'+(p.mix?' on':'')+'"><input type="checkbox" data-segmix'+(p.mix?' checked':'')+'><span>♻️ '+SEG_MIX_TXT+'</span></label>'
+    +'<input type="text" class="seg-rem" lang="ml" maxlength="200" data-segrem value="'+esc(p.rem)+'" placeholder="കുറിപ്പ് (ഉദാ: ഫുഡ് വേസ്റ്റും ഡയപ്പറും വീണ്ടും കലർത്തി)" aria-label="കുറിപ്പ് (Remarks)">'
+    +'<div class="seg-phs">'+p.photos.map(ph=>'<figure class="seg-ph" data-ph="'+esc(ph.id)+'"><div class="seg-phbox"><img src="'+segPhSrc(ph.id)+'" alt=""></div><input type="text" lang="ml" maxlength="80" data-segcap value="'+esc(ph.cap)+'" placeholder="അടിക്കുറിപ്പ്" aria-label="അടിക്കുറിപ്പ് (Caption)"><button type="button" class="seg-phdel" data-segphdel aria-label="ഫോട്ടോ നീക്കുക">✕</button></figure>').join('')
+    +(p.photos.length<SEG_PH_MAX?'<label class="seg-phadd"><input type="file" accept="image/*" multiple data-segphin hidden><span>📷</span><b>ഫോട്ടോ ചേർക്കുക</b><small class="en">Add photo</small></label>':'')+'</div></div>'}
+function segRenderKpis(){const k=$('#segKpis');if(k)k.innerHTML=segKpisHTML()}
+function segRenderPoints(){const box=$('#segPts');if(!box)return;const cats=segCats(),ref=segC.hdr.date||today();const n=segC.points.length;
+  box.innerHTML=n?segC.points.map((p,i)=>segPtHTML(p,i,n,cats,ref)).join(''):'<p class="hint seg-empty">ഇതുവരെ പോയിന്റുകൾ ഇല്ല. മുകളിൽ സ്ഥലപ്പേര് എഴുതി <b>➕ പോയിന്റ് ചേർക്കുക</b> അമർത്തുക. <span class="en">(No points yet)</span></p>';segRenderKpis()}
+function segRenderPoint(id){const el=document.querySelector('#segPts [data-pt="'+id+'"]');const i=segC.points.findIndex(p=>p.id===id);if(!el||i<0){segRenderPoints();return}
+  const t=document.createElement('div');t.innerHTML=segPtHTML(segC.points[i],i,segC.points.length,segCats(),segC.hdr.date||today());el.replaceWith(t.firstChild);segRenderKpis()}
+function segCatsHTML(){const cats=segCats();const used=new Set();for(const p of segC.points)for(const k of Object.keys(p.rows))used.add(k);for(const h of segHist())for(const p of h.points)for(const k of Object.keys(p.rows))used.add(k);
+  return cats.map((c,i)=>'<div class="seg-catrow" data-cat="'+esc(c.id)+'"><span class="seg-cat-no">'+(i+1)+'</span><input type="text" lang="ml" maxlength="80" data-segcatnm value="'+esc(c.ml)+'" aria-label="മാലിന്യ തരം"><button type="button" class="btn out sm" data-segcatsave>💾</button>'+(!c.b&&!used.has(c.id)?'<button type="button" class="btn out sm del" data-segcatdel aria-label="മായ്ക്കുക">🗑</button>':'')+'</div>').join('')}
+function segRenderCats(){const b=$('#segCats');if(b)b.innerHTML=segCatsHTML()}
+function segRenderHdr(){const h=segC.hdr;const set=(id,v)=>{const e=$('#'+id);if(e&&document.activeElement!==e)e.value=v||''};set('segCircle',h.circle);set('segWard',h.ward);set('segArea',h.area);set('segDate',h.date);set('segWorker',h.worker)}
+function segPtList(){const dl=$('#segPtList');if(!dl)return;const s=new Set();try{for(const r of (typeof rtRoutes!=='undefined'&&Array.isArray(rtRoutes)?rtRoutes:[]))for(const p of (r.places||[]))if(p&&p.n)s.add(p.n)}catch(_){}
+  for(const h of segHist())for(const p of h.points)s.add(p.name);dl.innerHTML=[...s].slice(0,200).map(n=>'<option value="'+esc(n)+'">').join('')}
+function segRender(){if(!segC)segLoad();segRenderHdr();segRenderPoints();segRenderCats();segRenderHist();segPtList()}
+function segOpen(){segLoad();segEditPt='';segRender();show('v-seg')}
+function segAddPoint(name){name=segClean(name,100);if(!name){toast('✍️ പോയിന്റിന്റെ / സ്ഥലത്തിന്റെ പേര് എഴുതുക');return false}
+  if(segC.points.some(p=>p.name===name)){toast('ℹ️ «'+name+'» ഇതിനകം ഉണ്ട് (Already added)');return false}
+  if(segC.points.length>=SEG_PTS_MAX){toast('⚠️ പരമാവധി '+SEG_PTS_MAX+' പോയിന്റുകൾ');return false}
+  segC.points.push(segPtNorm({id:segId('p'),name}));segSave();segRenderPoints();segPtList();toast('✅ പോയിന്റ് ചേർത്തു: '+name);return true}
+async function segDelPoint(id){const p=segPt(id);if(!p)return;if(!await ask('«'+p.name+'» എന്ന പോയിന്റും അതിലെ ചാക്കുകളുടെ വിവരങ്ങളും ഫോട്ടോകളും ഈ ചാർട്ടിൽ നിന്ന് മായ്ക്കണോ? (മുമ്പ് സേവ് ചെയ്ത ചാർട്ടുകളെ ഇത് ബാധിക്കില്ല)',{yes:'മായ്ക്കുക',danger:true}))return;
+  segC.points=segC.points.filter(x=>x.id!==id);segSave();segGc();segRenderPoints();toast('🗑 പോയിന്റ് മായ്ച്ചു')}
+function segMove(id,dir){const i=segC.points.findIndex(p=>p.id===id),j=i+dir;if(i<0||j<0||j>=segC.points.length)return;const a=segC.points;[a[i],a[j]]=[a[j],a[i]];segSave();segRenderPoints()}
+function segAddCat(name){name=segClean(name,80);if(!name){toast('✍️ പുതിയ മാലിന്യ തരത്തിന്റെ പേര് എഴുതുക');return false}const cats=segCats();if(cats.some(c=>c.ml===name)){toast('ℹ️ ഈ തരം ഇതിനകം ഉണ്ട്');return false}
+  cats.push({id:segId('c'),ml:name,en:'',b:0});if(!segJset('cats',cats))return false;segRenderCats();segRenderPoints();toast('✅ പുതിയ തരം ചേർത്തു: '+name);return true}
+function segRenameCat(id,name){name=segClean(name,80);const cats=segCats();const c=cats.find(x=>x.id===id);if(!c)return false;if(!name){segRenderCats();toast('✍️ പേര് ശൂന്യമാക്കാൻ പറ്റില്ല');return false}
+  if(c.ml===name)return true;if(cats.some(x=>x.id!==id&&x.ml===name)){toast('ℹ️ ഈ പേര് ഇതിനകം ഉണ്ട്');segRenderCats();return false}c.ml=name;if(!segJset('cats',cats))return false;segRenderPoints();toast('✅ പേര് മാറ്റി: '+name);return true}
+async function segDelCat(id){const cats=segCats();const c=cats.find(x=>x.id===id);if(!c||c.b)return;if(!await ask('«'+c.ml+'» എന്ന തരം മായ്ക്കണോ?',{yes:'മായ്ക്കുക',danger:true}))return;segJset('cats',cats.filter(x=>x.id!==id));segRenderCats();segRenderPoints()}
+function segImgDims(src){return new Promise(res=>{const im=new Image();im.onload=()=>res([im.naturalWidth,im.naturalHeight]);im.onerror=()=>res([0,0]);im.src=src})}
+async function segAddPhotos(pid,files){const p=segPt(pid);if(!p||!files.length)return 0;let added=0;
+  for(const f of files){if(p.photos.length>=SEG_PH_MAX){toast('ℹ️ ഒരു പോയിന്റിൽ പരമാവധി '+SEG_PH_MAX+' ഫോട്ടോ');break}
+    try{const ts=await fileTakenAt(f);let g=null;try{const eg=await fileGps(f);if(eg)g={la:eg.la,lo:eg.lo}}catch(_){}
+      const r=await compressPhoto(f,{g,ts});const d=await segImgDims(r.inline);const id=segId('ph');
+      try{localStorage.setItem('bhSeg.ph.'+id,r.inline)}catch(e){segFull();break}
+      p.photos.push({id,w:d[0],h:d[1],cap:'',ts});added++}catch(e){console.error(e);toast('⚠️ ഫോട്ടോ ചേർക്കാനായില്ല (Photo failed)')}}
+  if(!segSave()){for(const ph of p.photos.slice(-added))try{localStorage.removeItem('bhSeg.ph.'+ph.id)}catch(_){}p.photos=p.photos.slice(0,p.photos.length-added);added=0}
+  segRenderPoint(pid);if(added)toast('📷 '+added+' ഫോട്ടോ ചേർത്തു (Photo added)');return added}
+function segRefs(){const s=new Set();const add=c=>{for(const p of (c&&c.points)||[])for(const ph of p.photos||[])s.add(ph.id)};add(segC);for(const h of segHist())add(h);return s}
+function segGc(){const keep=segRefs();const del=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('bhSeg.ph.')&&!keep.has(k.slice(9)))del.push(k)}del.forEach(k=>{try{localStorage.removeItem(k)}catch(_){}});return del.length}
+/* ---------- history ---------- */
+function segHist(){const a=segJget('hist',[]);return (Array.isArray(a)?a:[]).map(segChartNorm).filter(h=>h.id)}
+function segSnapshot(){const s=segChartNorm(JSON.parse(JSON.stringify(segC)));s.cats=segCats();s.savedAt=Date.now();s.id='h'+(s.hdr.date||today()).replace(/-/g,'');return s}
+function segSaveHist(quiet){if(!segC.points.length){if(!quiet)toast('ℹ️ ആദ്യം ഒരു പോയിന്റ് ചേർക്കുക');return null}const s=segSnapshot();let h=segHist().filter(x=>x.id!==s.id);const had=segHist().length!==h.length;h.unshift(s);h.sort((a,b)=>(b.hdr.date||'').localeCompare(a.hdr.date||'')||b.savedAt-a.savedAt);h=h.slice(0,SEG_HIST_MAX);
+  if(!segJset('hist',h))return null;segGc();segRenderHist();if(!quiet)toast(had?'✅ '+segDmy(s.hdr.date)+' തീയതിയിലെ ചാർട്ട് പുതുക്കി സേവ് ചെയ്തു':'✅ ചാർട്ട് സേവ് ചെയ്തു ('+segDmy(s.hdr.date)+')',3500);return s}
+async function segNewChart(){if(!await ask('ഇപ്പോഴത്തെ ചാർട്ട് സേവ് ചെയ്ത ശേഷം പുതിയ ചാർട്ട് തുടങ്ങണോ? പോയിന്റുകളും വണ്ടി കാത്തിരിക്കുന്ന ചാക്കുകളും (ശേഖരിച്ച തീയതി സഹിതം) പുതിയതിലേക്ക് കൊണ്ടുപോകും. വണ്ടി എടുത്തവ, കുറിപ്പുകൾ, ഫോട്ടോകൾ എന്നിവ പഴയ ചാർട്ടിൽ മാത്രം നിലനിൽക്കും.',{yes:'പുതിയ ചാർട്ട്'}))return false;
+  if(segC.points.length&&!segSaveHist(true))return false;
+  const n=segChartNorm({hdr:{...segC.hdr,date:today(),dm:false},points:segC.points.map(p=>({id:p.id,name:p.name,rows:Object.fromEntries(Object.entries(p.rows).filter(([k,r])=>r.st==='wait'&&r.n>0)),mix:false,rem:'',clr:'',photos:[]}))});
+  segC=n;segDefaults();segSave();segGc();segEditPt='';segRender();window.scrollTo(0,0);toast('🆕 പുതിയ ചാർട്ട് തുടങ്ങി – കാത്തിരിക്കുന്ന ചാക്കുകൾ നിലനിർത്തി',4000);return true}
+function segStorageKb(){let n=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('bhSeg.'))n+=(localStorage.getItem(k)||'').length+k.length}return Math.round(n/1024)}
+function segRenderHist(){const b=$('#segHist');if(!b)return;const h=segHist();const cnt=$('#segHistN');if(cnt)cnt.textContent=h.length?String(h.length):'';
+  b.innerHTML=(h.length?h.map(x=>{const s=segStats(x,x.cats||segCats());return '<div class="seg-hi" data-hist="'+esc(x.id)+'"><div class="seg-hi-t"><b>'+esc(segDmy(x.hdr.date))+'</b>'+(x.hdr.area?' · '+esc(x.hdr.area):'')+'<br><small>'+s.points+' പോയിന്റ് · ആകെ '+s.total+' ചാക്ക് · കാത്തിരിക്കുന്നു '+s.wait+' · എടുത്തു '+s.done+'</small></div><div class="seg-hi-b"><button type="button" class="btn out sm" data-seghview>📄 കാണുക / പ്രിന്റ്</button><button type="button" class="btn out sm del" data-seghdel aria-label="മായ്ക്കുക">🗑</button></div></div>'}).join('')
+    :'<p class="hint">ഇതുവരെ സേവ് ചെയ്ത ചാർട്ടുകൾ ഇല്ല <span class="en">(No saved charts yet)</span></p>')
+    +'<p class="hint seg-store">💾 ഈ ഫോണിൽ മാത്രം സൂക്ഷിക്കുന്നു · ഏകദേശം '+segStorageKb()+' KB · ബാക്കപ്പ് &amp; റീസ്റ്റോറിൽ ഉൾപ്പെടും</p>'}
+async function segDelHist(id){const x=segHist().find(h=>h.id===id);if(!x)return;if(!await ask(segDmy(x.hdr.date)+' തീയതിയിലെ സേവ് ചെയ്ത ചാർട്ട് മായ്ക്കണോ?',{yes:'മായ്ക്കുക',danger:true}))return;segJset('hist',segHist().filter(h=>h.id!==id));segGc();segRenderHist();toast('🗑 ചാർട്ട് മായ്ച്ചു')}
+
+/* ---------- official A4 sheet: blocks packed onto fixed A4 pages ---------- */
+const SEG_PW=794,SEG_PH=1123,SEG_BODY=1012,SEG_CW=718;
+function segHeadHTML(c,s){const h=c.hdr;
+  return '<div class="seg-lh"><div class="seg-corp">തിരുവനന്തപുരം നഗരസഭ</div><div class="seg-dept">പൊതുജനാരോഗ്യ വിഭാഗം · '+esc(lvaCircleText(h.circle))+'</div>'
+    +'<div class="seg-ttl">'+SEG_TITLE+' <span>(Segregation Chart)</span></div></div>'
+    +'<table class="seg-meta"><tr><th>സർക്കിൾ</th><td>'+esc(lvaCircleText(h.circle))+'</td><th>വാർഡ്</th><td>'+esc(h.ward||'—')+'</td></tr>'
+    +'<tr><th>'+SEG_AREA_LBL+'</th><td>'+esc(h.area||'—')+'</td><th>തീയതി</th><td>'+esc(segDmy(h.date)||'—')+'</td></tr>'
+    +'<tr><th colspan="2" class="wl">'+SEG_WORKER_LBL+'</th><td colspan="2" class="wn">'+esc(h.worker||'—')+'</td></tr></table>'
+    +'<div class="seg-kp"><div><b>'+s.points+'</b><span>പോയിന്റുകൾ</span></div><div><b>'+s.total+'</b><span>ആകെ ചാക്കുകൾ</span></div><div><b>'+s.wait+'</b><span>വണ്ടി കാത്തിരിക്കുന്നു</span></div><div><b>'+s.done+'</b><span>വണ്ടി എടുത്തു</span></div><div><b>'+(s.maxD||0)+'</b><span>ഏറ്റവും നീണ്ട കാത്തിരിപ്പ് (ദിവസം)</span></div><div><b>'+s.mix+'</b><span>വീണ്ടും തരംതിരിച്ച പോയിന്റ്</span></div></div>'}
+function segSumHTML(rows,s,cont,last){return '<div class="seg-sec">1. സംഗ്രഹ പട്ടിക <span>(Summary – category-wise sacks)</span>'+(cont?' <i>(തുടർച്ച)</i>':'')+'</div>'
+  +'<table class="seg-tbl seg-sum"><thead><tr><th class="no">ക്രമ നം.</th><th>മാലിന്യ തരം</th><th class="n">വണ്ടി കാത്തിരിക്കുന്ന ചാക്കുകൾ</th><th class="n">വണ്ടി എടുത്ത ചാക്കുകൾ</th><th class="n">ആകെ ചാക്കുകൾ</th><th class="n">പോയിന്റുകൾ</th></tr></thead><tbody>'
+  +rows.map(x=>'<tr><td class="no">'+x.i+'</td><td><b>'+esc(x.c.ml)+'</b>'+(segCatEn(x.c)?' <small>('+esc(segCatEn(x.c))+')</small>':'')+(x.maxD>=1&&x.wait?'<div class="seg-old">ഏറ്റവും പഴയത്: '+esc(segWaitTxt(x.maxD))+'</div>':'')+'</td><td class="n">'+(x.wait||'–')+'</td><td class="n">'+(x.done||'–')+'</td><td class="n"><b>'+(x.wait+x.done||'–')+'</b></td><td class="n">'+(x.pts||'–')+'</td></tr>').join('')
+  +(last?'<tr class="gt"><td></td><td><b>ആകെ (Grand Total)</b></td><td class="n"><b>'+s.wait+'</b></td><td class="n"><b>'+s.done+'</b></td><td class="n"><b>'+s.total+'</b></td><td class="n"><b>'+s.points+'</b></td></tr>':'')+'</tbody></table>'}
+function segStatusHTML(r,ref){if(r.st==='done')return '<div class="seg-sdn">വണ്ടി എടുത്തു ✓</div><div class="seg-sd2">'+(r.pick?'എടുത്ത തീയതി: '+esc(segDmy(r.pick)):'')+(r.since&&r.pick?'<br>'+segDays(r.since,r.pick)+' ദിവസം കിടന്ന ശേഷം':'')+'</div>';
+  const d=segDays(r.since,ref);return '<div class="seg-swt">വണ്ടി കാത്തിരിക്കുന്നു</div>'+(d!=null?'<div class="seg-sd2'+(d>=7?' seg-long':'')+'">'+esc(segWaitTxt(d))+'</div>':'')}
+function segPtTblHTML(p,no,rows,ref,cont,withNote,tot){return '<div class="seg-ph-hd"><span class="seg-pno">പോയിന്റ് '+no+'</span><b>'+esc(p.name)+'</b>'+(cont?' <i>(തുടർച്ച)</i>':'')+'<span class="seg-ptot">ആകെ '+tot+' ചാക്ക്</span></div>'
+  +(rows.length?'<table class="seg-tbl seg-pt-t"><thead><tr><th>മാലിന്യ തരം</th><th class="n">ചാക്ക്</th><th>നില (Status)</th><th class="dt">ശേഖരിച്ച തീയതി</th></tr></thead><tbody>'
+    +rows.map(x=>'<tr><td><b>'+esc(x.c.ml)+'</b></td><td class="n"><b>'+x.r.n+'</b></td><td>'+segStatusHTML(x.r,ref)+'</td><td class="dt">'+esc(segDmy(x.r.since)||'–')+'</td></tr>').join('')+'</tbody></table>'
+    :(segCleared(p)?'':'<div class="seg-nil">ഈ പോയിന്റിൽ ചാക്കുകൾ രേഖപ്പെടുത്തിയിട്ടില്ല</div>'))
+  +(withNote&&segCleared(p)?(()=>{const cl=segCleared(p);return '<div class="seg-clr-b"><b>✓ '+SEG_CLR_TXT+'</b>'+(cl.date||cl.n?'<span>'+(cl.n?'വണ്ടി എടുത്ത ചാക്കുകൾ: '+cl.n:'')+(cl.n&&cl.date?' · ':'')+(cl.date?'എടുത്ത തീയതി: '+esc(segDmy(cl.date)):'')+'</span>':'')+'</div>'})():'')
+  +(withNote&&(p.mix||p.rem)?'<div class="seg-note">'+(p.mix?'<b>♻ '+SEG_MIX_TXT+'</b>':'')+(p.rem?(p.mix?'<br>':'')+'<span>കുറിപ്പ്: '+esc(p.rem)+'</span>':'')+'</div>':'')}
+function segPhFit(ph,maxW,maxH){const w=ph.w||4,h=ph.h||3;const k=Math.min(maxW/w,maxH/h);return [Math.max(1,Math.floor(w*k)),Math.max(1,Math.floor(h*k))]}
+function segPhRowHTML(p,no,phs,startIdx,label){const one=phs.length===1;const mw=one?470:(SEG_CW-14)/2,mh=one?330:290;
+  return (label?'<div class="seg-phlab">ചിത്രങ്ങൾ – പോയിന്റ് '+no+' · '+esc(p.name)+(label===2?' <i>(തുടർച്ച)</i>':'')+'</div>':'')
+    +'<div class="seg-phrow'+(one?' one':'')+'">'+phs.map((ph,k)=>{const [w,h]=segPhFit(ph,mw,mh);const t=ph.ts?new Date(ph.ts):null;
+      return '<figure><div class="seg-phf" style="height:'+h+'px"><img src="'+segPhSrc(ph.id)+'" width="'+w+'" height="'+h+'" style="width:'+w+'px;height:'+h+'px" alt=""></div><figcaption><b>'+esc(ph.cap||('ചിത്രം '+(startIdx+k+1)))+'</b>'+(t?' · '+pad(t.getDate())+'/'+pad(t.getMonth()+1)+'/'+t.getFullYear()+' '+pad(t.getHours())+':'+pad(t.getMinutes()):'')+'</figcaption></figure>'}).join('')+'</div>'}
+function segSigHTML(c){return '<div class="seg-sigs"><div><div class="ln"></div><b>'+esc(c.hdr.worker||'സാനിട്ടേഷൻ വർക്കർ')+'</b><span>സാനിട്ടേഷൻ വർക്കർ · തയ്യാറാക്കിയത്</span></div><div><div class="ln"></div><b>പരിശോധിച്ച ഉദ്യോഗസ്ഥൻ</b><span>SPHI / PHI · '+esc(lvaCircleText(c.hdr.circle))+'</span></div></div>'}
+function segBlocks(c){const cats=c.cats||segCats(),s=segStats(c,cats),ref=c.hdr.date||today();const B=[];
+  B.push({html:segHeadHTML(c,s)});
+  const sr=s.per.filter(x=>x.wait||x.done).map((x,i)=>({...x,i:i+1}));
+  if(sr.length){for(let i=0;i<sr.length;i+=16){const ch=sr.slice(i,i+16);B.push({html:segSumHTML(ch,s,i>0,i+16>=sr.length)})}}
+  else B.push({html:'<div class="seg-sec">1. സംഗ്രഹ പട്ടിക <span>(Summary)</span></div><div class="seg-nil">ചാക്കുകൾ ഒന്നും രേഖപ്പെടുത്തിയിട്ടില്ല</div>'});
+  if(c.points.length)B.push({html:'<div class="seg-sec">2. പോയിന്റ് തിരിച്ചുള്ള വിശദാംശങ്ങൾ <span>(Point-wise details)</span></div>',kwn:1});
+  c.points.forEach((p,pi)=>{const rows=segRowsOf(p,cats),tot=rows.reduce((a,x)=>a+x.r.n,0),no=pi+1;
+    const chunks=[];for(let i=0;i<rows.length;i+=10)chunks.push(rows.slice(i,i+10));if(!chunks.length)chunks.push([]);
+    chunks.forEach((ch,ci)=>B.push({html:'<div class="seg-pcard'+(ci?' cont':'')+'">'+segPtTblHTML(p,no,ch,ref,ci>0,ci===chunks.length-1,tot)+'</div>'}));
+    for(let i=0;i<p.photos.length;i+=2){const ph=p.photos.slice(i,i+2);B.push({html:segPhRowHTML(p,no,ph,i,i===0?1:0),top:i?segPhRowHTML(p,no,ph,i,2):null})}});
+  B.push({html:segSigHTML(c)});return B}
+function segPageHTML(inner,i,n,c,gen){return '<div class="seg-a4"><div class="seg-body">'+inner+'</div><div class="seg-foot"><div class="seg-fl"><span>ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം · തയ്യാറാക്കിയത്: '+esc(gen)+'</span><span>SEG-'+esc((c.hdr.date||'').replace(/-/g,''))+' · പേജ് '+i+' / '+n+'</span></div><div class="seg-diary">'+esc(DIARY_FOOT)+'</div></div></div>'}
+function segRunHTML(c){return '<div class="seg-run"><span>തിരുവനന്തപുരം നഗരസഭ · '+SEG_TITLE+'</span><span>'+esc(lvaCircleText(c.hdr.circle))+' · തീയതി: '+esc(segDmy(c.hdr.date))+'</span></div>'}
+async function segPaginate(c){c=segChartNorm(c);try{if(document.fonts&&document.fonts.ready)await document.fonts.ready}catch(_){}
+  const blocks=segBlocks(c);const host=document.createElement('div');host.className='seg-a4 seg-meas';host.innerHTML='<div class="seg-body"></div>';document.body.appendChild(host);const body=host.firstChild;
+  const meas=html=>{const d=document.createElement('div');d.className='seg-blk';d.innerHTML=html;body.appendChild(d);const h=d.getBoundingClientRect().height;d.remove();return Math.ceil(h)};
+  let runH=0;try{runH=meas(segRunHTML(c));for(const b of blocks){b.h=meas(b.html);if(b.top)b.ht=meas(b.top)}}finally{host.remove()}
+  const pages=[];let cur=[],avail=SEG_BODY;
+  const flush=()=>{pages.push(cur);cur=[];avail=SEG_BODY-runH};
+  for(let i=0;i<blocks.length;i++){const b=blocks[i];let h=b.h;
+    const nx=blocks[i+1];const need=b.kwn&&nx?h+(nx.h||0):h;
+    if(cur.length&&(h>avail||need>avail))flush();
+    if(!cur.length&&pages.length&&b.top){cur.push({html:b.top,h:b.ht});avail-=b.ht;continue}
+    cur.push({html:b.html,h});avail-=h}
+  if(cur.length)pages.push(cur);
+  const gen=fmtGen(new Date()),n=pages.length;
+  const out=pages.map((pg,i)=>segPageHTML((i?segRunHTML(c):'')+pg.map(x=>'<div class="seg-blk">'+x.html+'</div>').join(''),i+1,n,c,gen));
+  out.__chart=c;return out}
+function segScale(){const p=$('#segPrev');if(!p)return;const w=Math.max(240,(p.clientWidth||340)-16);const sc=Math.min(1,w/SEG_PW);
+  p.querySelectorAll('.seg-pgw').forEach(x=>{x.style.width=Math.ceil(SEG_PW*sc)+'px';x.style.height=Math.ceil(SEG_PH*sc)+'px';const a=x.firstChild;if(a)a.style.transform='scale('+sc+')'})}
+async function segOpenPreview(chart){segPrevChart=segChartNorm(chart||segC);const m=$('#segModal');if(!m)return;$('#segPrev').innerHTML='<p class="hint" style="padding:20px">⏳ തയ്യാറാക്കുന്നു...</p>';m.classList.add('show');
+  segPrevPages=await segPaginate(segPrevChart);$('#segPrev').innerHTML=segPrevPages.map(h=>'<div class="seg-pgw">'+h+'</div>').join('');
+  const ti=$('#segMTitle');if(ti)ti.textContent=segDmy(segPrevChart.hdr.date)+' · '+segPrevPages.length+' പേജ്';setTimeout(segScale,30);return segPrevPages}
+async function segPages(){if(!segPrevPages)await segOpenPreview(segC);return segPrevPages}
+function segEndPrint(){document.body.classList.remove('pf','segpf');const st=$('#segPageCss');if(st)st.remove();const ps=$('#printSheet');if(ps&&ps.classList.contains('segsheet')){ps.innerHTML='';ps.className=''}}
+async function segPrint(){const pages=await segPages();let ps=$('#printSheet');if(!ps){ps=document.createElement('div');ps.id='printSheet';document.body.appendChild(ps)}
+  ps.className='segsheet';ps.innerHTML=pages.join('');document.body.classList.add('pf','segpf');
+  let st=$('#segPageCss');if(!st){st=document.createElement('style');st.id='segPageCss';document.head.appendChild(st)}
+  st.textContent='@media print{@page{size:A4 portrait;margin:0;@top-left{content:none}@top-center{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}}}';
+  if(window.__pdfSilent)return pages;
+  const done=()=>{segEndPrint();window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);print();return pages}
+async function segRaster(pages,each){await Promise.all([loadScript('vendor/html2canvas.min.js'),loadScript('vendor/jspdf.umd.min.js')]);
+  const box=document.createElement('div');box.className='seg-pdfbox';document.body.appendChild(box);
+  try{for(let i=0;i<pages.length;i++){box.innerHTML=pages[i];try{if(document.fonts&&document.fonts.ready)await document.fonts.ready}catch(_){}
+      await Promise.all([...box.querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):0));
+      const cv=await window.html2canvas(box.firstChild,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false,width:SEG_PW,height:SEG_PH,windowWidth:1024});
+      await each(cv,i,pages.length);cv.width=cv.height=0}}
+  finally{box.remove()}}
+function segBase(c){return 'Segregation-Chart-'+((c&&c.hdr.date)||today())}
+async function segBuildPdf(){const pages=await segPages();const c=pages.__chart||segPrevChart;let pdf=null;
+  await segRaster(pages,async(cv,i)=>{if(!pdf){const {jsPDF}=window.jspdf;pdf=new jsPDF({orientation:'p',unit:'mm',format:'a4',compress:true})}else pdf.addPage('a4','p');pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,297)});
+  const name=segBase(c)+'.pdf';const blob=pdf.output('blob');
+  return {file:new File([blob],name,{type:'application/pdf'}),blob,name,title:SEG_TITLE+' '+segDmy(c.hdr.date),pages:pdf.getNumberOfPages(),pdf}}
+async function segBuildImages(){const pages=await segPages();const c=pages.__chart||segPrevChart;const out=[];const base=segBase(c);
+  await segRaster(pages,async(cv,i,n)=>{const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.92));out.push(new File([blob],base+'-page-'+pad(i+1)+'-of-'+pad(n)+'.jpg',{type:'image/jpeg'}))});window.__lastSegImgs=out;return out}
+async function segAct(kind,btn){if(segBusy)return;segBusy=true;if(btn)btn.disabled=true;
+  try{if(kind==='img'){const f=await segBuildImages();await shareImages(f,btn,SEG_TITLE);return f}
+    const r=await segBuildPdf();window.__lastSegPdf=r;if(window.__pdfSilent)return r;if(kind==='save')downloadPdf(r);else await sharePdf(r,'#'+(btn&&btn.id||'segPdf'),SEG_TITLE);return r}
+  catch(e){console.error(e);toast('⚠️ PDF / ചിത്രം തയ്യാറാക്കാനായില്ല: '+(e.message||e),5000)}
+  finally{segBusy=false;if(btn)btn.disabled=false}}
+function segBind(){const v=$('#v-seg');if(!v||segBind.ok)return;segBind.ok=1;
+  document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('[data-seg-open]')){ev.preventDefault();segOpen()}});
+  const hdrMap={segCircle:'circle',segWard:'ward',segArea:'area',segWorker:'worker'};
+  v.addEventListener('input',ev=>{const t=ev.target;if(!segC)return;
+    if(hdrMap[t.id]){segC.hdr[hdrMap[t.id]]=segClean(t.value,t.id==='segArea'?100:80);segSave();return}
+    const pe=t.closest('[data-pt]');const p=pe&&segPt(pe.dataset.pt);if(!p)return;
+    if(t.matches('[data-segn]')){const rid=t.closest('[data-row]').dataset.row;const r=p.rows[rid];if(r){r.n=Math.max(0,Math.min(SEG_N_MAX,parseInt(t.value,10)||0));segSave();const tt=pe.querySelector('[data-segtot]');if(tt)tt.textContent=Object.values(p.rows).reduce((s,x)=>s+x.n,0);segRenderKpis()}return}
+    if(t.matches('[data-segrem]')){p.rem=segClean(t.value,200);segSave();return}
+    if(t.matches('[data-segcap]')){const ph=p.photos.find(x=>x.id===t.closest('[data-ph]').dataset.ph);if(ph){ph.cap=segClean(t.value,80);segSave()}return}});
+  v.addEventListener('change',ev=>{const t=ev.target;if(!segC)return;
+    if(t.id==='segDate'){segC.hdr.date=segIso(t.value)||today();segC.hdr.dm=segC.hdr.date!==today();segSave();segRenderPoints();return}
+    if(t.matches('[data-segcatnm]')){segRenameCat(t.closest('[data-cat]').dataset.cat,t.value);return}
+    const pe=t.closest('[data-pt]');const p=pe&&segPt(pe.dataset.pt);if(!p)return;
+    if(t.matches('[data-segphin]')){const fs=[...(t.files||[])];t.value='';void segAddPhotos(p.id,fs);return}
+    if(t.matches('[data-segmix]')){p.mix=t.checked;segSave();segRenderPoint(p.id);return}
+    if(t.matches('[data-segn]')){segRenderPoint(p.id);return}
+    const re=t.closest('[data-row]');const r=re&&p.rows[re.dataset.row];if(!r)return;
+    if(t.matches('[data-segsince]')){r.since=segIso(t.value);segSave();segRenderPoint(p.id);return}
+    if(t.matches('[data-segpick]')){r.pick=segIso(t.value);segSave();segRenderPoint(p.id);return}});
+  v.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;const t=ev.target;if(t.id==='segNewPt'){ev.preventDefault();if(segAddPoint(t.value))t.value=''}else if(t.id==='segNewCat'){ev.preventDefault();if(segAddCat(t.value))t.value=''}else if(t.matches('[data-segrenin]')){ev.preventDefault();t.closest('[data-pt]').querySelector('[data-segrensave]').click()}});
+  v.addEventListener('click',ev=>{const t=ev.target;if(!segC)return;
+    if(t.closest('#segAddPt')){const i=$('#segNewPt');if(segAddPoint(i.value))i.value='';return}
+    if(t.closest('#segAddCat')){const i=$('#segNewCat');if(segAddCat(i.value))i.value='';return}
+    if(t.closest('#segPreview')){void segOpenPreview(segC);return}
+    if(t.closest('#segSaveHist')){segSaveHist();return}
+    if(t.closest('#segNewChart')){void segNewChart();return}
+    if(t.closest('#segBack')){show('v-dash');return}
+    const cr=t.closest('[data-cat]');if(cr){if(t.closest('[data-segcatsave]')){segRenameCat(cr.dataset.cat,cr.querySelector('[data-segcatnm]').value);return}if(t.closest('[data-segcatdel]')){void segDelCat(cr.dataset.cat);return}}
+    const hi=t.closest('[data-hist]');if(hi){const x=segHist().find(h=>h.id===hi.dataset.hist);if(t.closest('[data-seghview]')&&x){void segOpenPreview(x);return}if(t.closest('[data-seghdel]')){void segDelHist(hi.dataset.hist);return}}
+    const pe=t.closest('[data-pt]');const p=pe&&segPt(pe.dataset.pt);if(!p)return;
+    if(t.closest('[data-segup]')){segMove(p.id,-1);return}if(t.closest('[data-segdn]')){segMove(p.id,1);return}
+    if(t.closest('[data-segdel]')){void segDelPoint(p.id);return}
+    if(t.closest('[data-segren]')){segEditPt=p.id;segRenderPoint(p.id);const i=document.querySelector('#segPts [data-pt="'+p.id+'"] [data-segrenin]');if(i){i.focus();i.select()}return}
+    if(t.closest('[data-segrencancel]')){segEditPt='';segRenderPoint(p.id);return}
+    if(t.closest('[data-segrensave]')){const nm=segClean(pe.querySelector('[data-segrenin]').value,100);if(!nm){toast('✍️ പേര് എഴുതുക');return}if(segC.points.some(x=>x.id!==p.id&&x.name===nm)){toast('ℹ️ ഈ പേര് ഇതിനകം ഉണ്ട്');return}p.name=nm;segEditPt='';segSave();segRenderPoint(p.id);segPtList();toast('✅ പേര് മാറ്റി: '+nm);return}
+    if(t.closest('[data-segclr]')){segClearPoint(p.id);return}
+    if(t.closest('[data-segaddrow]')){const id=t.closest('[data-segaddrow]').dataset.segaddrow;if(!p.rows[id])p.rows[id]={n:1,st:'wait',since:segC.hdr.date||today(),pick:''};segSave();segRenderPoint(p.id);return}
+    if(t.closest('[data-segphdel]')){const id=t.closest('[data-ph]').dataset.ph;p.photos=p.photos.filter(x=>x.id!==id);segSave();segGc();segRenderPoint(p.id);return}
+    const re=t.closest('[data-row]');const r=re&&p.rows[re.dataset.row];if(!r)return;
+    if(t.closest('[data-segplus]')){r.n=Math.min(SEG_N_MAX,r.n+1);segSave();segRenderPoint(p.id);return}
+    if(t.closest('[data-segminus]')){r.n=Math.max(0,r.n-1);segSave();segRenderPoint(p.id);return}
+    if(t.closest('[data-segrmrow]')){delete p.rows[re.dataset.row];segSave();segRenderPoint(p.id);return}
+    const sb=t.closest('[data-segst]');if(sb){r.st=sb.dataset.segst==='done'?'done':'wait';if(r.st==='done'&&!r.pick)r.pick=today();if(r.st==='wait')r.pick='';segSave();segRenderPoint(p.id);return}});
+  const m=$('#segModal');if(m){$('#segClose').onclick=()=>{m.classList.remove('show');segPrevPages=null};
+    $('#segPrint').onclick=()=>void segPrint();$('#segPdf').onclick=ev=>void segAct('share',ev.currentTarget);$('#segPdfSave').onclick=ev=>void segAct('save',ev.currentTarget);$('#segImg').onclick=ev=>void segAct('img',ev.currentTarget)}
+  window.addEventListener('resize',()=>{if($('#segModal')?.classList.contains('show'))segScale()})}
+segBind();
+Object.assign(window.__app,{SEG_BUILTIN,SEG_MIX_TXT,segCats,segCatsNorm,segChartNorm,segLoad,segSave,segOpen,segRender,segAddPoint,segDelPoint,segMove,segAddCat,segRenameCat,segAddPhotos,segGc,segHist,segSaveHist,segNewChart,segStats,segDays,segWaitTxt,segBlocks,segPaginate,segOpenPreview,segPrint,segEndPrint,segBuildPdf,segBuildImages,segAct,segPhSrc,segCleared,segClearPoint,SEG_CLR_TXT,setSegC(c){segC=segChartNorm(c);segDefaults();segSave();if(typeof segRender==='function'&&$('#v-seg'))segRender()}});
+Object.defineProperty(window.__app,'segC',{get(){return segC},configurable:true});
