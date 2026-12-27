@@ -2466,3 +2466,12 @@ html body .pdfpage.pdfpage.pdfpage.pdfpage, html body.pf.pf #printSheet#printShe
 /* v111: a heading band is never split across a page (Mass / special work heading wrapped to 3 lines and Chrome broke inside it, leaving an empty band fragment at the page bottom) – the whole heading moves to the next page with its first card */
 body.pf #printSheet .rp-sub, .pdfpage .rp-sub, .fsheet .rp-sub{break-inside:avoid!important;page-break-inside:avoid!important}
 
+
+/* v112: permanent sweeper / collector of a fixed-route place */
+.rt-pwbox{margin-top:10px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc}
+.rt-pwbox .lv-subh{font-weight:700;color:#0b3d1f}
+.rt-main small.rt-pw{display:block;color:#0b3d1f;font-weight:600;margin-top:2px}
+.rt-pwbox textarea{width:100%;min-height:42px;resize:vertical}
+/* v112: Fixed Routes – extra room below the page so every control (e.g. ➕ ചേർക്കുക) can be scrolled clear of the bottom tab bar; scrolling a control into view keeps it above the tab bar. */
+#v-route{padding-bottom:calc(var(--dock-h) + 24px)}
+#v-route button,#v-route input,#v-route select,#v-route textarea,#v-route summary{scroll-margin-bottom:calc(var(--dock-h) + 16px)}

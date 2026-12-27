@@ -1,4 +1,4 @@
-const APP_VER='v111';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v112';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2191,7 +2191,15 @@ const rtKey=k=>'rt.'+k+'.'+(me&&me.uid||'x');
 const RV_VD_DAYS=45;
 function vdn(l){if(!Array.isArray(l))return [];const cut=addDays(today(),-RV_VD_DAYS);return [...new Set(l.filter(x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&x>=cut))].sort().slice(-(RV_VD_DAYS+1))}
 function rtNorm(p){if(!p||typeof p!=='object')return null;const n=String(p.n||'').trim().slice(0,RT_NAME_MAX);if(!n)return null;
-  const lv=/^\d{4}-\d{2}-\d{2}$/.test(p.lv||'')?p.lv:'';const s=String(p.s||'').slice(0,24);return {id:String(p.id||rtNewId()).slice(0,24),n,t:String(p.t||'').trim().slice(0,RT_TYPE_MAX)||RT_TYPES[0],...(lv?{lv}:{}),...(s?{s}:{}),...(vdn(p.vd).length?{vd:vdn(p.vd)}:{})}}
+  const lv=/^\d{4}-\d{2}-\d{2}$/.test(p.lv||'')?p.lv:'';const s=String(p.s||'').slice(0,24);const pw=rtPwNorm(p.pw);return {id:String(p.id||rtNewId()).slice(0,24),n,t:String(p.t||'').trim().slice(0,RT_TYPE_MAX)||RT_TYPES[0],...(lv?{lv}:{}),...(s?{s}:{}),...(pw.length?{pw}:{}),...(vdn(p.vd).length?{vd:vdn(p.vd)}:{})}}
+/* v112 (t416u): permanently posted sweeper / collector of ONE fixed-route place. Stored on the place as pw:[{r,n:[…]}] (roles സ്വീപ്പർ / മാലിന്യം വാരിയത്). */
+const RT_PW_ROLES=['സ്വീപ്പർ','മാലിന്യം വാരിയത്'];
+function rtPwNorm(pw){return wkNorm(pw).filter(x=>RT_PW_ROLES.includes(x.r)).map(x=>({r:x.r,n:x.n.slice()}))}
+function rtPwNames(pw,r){const x=rtPwNorm(pw).find(y=>y.r===r);return x?x.n.slice():[]}
+function rtPwSplit(v){const out=[];String(v||'').split(/[,،\n\r;]+/).map(wkCleanName).filter(Boolean).forEach(n=>{if(!out.some(x=>nameKey(x)===nameKey(n))&&out.length<WK_NAMES_MAX)out.push(n)});return out}
+function rtPwFromForm(){const g=id=>{const el=$('#'+id);return el?rtPwSplit(el.value):[]};const sw=g('rtPwSw'),co=g('rtPwCo');const out=[];if(sw.length)out.push({r:RT_PW_ROLES[0],n:sw});if(co.length)out.push({r:RT_PW_ROLES[1],n:co});return out}
+function rtPwFillForm(pw){const a=$('#rtPwSw'),b=$('#rtPwCo');if(a)a.value=rtPwNames(pw,RT_PW_ROLES[0]).join(', ');if(b)b.value=rtPwNames(pw,RT_PW_ROLES[1]).join(', ')}
+function rtPwText(pw){const sw=rtPwNames(pw,RT_PW_ROLES[0]),co=rtPwNames(pw,RT_PW_ROLES[1]);const b=[];if(sw.length)b.push('സ്ഥിര സ്വീപ്പർ: '+sw.join(', '));if(co.length)b.push('സ്ഥിര വാരിയവർ: '+co.join(', '));return b.join(' · ')}
 function rtNewId(){return 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function rtDow(s){const d=new Date((s||today())+'T12:00:00').getDay();return d===0?7:d}
 function rtWeekStart(s){return addDays(s,1-rtDow(s))}
@@ -2274,7 +2282,7 @@ function secWhoHTML(sec,leave){const t=secToday(sec,leave),bits=[];
   if(t.miss.length)bits.push(esc(t.miss.join(', '))+' ലീവ് – പകരം ആളില്ല');
   else if(t.off.length&&t.names.length)bits.push(esc(t.off.map(x=>x.n).join(', '))+' ലീവ്');
   return bits.join(' – ')}
-function wkPrefillFor(pid){const h=pid&&rtSecOfPlace(pid);if(h&&wkNorm(h.sec.w).length)return secToday(h.sec,wkLeave).wk;return wkPrefill()}
+function wkPrefillFor(pid){const pp=pid&&rtById(pid);if(pp&&rtPwNorm(pp.pw).length)return secToday({id:'pw:'+pid,w:rtPwNorm(pp.pw)},wkLeave).wk;/* v112: the place's own permanently posted workers */const h=pid&&rtSecOfPlace(pid);if(h&&wkNorm(h.sec.w).length)return secToday(h.sec,wkLeave).wk;return wkPrefill()}
 function rtAssign(pids,sid){const R=rtCur();if(!R)return 0;const set=new Set(pids||[]);if(sid&&!rtSecById(R,sid))return 0;let n=0;
   R.places.forEach(p=>{if(!set.has(p.id))return;if(sid){if(p.s!==sid){p.s=sid;n++}}else if(p.s){delete p.s;n++}});
   if(n)rtPush();return n}
@@ -2367,15 +2375,15 @@ async function rtRouteDelete(id){const r=rtRoutes.find(x=>x.id===id);if(!r)retur
   if(!await ask(`🗑️ «${r.name}» റൂട്ടും അതിലെ ${r.places.length} സ്ഥലങ്ങളും നീക്കണോ? (Delete this route and its places?)\nപഴയ എൻട്രികളിലെ ഫോട്ടോ ടാഗുകൾ മാറില്ല (Old entries keep their place names).`,{yes:'നീക്കുക',danger:true}))return;
   rtRoutes=rtRoutes.filter(x=>x.id!==id);if(rtLast()===id)rtSetLast('');if(rtRnEdit===id)rtRnCancel();rtPush();renderRoutesPanel()}
 /* place editor (current route) */
-function rtCancelEdit(){const wasEd=!!rtEditId;rtEditId='';if(!$('#rtName'))return;if(wasEd&&$('#rtPlaceSec'))$('#rtPlaceSec').value='';$('#rtName').value='';$('#rtType').selectedIndex=0;$('#rtTypeOther').value='';$('#rtTypeOther').hidden=true;$('#rtSave').innerHTML='➕ ചേർക്കുക <span class="en">(Add place)</span>';$('#rtCancel').hidden=true;$('#rtFormH').innerHTML='➕ സ്ഥലം ചേർക്കുക <span class="en">(Add a place)</span>'}
-function rtStartEdit(id){const p=rtById(id);if(!p)return;rtEditId=id;rtTypeOptions('#rtType');$('#rtName').value=p.n;if([...$('#rtType').options].some(o=>o.value===p.t))$('#rtType').value=p.t;else{$('#rtType').value='__other';$('#rtTypeOther').value=p.t}$('#rtTypeOther').hidden=$('#rtType').value!=='__other';rtSecRefreshPlaceSelects();if($('#rtPlaceSec'))$('#rtPlaceSec').value=p.s&&[...$('#rtPlaceSec').options].some(o=>o.value===p.s)?p.s:'';$('#rtSave').innerHTML='💾 മാറ്റം സേവ് ചെയ്യുക <span class="en">(Save change)</span>';$('#rtCancel').hidden=false;$('#rtFormH').innerHTML='✏️ തിരുത്തുന്നു <span class="en">(Editing)</span>';$('#rtName').scrollIntoView({block:'center'});$('#rtName').focus()}
+function rtCancelEdit(){const wasEd=!!rtEditId;rtEditId='';if(!$('#rtName'))return;if(wasEd&&$('#rtPlaceSec'))$('#rtPlaceSec').value='';$('#rtName').value='';$('#rtType').selectedIndex=0;$('#rtTypeOther').value='';$('#rtTypeOther').hidden=true;rtPwFillForm([]);$('#rtSave').innerHTML='➕ ചേർക്കുക <span class="en">(Add place)</span>';$('#rtCancel').hidden=true;$('#rtFormH').innerHTML='➕ സ്ഥലം ചേർക്കുക <span class="en">(Add a place)</span>'}
+function rtStartEdit(id){const p=rtById(id);if(!p)return;rtEditId=id;rtTypeOptions('#rtType');$('#rtName').value=p.n;if([...$('#rtType').options].some(o=>o.value===p.t))$('#rtType').value=p.t;else{$('#rtType').value='__other';$('#rtTypeOther').value=p.t}$('#rtTypeOther').hidden=$('#rtType').value!=='__other';rtSecRefreshPlaceSelects();if($('#rtPlaceSec'))$('#rtPlaceSec').value=p.s&&[...$('#rtPlaceSec').options].some(o=>o.value===p.s)?p.s:'';$('#rtSave').innerHTML='💾 മാറ്റം സേവ് ചെയ്യുക <span class="en">(Save change)</span>';$('#rtCancel').hidden=false;rtPwFillForm(p.pw);$('#rtFormH').innerHTML='✏️ തിരുത്തുന്നു <span class="en">(Editing)</span>';$('#rtName').scrollIntoView({block:'center'});$('#rtName').focus()}
 function rtSaveOne(){const R=rtCur();if(!R)return;const n=$('#rtName').value.trim().slice(0,RT_NAME_MAX);if(!n){toast('സ്ഥലത്തിന്റെ പേര് നൽകുക (Enter a place name)');$('#rtName').focus();return}
   const t=rtTypeFrom('#rtType','#rtTypeOther');if(!t){toast('തരം ടൈപ്പ് ചെയ്യുക (Type the group name)');$('#rtTypeOther').focus();return}
-  const sv=($('#rtPlaceSec')&&$('#rtPlaceSec').value)||'';const svOk=rtSecById(R,sv)?sv:'';
-  if(rtEditId){const p=rtById(rtEditId);if(p){p.n=n;p.t=t;if(svOk)p.s=svOk;else delete p.s}}
+  const sv=($('#rtPlaceSec')&&$('#rtPlaceSec').value)||'';const svOk=rtSecById(R,sv)?sv:'';const pw=rtPwFromForm();
+  if(rtEditId){const p=rtById(rtEditId);if(p){p.n=n;p.t=t;if(svOk)p.s=svOk;else delete p.s;if(pw.length)p.pw=pw;else delete p.pw}}
   else{if(R.places.length>=RT_MAX||route.length>=RT_TOTAL_MAX){toast(`പരമാവധി ${RT_MAX} സ്ഥലങ്ങൾ ഒരു റൂട്ടിൽ (Max ${RT_MAX} places per route)`);return}
     if(R.places.some(p=>p.n.toLowerCase()===n.toLowerCase()&&p.t===t)){toast('ഈ സ്ഥലം ഇതിനകം ഈ റൂട്ടിലുണ്ട് (Already in this route)');return}
-    R.places.push(rtNorm({id:rtNewId(),n,t,s:svOk}))}
+    R.places.push(rtNorm({id:rtNewId(),n,t,s:svOk,pw}))}
   const wasEdit=!!rtEditId;rtCancelEdit();rtPush();rtTypeOptions('#rtType');rtTypeOptions('#rtBulkType');$('#rtType').value=t;renderRouteList();toast(wasEdit?'✅ തിരുത്തി (Updated)':'✅ ചേർത്തു (Added)')}
 function rtBulkAdd(){const R=rtCur();if(!R)return;const lines=$('#rtBulk').value.split(/\r?\n/).map(s=>s.trim().slice(0,RT_NAME_MAX)).filter(Boolean);if(!lines.length){toast('ഓരോ വരിയിലും ഒരു സ്ഥലം (One place per line)');return}
   const t=rtTypeFrom('#rtBulkType','#rtBulkTypeOther');if(!t){toast('തരം ടൈപ്പ് ചെയ്യുക (Type the group name)');return}
@@ -2387,7 +2395,7 @@ async function rtDelete(id){const R=rtCur(),p=rtById(id);if(!R||!p)return;if(!aw
 function renderRouteList(){const box=$('#rtList');if(!box)return;const R=rtCur();if(!R){showRtList();return}const L=R.places;const q=($('#rtFilter')&&$('#rtFilter').value||'').trim().toLowerCase();
   $('#rtCount').textContent=`${L.length} / ${RT_MAX}`;$('#rtEditName').textContent=R.name;rtSecRenderList();rtSecRenderForm();rtSecRefreshPlaceSelects();rtSecRefreshBar();
   if(!L.length){box.innerHTML='<p class="hint">ഇതുവരെ സ്ഥലങ്ങൾ ഇല്ല. മുകളിൽ ചേർക്കുക അല്ലെങ്കിൽ ഒരുമിച്ച് പേസ്റ്റ് ചെയ്യുക. (No places yet – add above or bulk paste.)</p>';return}
-  box.innerHTML=L.map((p,i)=>{if(q&&!(p.n.toLowerCase().includes(q)||p.t.toLowerCase().includes(q)))return '';const hasS=rtSecs(R).length>0;return `<div class="rt-row">${hasS&&rtSelMode?`<label class="rt-pk"><input type="checkbox" data-rtpick="${p.id}"${rtSel.has(p.id)?' checked':''} aria-label="തിരഞ്ഞെടുക്കുക (Select)"></label>`:''}<div class="rt-main"><b>${i+1}. ${esc(p.n)}</b><small>${esc(p.t)} · ${esc(rvLastText(p.id,today(),''))}</small>${hasS?`<label class="rt-sl"><span aria-hidden="true">📍</span><select class="rt-sel" data-rtsec="${p.id}" aria-label="ഭാഗം (Section)">${rtSecOptionsHTML(R,p.s||'')}</select></label>`:''}</div><div class="rt-acts"><button type="button" class="rt-ib" data-rtmv="-1" data-id="${p.id}" aria-label="Move up"${i?'':' disabled'}>▲</button><button type="button" class="rt-ib" data-rtmv="1" data-id="${p.id}" aria-label="Move down"${i<L.length-1?'':' disabled'}>▼</button><button type="button" class="rt-ib" data-rted="${p.id}" aria-label="Edit">✏️</button><button type="button" class="rt-ib del" data-rtdel="${p.id}" aria-label="Delete">🗑</button></div></div>`}).join('')||'<p class="hint">ഒന്നും കണ്ടില്ല (No match)</p>'}
+  box.innerHTML=L.map((p,i)=>{if(q&&!(p.n.toLowerCase().includes(q)||p.t.toLowerCase().includes(q)))return '';const hasS=rtSecs(R).length>0;return `<div class="rt-row">${hasS&&rtSelMode?`<label class="rt-pk"><input type="checkbox" data-rtpick="${p.id}"${rtSel.has(p.id)?' checked':''} aria-label="തിരഞ്ഞെടുക്കുക (Select)"></label>`:''}<div class="rt-main"><b>${i+1}. ${esc(p.n)}</b><small>${esc(p.t)} · ${esc(rvLastText(p.id,today(),''))}</small>${rtPwText(p.pw)?`<small class="rt-pw">👷 ${esc(rtPwText(p.pw))}</small>`:''}${hasS?`<label class="rt-sl"><span aria-hidden="true">📍</span><select class="rt-sel" data-rtsec="${p.id}" aria-label="ഭാഗം (Section)">${rtSecOptionsHTML(R,p.s||'')}</select></label>`:''}</div><div class="rt-acts"><button type="button" class="rt-ib" data-rtmv="-1" data-id="${p.id}" aria-label="Move up"${i?'':' disabled'}>▲</button><button type="button" class="rt-ib" data-rtmv="1" data-id="${p.id}" aria-label="Move down"${i<L.length-1?'':' disabled'}>▼</button><button type="button" class="rt-ib" data-rted="${p.id}" aria-label="Edit">✏️</button><button type="button" class="rt-ib del" data-rtdel="${p.id}" aria-label="Delete">🗑</button></div></div>`}).join('')||'<p class="hint">ഒന്നും കണ്ടില്ല (No match)</p>'}
 function rtBack(){if(rtMode()==='edit'&&!rtDirect){showRtList();return}show(rtReturn||'v-set')}
 function initRouteUi(){if(!$('#v-route'))return;
   $('#rtOpen').onclick=()=>openRoute('v-set');$('#rtBack').onclick=rtBack;$('#rtSave').onclick=rtSaveOne;$('#rtCancel').onclick=rtCancelEdit;$('#rtBulkAdd').onclick=rtBulkAdd;
@@ -2529,7 +2537,7 @@ function renderRpList(){const box=$('#rpList');const q=$('#rpSearch').value.trim
   box.innerHTML=h||'<p class="hint" style="padding:10px">ഒന്നും കണ്ടില്ല (No match) – ഫ്രീ ടെക്സ്റ്റ് ആയി എഴുതാം.</p>';$('#rpClear').hidden=!cur}
 function rpSortMode(){const m=localStorage.getItem('rt.sort')||'stale';return ['stale','az','type'].includes(m)?m:'stale'}
 function rpPick(pid){const p=curPhotos.find(x=>x.id===rpFor);if(!p)return closeRpSheet();p.rp=pid||'';
-  if(pid&&!p.sw&&!isTeamKind(p.kind)&&(rtSecOfPlace(pid)||wkIsAuto(p))&&(!wkHas(p.wk)||wkIsAuto(p)||(!p.wa&&wkSig(p.wk)===wkSig(wkPrefill())))){/* v99: names filled in automatically follow the new place's section; names the user chose are never replaced */const sw=wkPrefillFor(pid);if(wkHas(sw)){p.wk=wkClone(sw);p.wa=wkSig(p.wk)}else if(wkIsAuto(p)){p.wk=[];p.wa=''}}
+  if(pid&&!p.sw&&!isTeamKind(p.kind)&&(rtSecOfPlace(pid)||wkIsAuto(p)||rtPwNorm((rtById(pid)||{}).pw).length)&&(!wkHas(p.wk)||wkIsAuto(p)||(!p.wa&&wkSig(p.wk)===wkSig(wkPrefill())))){/* v99: names filled in automatically follow the new place's section; names the user chose are never replaced */const sw=wkPrefillFor(pid);if(wkHas(sw)){p.wk=wkClone(sw);p.wa=wkSig(p.wk)}else if(wkIsAuto(p)){p.wk=[];p.wa=''}}
  if(pid)rgNoteTag(pid);{const r=pid&&rtRouteOf(pid);if(r)rtSetLast(r.id)}closeRpSheet();renderFormPhotos();persistDraft();void rvEnsureFor(formDate())}
 function initRpSheet(){const sh=$('#rpSheet');if(!sh)return;
   $('#rpSearch').oninput=renderRpList;$('#rpSort').onclick=ev=>{const b=ev.target.closest('button[data-sort]');if(!b)return;try{localStorage.setItem('rt.sort',b.dataset.sort)}catch(e){}renderRpList()};$('#rpClose').onclick=closeRpSheet;sh.onclick=ev=>{if(ev.target===sh)closeRpSheet()};
@@ -4681,7 +4689,7 @@ async function msBuildPdf(){
 }
 
 /* ---- 5. One-Click Backup & Restore (Settings) ---- */
-const BK_PREFIXES=['lva.','bhWcl.','bhWco.','bhJd','wk.','rg.','sa.','bhSig','bhPhCaps'];
+const BK_PREFIXES=['rt.','lva.','bhWcl.','bhWco.','bhJd','wk.','rg.','sa.','bhSig','bhPhCaps'];
 function bkCollectKeys(){const out={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k)continue;if(BK_PREFIXES.some(p=>k===p||k.startsWith(p)))out[k]=localStorage.getItem(k)}return out}
 function bkRefreshMeta(){
   const box=$('#bkMeta');if(!box)return;
@@ -4733,6 +4741,7 @@ function bkRestoreFromObject(obj){
     localStorage.setItem(k,v);keysRestored++;
   }
   bkRefreshMeta();renderWcDash();if(typeof lvaRenderList==='function')lvaRenderList();
+  try{if(Object.keys(obj.data).some(k=>k.startsWith('rt.routes.')||k.startsWith('rt.places.'))){rtLoadLocal();rtDirty=true;rtSaveLocal();void routeLoad()}}catch(_){}/* v112: restored routes (incl. place permanent workers) win over the cloud copy and sync up */
   return {leavesMerged,wclMerged,wcoMerged,keysRestored};
 }
 

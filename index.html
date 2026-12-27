@@ -526,6 +526,10 @@
           <div class="card"><h2 id="rtFormH">➕ സ്ഥലം ചേർക്കുക <span class="en">(Add a place)</span></h2>
       <label class="f" for="rtName">സ്ഥലത്തിന്റെ പേര് <span class="en">(Place name)</span></label><input type="text" id="rtName" maxlength="80" lang="ml" placeholder="ഉദാ: സ്റ്റാച്യു ജംഗ്ഷൻ – സെക്രട്ടേറിയറ്റ് ഗേറ്റ്">
       <label class="f" for="rtType">തരം / ഗ്രൂപ്പ് <span class="en">(Type / group)</span></label><select id="rtType"></select><input type="text" id="rtTypeOther" maxlength="40" lang="ml" placeholder="ഉദാ: മാർക്കറ്റ് (Market)" hidden style="margin-top:6px">
+      <div class="rt-pwbox"><div class="lv-subh">👷 ഈ സ്ഥലത്ത് സ്ഥിരമായി പോസ്റ്റ് ചെയ്തവർ <span class="en">(Permanently posted at this place – optional)</span></div>
+      <label class="f" for="rtPwSw">സ്ഥിര സ്വീപ്പർ <span class="en">(Permanent sweeper)</span></label><textarea id="rtPwSw" rows="1" maxlength="200" lang="ml" placeholder="ഉദാ: ഷീല" autocomplete="off"></textarea>
+      <label class="f" for="rtPwCo">സ്ഥിര വാരിയവർ <span class="en">(Permanent collector)</span></label><textarea id="rtPwCo" rows="1" maxlength="200" lang="ml" placeholder="ഉദാ: രാജു" autocomplete="off"></textarea>
+      <p class="hint" style="margin:4px 0 0">ഒന്നിലധികം പേരുണ്ടെങ്കിൽ കോമ (,) ഇട്ട് വേർതിരിക്കുക. ഈ സ്ഥലത്തിന്റെ പുതിയ ഫോട്ടോയിൽ ഈ പേരുകൾ സ്വയം വരും; ഫോട്ടോയിൽ നേരിട്ട് എഴുതിയ പേരുകൾ മാറില്ല. <span class="en">(Separate several names with commas. New photos of this place get these names; names typed on a photo are never replaced.)</span></p></div>
       <div id="rtPlaceSecWrap" hidden><label class="f" for="rtPlaceSec">ഭാഗം <span class="en">(Section – optional)</span></label><select id="rtPlaceSec"></select></div>
       <div class="row" style="margin-top:12px"><button class="btn out" type="button" id="rtCancel" hidden>റദ്ദാക്കുക</button><button class="btn block" type="button" id="rtSave">➕ ചേർക്കുക <span class="en">(Add place)</span></button></div>
     </div>
