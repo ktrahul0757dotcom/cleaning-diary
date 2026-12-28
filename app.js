@@ -1,4 +1,4 @@
-const APP_VER='v113';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v114';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4690,7 +4690,9 @@ async function msBuildPdf(){
 
 /* ---- 5. One-Click Backup & Restore (Settings) ---- */
 const BK_PREFIXES=['rt.','lva.','bhWcl.','bhWco.','bhJd','wk.','rg.','sa.','bhSig','bhPhCaps','bhSeg.'];
-function bkCollectKeys(){const out={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k)continue;if(BK_PREFIXES.some(p=>k===p||k.startsWith(p)))out[k]=localStorage.getItem(k)}return out}
+function bkCollectKeys(){const out={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k)continue;if(k.startsWith('bhSeg.__t.'))continue;if(BK_PREFIXES.some(p=>k===p||k.startsWith(p)))out[k]=localStorage.getItem(k)}
+  try{if(typeof segMem!=='undefined')for(const [k,v] of Object.entries(segMem))if(k.startsWith('bhSeg.')&&!k.startsWith('bhSeg.__t.')&&typeof v==='string')out[k]=v}catch(_){}/* v114: include chart data + photos kept in IndexedDB when localStorage was full */
+  return out}
 function bkRefreshMeta(){
   const box=$('#bkMeta');if(!box)return;
   const lv=lvaList().length,wl=wclAll().length,ov=Object.values(wcoRead()).reduce((n,o)=>n+Object.keys(o||{}).length,0);
@@ -4699,8 +4701,9 @@ function bkRefreshMeta(){
   try{const h=JSON.parse(localStorage.getItem('bhSeg.hist')||'[]');const c=JSON.parse(localStorage.getItem('bhSeg.cur')||'null');box.innerHTML+='<span class="bk-chip">♻️ തരംതിരിവ് ചാർട്ട്: <b>'+((c&&c.points?c.points.length:0))+'</b> പോയിന്റ് · <b>'+(Array.isArray(h)?h.length:0)+'</b> സേവ്</span>'}catch(_){}/* v113 */
 }
 function bkBuildPayload(){return {app:'bhadram-ee-bhoomi',schema:1,ver:APP_VER,exportedAt:new Date().toISOString(),uid:wclUid(),data:bkCollectKeys()}}
-function bkExport(){
-  const payload=bkBuildPayload();
+async function bkBuildPayloadReady(){try{await segReady();await segFlush()}catch(_){}return bkBuildPayload()}/* v114: wait for the IndexedDB chart copies + photos */
+async function bkExport(){
+  const payload=await bkBuildPayloadReady();
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
   const name='bhadram-backup-'+today()+'.json';
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
@@ -4708,6 +4711,9 @@ function bkExport(){
   toast('✅ ബാക്കപ്പ് ഡൗൺലോഡ് ചെയ്തു (Backup exported)',3500);
   return payload;
 }
+/* v114: restore writes; bhSeg.* also goes to the IndexedDB copy so a full localStorage cannot lose restored charts / photos */
+function bkSet(k,v){if(typeof k==='string'&&k.startsWith('bhSeg.')&&typeof segRawSet==='function'){void segRawSet(k,v);return}localStorage.setItem(k,v)}
+function bkSegGet(k){try{const v=segRawGet(k);if(v!=null)return v}catch(_){}return localStorage.getItem(k)}
 function bkRestoreFromObject(obj){
   if(!obj||typeof obj!=='object'||obj.app!=='bhadram-ee-bhoomi'||!obj.data||typeof obj.data!=='object'){
     throw new Error('സാധുവായ ഭദ്രം ഈ ഭൂമി ബാക്കപ്പ് ഫയൽ അല്ല (Invalid backup JSON)');
@@ -4721,7 +4727,7 @@ function bkRestoreFromObject(obj){
         const incoming=JSON.parse(v);const cur=JSON.parse(localStorage.getItem(k)||'[]');
         const map=new Map((Array.isArray(cur)?cur:[]).filter(x=>x&&x.id).map(x=>[x.id,x]));
         (Array.isArray(incoming)?incoming:[]).filter(x=>x&&x.id).forEach(x=>{map.set(x.id,x);leavesMerged++});
-        localStorage.setItem(k,JSON.stringify([...map.values()].slice(0,LVA_LIST_MAX)));keysRestored++;continue;
+        bkSet(k,JSON.stringify([...map.values()].slice(0,LVA_LIST_MAX)));keysRestored++;continue;
       }catch(_){}
     }
     if(k.startsWith('bhWcl.')){
@@ -4729,27 +4735,27 @@ function bkRestoreFromObject(obj){
         const incoming=JSON.parse(v);const cur=JSON.parse(localStorage.getItem(k)||'{"v":1,"items":{}}');
         const items={...(cur&&cur.items||{})};
         for(const [id,rec] of Object.entries((incoming&&incoming.items)||{})){items[id]=rec;wclMerged++}
-        localStorage.setItem(k,JSON.stringify({v:1,items}));keysRestored++;continue;
+        bkSet(k,JSON.stringify({v:1,items}));keysRestored++;continue;
       }catch(_){}
     }
     if(k.startsWith('bhWco.')){
       try{
         const incoming=JSON.parse(v);const cur=JSON.parse(localStorage.getItem(k)||'{}');
         for(const [sk,cats] of Object.entries(incoming||{})){cur[sk]={...(cur[sk]||{}),...(cats||{})};wcoMerged+=Object.keys(cats||{}).length}
-        localStorage.setItem(k,JSON.stringify(cur));keysRestored++;continue;
+        bkSet(k,JSON.stringify(cur));keysRestored++;continue;
       }catch(_){}
     }
     if(k==='bhSeg.hist'){/* v113: merge saved segregation charts by id (backup wins), never drop charts made on this phone */
-      try{const inc=JSON.parse(v),cur=JSON.parse(localStorage.getItem(k)||'[]');const m=new Map((Array.isArray(cur)?cur:[]).filter(x=>x&&x.id).map(x=>[x.id,x]));
+      try{const inc=JSON.parse(v),cur=JSON.parse(bkSegGet(k)||'[]');const m=new Map((Array.isArray(cur)?cur:[]).filter(x=>x&&x.id).map(x=>[x.id,x]));
         for(const x of (Array.isArray(inc)?inc:[]))if(x&&x.id)m.set(x.id,x);
         const arr=[...m.values()].sort((a,b)=>String((b.hdr||{}).date||'').localeCompare(String((a.hdr||{}).date||''))||(b.savedAt||0)-(a.savedAt||0)).slice(0,SEG_HIST_MAX);
-        localStorage.setItem(k,JSON.stringify(arr));keysRestored++;continue}catch(_){}
+        bkSet(k,JSON.stringify(arr));keysRestored++;continue}catch(_){}
     }
     if(k==='bhSeg.cats'){/* v113: keep custom waste types from both sides */
-      try{const inc=JSON.parse(v),cur=JSON.parse(localStorage.getItem(k)||'[]');const m=new Map((Array.isArray(cur)?cur:[]).filter(x=>x&&x.id).map(x=>[x.id,x]));
-        for(const x of (Array.isArray(inc)?inc:[]))if(x&&x.id)m.set(x.id,x);localStorage.setItem(k,JSON.stringify([...m.values()]));keysRestored++;continue}catch(_){}
+      try{const inc=JSON.parse(v),cur=JSON.parse(bkSegGet(k)||'[]');const m=new Map((Array.isArray(cur)?cur:[]).filter(x=>x&&x.id).map(x=>[x.id,x]));
+        for(const x of (Array.isArray(inc)?inc:[]))if(x&&x.id)m.set(x.id,x);bkSet(k,JSON.stringify([...m.values()]));keysRestored++;continue}catch(_){}
     }
-    localStorage.setItem(k,v);keysRestored++;
+    bkSet(k,v);keysRestored++;
   }
   try{if(Object.keys(obj.data).some(k=>k.startsWith('bhSeg.'))&&typeof segLoad==='function'){segLoad();if($('#v-seg')?.classList.contains('active'))segRender()}}catch(_){}
   bkRefreshMeta();renderWcDash();if(typeof lvaRenderList==='function')lvaRenderList();
@@ -4905,13 +4911,15 @@ function renderDupPhotoWarn(){
     makeReport();
   });
   ['#rFrom','#rTo'].forEach(s=>{const el=$(s);if(el)el.addEventListener('change',()=>{if(rMode==='range')makeReport()})});
-  if($('#bkExport'))$('#bkExport').onclick=()=>bkExport();
+  if($('#bkExport'))$('#bkExport').onclick=()=>void bkExport();
   if($('#bkImportBtn'))$('#bkImportBtn').onclick=()=>$('#bkImportFile')?.click();
   if($('#bkImportFile'))$('#bkImportFile').onchange=async ev=>{
     const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;
     try{
       const txt=await f.text();const obj=JSON.parse(txt);
+      try{await segReady()}catch(_){}/* v114: load IndexedDB chart copies before merging a restore */
       const res=bkRestoreFromObject(obj);
+      try{await segFlush()}catch(_){}
       const msg='✅ റീസ്റ്റോർ പൂർത്തിയായി: ലീവ് '+res.leavesMerged+' · വർക്ക് രേഖകൾ '+res.wclMerged+' · തിരുത്തലുകൾ '+res.wcoMerged+' · ആകെ '+res.keysRestored+' ഇനങ്ങൾ.';
       if($('#bkStatus'))$('#bkStatus').textContent=msg;
       toast(msg,5000);
@@ -4926,7 +4934,7 @@ function renderDupPhotoWarn(){
     wcoRead,wcoSet,wcoClear,wcCompute,renderWcDash,wcoOpen,WC_CATS,
     lvaYearStats,lvaRenderBalance,lvaClBaseGet,lvaClBaseSet,
     msOpen,msBuildData,msDocHTML,msPrint,msEndPrint,msBuildPdf,
-    bkBuildPayload,bkExport,bkRestoreFromObject,bkRefreshMeta,
+    bkBuildPayload,bkBuildPayloadReady,bkExport,bkRestoreFromObject,bkRefreshMeta,
     makeRange,calOpen,calLoadAndRender,
     phFileFingerprint,phFindDup,phHasDuplicates,phDupList,renderDupPhotoWarn
   });
@@ -5146,14 +5154,85 @@ const SEG_BUILTIN=[['b1','കരിയിലകൾ','Dry leaves'],['b2','ലെ�
 const SEG_HIST_MAX=40,SEG_PH_MAX=8,SEG_N_MAX=999,SEG_PTS_MAX=60;
 const SEG_MIX_TXT='പൊതുജനങ്ങൾ വീണ്ടും കലർത്തി / വീണ്ടും തരംതിരിക്കേണ്ടി വന്നു';
 const SEG_TITLE='മാലിന്യ തരംതിരിവ് ചാർട്ട്';
-const SEG_CLR_TXT='ഈ ഭാഗത്തുണ്ടായിരുന്ന തരംതിരിച്ച മാലിന്യ ചാക്കുകൾ പൂർണ്ണമായും എടുത്തു മാറ്റിയിരിക്കുന്നു';
+const SEG_CLR_TXT='ഈ പോയിന്റിൽ ഉണ്ടായിരുന്ന തരംതിരിച്ച മാലിന്യ ചാക്കുകൾ മുഴുവൻ ശേഖരിച്ചു കഴിഞ്ഞിരിക്കുന്നു';
 const SEG_AREA_LBL='റൂട്ട് / സ്ഥലം / ഏരിയ';
 /* v113 (owner sample): a point is fully cleared when nothing is left waiting and it was marked cleared or its sacks were picked up */
 function segCleared(p){const rs=Object.values(p.rows||{});if(rs.some(r=>r.st!=='done'&&r.n>0))return null;const picked=rs.filter(r=>r.st==='done'&&r.n>0);if(!p.clr&&!picked.length)return null;const ds=picked.map(r=>r.pick).filter(Boolean).sort();return {date:p.clr||ds[ds.length-1]||'',n:picked.reduce((a,r)=>a+r.n,0)}}
-function segClearPoint(id){const p=segPt(id);if(!p)return null;const t=today();for(const r of Object.values(p.rows)){if(r.n>0&&r.st!=='done'){r.st='done';r.pick=t}else if(r.st==='done'&&!r.pick)r.pick=t}p.clr=t;segSave();segRenderPoint(id);toast('✓ «'+p.name+'» – എല്ലാ ചാക്കുകളും വണ്ടി എടുത്തു ('+segDmy(t)+')',3500);return p}
+function segClearPoint(id){const p=segPt(id);if(!p)return null;const t=today();for(const r of Object.values(p.rows)){if(r.n>0&&r.st!=='done'){r.st='done';r.pick=t}else if(r.st==='done'&&!r.pick)r.pick=t}p.clr=t;segSave();segRenderPoint(id);toast('✓ «'+p.name+'» – എല്ലാ ചാക്കുകളും ശേഖരിച്ചു ('+segDmy(t)+')',3500);return p}
+/* v114 (owner msg pt424u): official status wording – the vehicle sent from the circle to collect waste on the routes, and the staff assigned to it */
+function segCircleFull(c){c=segClean(c,80);if(!c)c=segClean(lvaCircleText(JDC.circle||''),80);return /സർക്കിൾ\s*$/.test(c)?c:c+' സർക്കിൾ'}
+function segCircleLoc(c){const f=segCircleFull(c);if(f.endsWith('ിൾ'))return f.slice(0,-1)+'ളിൽ';return f.endsWith('ൾ')?f.slice(0,-1)+'ളിൽ':f+'ിൽ'}
+function segPickedSentence(c){return segCircleLoc(c&&typeof c==='object'?(c.hdr||{}).circle:c)+' നിന്നും റൂട്ടുകളിലെ മാലിന്യം നീക്കം ചെയ്യുവാൻ അയച്ച വണ്ടിയും അതിൽ നിയോഗിക്കപ്പെട്ട ജീവനക്കാരും ശേഖരിച്ചു'}
+function segWaitSentence(c){return segCircleLoc(c&&typeof c==='object'?(c.hdr||{}).circle:c)+' നിന്നും റൂട്ടുകളിലെ മാലിന്യം നീക്കം ചെയ്യുവാൻ അയച്ച വണ്ടിയും അതിൽ നിയോഗിക്കപ്പെട്ട ജീവനക്കാരും ഇതുവരെ ശേഖരിച്ചിട്ടില്ല'}
+const SEG_DONE_SHORT='ശേഖരിച്ചു';
+const SEG_WAIT_SHORT='ശേഖരണത്തിനായി കാത്തിരിക്കുന്നു';
+function segLegendHTML(c){return '<div class="seg-legend"><div><b>*</b> <b>'+SEG_DONE_SHORT+':</b> '+esc(segPickedSentence(c))+'.</div><div><b>†</b> <b>'+SEG_WAIT_SHORT+':</b> '+esc(segWaitSentence(c))+'.</div></div>'}
+function segEditorLegend(){const el=$('#segLegendEd');if(!el||!segC)return;el.innerHTML='<div><b>'+SEG_DONE_SHORT+':</b> '+esc(segPickedSentence(segC.hdr.circle))+'.</div><div><b>'+SEG_WAIT_SHORT+':</b> '+esc(segWaitSentence(segC.hdr.circle))+'.</div>'}
 const SEG_WORKER_LBL='തരം തിരിച്ച് ചാക്കുകളിൽ ശേഖരിച്ച സാനിട്ടേഷൻ വർക്കറുടെ പേര്';
-function segJget(k,d){try{const v=localStorage.getItem('bhSeg.'+k);return v==null?d:JSON.parse(v)}catch(_){return d}}
-function segJset(k,v){try{localStorage.setItem('bhSeg.'+k,JSON.stringify(v));return true}catch(e){segFull();return false}}
+function segJget(k,d){try{const v=segRawGet('bhSeg.'+k);return v==null?d:JSON.parse(v)}catch(_){return d}}
+function segJset(k,v){const raw=JSON.stringify(v);const had=segRawGet('bhSeg.'+k)!=null;const lsOk=segLsSet('bhSeg.'+k,raw);segMem['bhSeg.'+k]=raw;const t=Date.now();segStamp['bhSeg.'+k]=t;if(lsOk)segLsSet('bhSeg.__t.'+k,String(t));
+  if(segIdbOk){const p=segIdbPut('bhSeg.'+k,JSON.stringify({v:raw,t}));if(!lsOk){/* localStorage full: rely on IndexedDB; warn only if that fails too */p.then(ok=>{if(!ok)segSaveFailed()})}return true}
+  if(!lsOk){segSaveFailed();return false}return true}
+/* ===== v114: durable on-phone storage for the Segregation Chart =====
+   Cause of lost rows / missing photos in v113: every bhSeg.* item lived only in localStorage. When the phone's localStorage is full
+   (Rahul deletes daily entries because storage is full), saving a newly added waste-type row or a photo throws QuotaExceededError.
+   The editor kept showing the new rows from memory, but after the app was closed / reloaded only the last successfully saved state
+   came back, so waiting types added after the storage filled up were gone from the printed chart, and photos were never stored.
+   v114 keeps a copy of every bhSeg.* item in IndexedDB (much larger quota, same database as the entry draft, key/value store 'kv').
+   Reads use whichever copy was written last (write stamp bhSeg.__t.<key>); v113 data (localStorage only) still loads unchanged.
+   Nothing is written to the cloud. ===== */
+const SEG_IDB_PREFIX='bhSeg.';
+let segDbP=null,segDb=null,segIdbOk=true;
+const segMem=Object.create(null);      // key -> raw string (authoritative in-memory copy)
+const segStamp=Object.create(null);    // key -> last write time
+const segIdbPend=new Set();            // keys whose IndexedDB write has not finished
+let segLsFull=false,segLostWarned=false,segReadyP=null,segReadyDone=false;
+function segDbOpen(){if(segDbP)return segDbP;segDbP=new Promise((res,rej)=>{try{const r=indexedDB.open(DRAFT_DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(DRAFT_STORE))r.result.createObjectStore(DRAFT_STORE)};
+  r.onsuccess=()=>{segDb=r.result;try{segDb.onversionchange=()=>{try{segDb.close()}catch(_){}segDb=null;segDbP=null}}catch(_){}res(segDb)};r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('idb blocked'))}catch(e){rej(e)}}).catch(e=>{segIdbOk=false;segDbP=null;throw e});return segDbP}
+function segIdbRun(mode,fn){return segDbOpen().then(db=>new Promise((res,rej)=>{try{const tx=db.transaction(DRAFT_STORE,mode);const st=tx.objectStore(DRAFT_STORE);let out;const q=fn(st);if(q)q.onsuccess=()=>{out=q.result};tx.oncomplete=()=>res(out);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('idb abort'))}catch(e){rej(e)}}))}
+function segIdbPut(k,v){segIdbPend.add(k);return segIdbRun('readwrite',st=>st.put(v,k)).then(()=>{segIdbPend.delete(k);return true},()=>{segIdbPend.delete(k);return false})}
+function segIdbDel(k){return segIdbRun('readwrite',st=>st.delete(k)).then(()=>true,()=>false)}
+function segIdbAll(){return segDbOpen().then(db=>new Promise((res,rej)=>{try{const tx=db.transaction(DRAFT_STORE,'readonly');const st=tx.objectStore(DRAFT_STORE);const ks=st.getAllKeys(),vs=st.getAll();tx.oncomplete=()=>{const o={};(ks.result||[]).forEach((k,i)=>{if(typeof k==='string'&&k.startsWith(SEG_IDB_PREFIX))o[k]=vs.result[i]});res(o)};tx.onerror=()=>rej(tx.error)}catch(e){rej(e)}})).then(o=>{segIdbReadOk=true;return o},()=>{segIdbReadOk=false;return {}})}
+function segLsGet(k){try{return localStorage.getItem(k)}catch(_){return null}}
+function segLsSet(k,v){try{localStorage.setItem(k,v);return true}catch(_){segLsFull=true;return false}}
+function segRawGet(k){if(k in segMem)return segMem[k];const v=segLsGet(k);return v==null?null:v}
+const segIsPh=k=>typeof k==='string'&&k.startsWith('bhSeg.ph.');
+let segIdbReadOk=true;
+function segLsDrop(k){try{localStorage.removeItem(k);localStorage.removeItem('bhSeg.__t.'+k.slice(6))}catch(_){}}
+function segRawSet(k,v){segMem[k]=v;const t=Date.now();segStamp[k]=t;
+  if(segIsPh(k)){/* v114: photos live in IndexedDB only, so they never fill localStorage */
+    const p=segIdbOk?segIdbPut(k,JSON.stringify({v,t})):Promise.resolve(false);
+    return p.then(idbOk=>{if(idbOk){segLsDrop(k);return true}
+      const lsOk=segLsSet(k,v);if(lsOk){segLsSet('bhSeg.__t.'+k.slice(6),String(t));return true}/* IndexedDB unavailable: keep the photo in localStorage rather than lose it */
+      segSaveFailed();return false})}
+  const lsOk=segLsSet(k,v);if(lsOk)segLsSet('bhSeg.__t.'+k.slice(6),String(t));
+  const p=segIdbOk?segIdbPut(k,JSON.stringify({v,t})):Promise.resolve(false);
+  return p.then(idbOk=>{if(!lsOk&&!idbOk){segSaveFailed();return false}return true})}
+function segRawDel(k){delete segMem[k];delete segStamp[k];try{localStorage.removeItem(k);localStorage.removeItem('bhSeg.__t.'+k.slice(6))}catch(_){}if(segIdbOk)void segIdbDel(k)}
+function segSaveFailed(){toast('⚠️ സേവ് ചെയ്യാനായില്ല – ഫോൺ സ്റ്റോറേജ് നിറഞ്ഞിരിക്കുന്നു. ഈ മാറ്റം ആപ്പ് അടച്ചാൽ നഷ്ടപ്പെടാം; ബാക്കപ്പ് എടുത്ത ശേഷം പഴയ ഫയലുകൾ മായ്ച്ച് വീണ്ടും ശ്രമിക്കുക (Could not save – storage full)',9000);segWarn(true)}
+function segWarn(on){const el=$('#segStoreWarn');if(el)el.hidden=!on}
+async function segFlush(){for(let i=0;i<50&&segIdbPend.size;i++)await new Promise(r=>setTimeout(r,40));return segIdbPend.size===0}
+/* load IndexedDB copies and pick, per key, the copy written last */
+function segReady(){if(segReadyP)return segReadyP;segReadyP=(async()=>{const all=await segIdbAll();const keys=new Set(Object.keys(all));
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(SEG_IDB_PREFIX)&&!k.startsWith('bhSeg.__t.'))keys.add(k)}}catch(_){}
+  const restore=[];const t0=Date.now();const stamp0=Object.assign({},segStamp);
+  for(const k of keys){if(k.startsWith('bhSeg.__t.'))continue;if(k in segMem&&segStamp[k]!==stamp0[k])continue;let iv=null,it=0;if(k in all){const raw=all[k];try{const o=typeof raw==='string'?JSON.parse(raw):raw;if(o&&typeof o==='object'&&typeof o.v==='string'){iv=o.v;it=+o.t||0}else if(typeof raw==='string'){iv=raw}}catch(_){if(typeof raw==='string')iv=raw}}
+    const lv=segLsGet(k);const lt=+(segLsGet('bhSeg.__t.'+k.slice(6))||0)||0;
+    let use=null,fromIdb=false;
+    if(lv!=null&&iv!=null){if(it>lt){use=iv;fromIdb=true}else use=lv}
+    else if(iv!=null){use=iv;fromIdb=true}else use=lv;
+    if(use==null)continue;segMem[k]=use;segStamp[k]=Math.max(it,lt);
+    if(segIsPh(k)){/* v114: photos are kept in IndexedDB; move any localStorage copy (v113) there, and drop it from localStorage only after that copy is safely written */
+      if(iv!==use&&segIdbOk&&segIdbReadOk){const kk=k,uu=use,tt=Math.max(it,lt)||Date.now();void segIdbPut(kk,JSON.stringify({v:uu,t:tt})).then(ok=>{if(ok&&segMem[kk]===uu&&segLsGet(kk)!=null)segLsDrop(kk)})}
+      else if(iv===use&&lv!=null&&segIdbReadOk)segLsDrop(k);
+      continue}
+    if(fromIdb&&lv!==use)restore.push([k,use,it]);
+    if(!fromIdb&&iv!==use&&segIdbOk)void segIdbPut(k,JSON.stringify({v:use,t:lt||Date.now()}));}
+  for(const [k,v,t] of restore){if(segLsSet(k,v))segLsSet('bhSeg.__t.'+k.slice(6),String(t))}
+  segReadyDone=true;
+  try{if(segC){const before=JSON.stringify(segC);segLoad();if(JSON.stringify(segC)!==before&&$('#v-seg')?.classList.contains('active'))segRender();
+    if($('#segModal')?.classList.contains('show')&&segPrevChart&&typeof segOpenPreview==='function'){/* preview is rebuilt on next open */}}}catch(_){}
+  return true})().catch(()=>{segReadyDone=true;return false});return segReadyP}
 function segFull(){toast('⚠️ ഫോൺ സ്റ്റോറേജ് നിറഞ്ഞു – പഴയ ചാർട്ടുകളോ ഫോട്ടോകളോ മായ്ച്ച ശേഷം വീണ്ടും ശ്രമിക്കുക (Storage full)',6000)}
 const segClean=(s,m=120)=>String(s==null?'':s).replace(/\s+/g,' ').trim().slice(0,m);
 const segIso=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')?s:'';
@@ -5178,7 +5257,7 @@ function segLoad(){segC=segChartNorm(segJget('cur',null));segDefaults();return s
 function segDefaults(){const h=segC.hdr;if(!h.circle)h.circle=lvaCircleText(JDC.circle||'');if(!h.worker)h.worker=segMeName();if(!h.dm||!h.date){h.date=today();h.dm=false}}
 function segSave(){if(!segC)return false;return segJset('cur',segC)}
 function segPt(id){return segC&&segC.points.find(p=>p.id===id)}
-function segPhSrc(id){try{return localStorage.getItem('bhSeg.ph.'+id)||''}catch(_){return ''}}
+function segPhSrc(id){const v=segRawGet('bhSeg.ph.'+id);return v||''}
 function segDays(since,ref){if(!since)return null;const a=Date.parse(since+'T00:00:00'),b=Date.parse((ref||today())+'T00:00:00');if(isNaN(a)||isNaN(b))return null;return Math.max(0,Math.round((b-a)/864e5))}
 function segWaitTxt(d){if(d==null)return '';if(d===0)return 'ഇന്ന് ശേഖരിച്ചത്';let t=d+' ദിവസമായി';if(d>=7){const w=Math.floor(d/7),r=d%7;t+=' ('+w+' ആഴ്ച'+(r?' '+r+' ദിവസം':'')+')'}return t}
 function segRowsOf(p,cats){return cats.filter(c=>p.rows[c.id]).map(c=>({c,r:p.rows[c.id]})).concat(Object.keys(p.rows).filter(k=>!cats.some(c=>c.id===k)).map(k=>({c:{id:k,ml:k,en:''},r:p.rows[k]})))}
@@ -5189,14 +5268,14 @@ function segStats(c,cats){const ref=c.hdr.date||today();const per=cats.map(k=>({
 
 /* ---------- editor (mobile) ---------- */
 function segKpisHTML(){const cats=segCats(),s=segStats(segC,cats);
-  return '<div class="seg-kpi"><b>'+s.points+'</b><span>പോയിന്റുകൾ</span></div><div class="seg-kpi"><b>'+s.total+'</b><span>ആകെ ചാക്കുകൾ</span></div><div class="seg-kpi wt"><b>'+s.wait+'</b><span>വണ്ടി കാത്തിരിക്കുന്നു</span></div><div class="seg-kpi dn"><b>'+s.done+'</b><span>വണ്ടി എടുത്തു ✓</span></div>'
+  return '<div class="seg-kpi"><b>'+s.points+'</b><span>പോയിന്റുകൾ</span></div><div class="seg-kpi"><b>'+s.total+'</b><span>ആകെ ചാക്കുകൾ</span></div><div class="seg-kpi wt"><b>'+s.wait+'</b><span>ശേഖരണത്തിനായി കാത്തിരിക്കുന്നു</span></div><div class="seg-kpi dn"><b>'+s.done+'</b><span>ശേഖരിച്ചു ✓</span></div>'
     +(s.maxD?'<div class="seg-kpi lg"><b>'+s.maxD+'</b><span>ദിവസം – ഏറ്റവും നീണ്ട കാത്തിരിപ്പ്</span></div>':'')+(s.mix?'<div class="seg-kpi mx"><b>'+s.mix+'</b><span>വീണ്ടും തരംതിരിച്ച പോയിന്റ്</span></div>':'')}
 function segRowHTML(p,c,r,ref){const d=segDays(r.since,ref);const done=r.st==='done';
   return '<div class="seg-row'+(done?' done':'')+'" data-row="'+esc(c.id)+'"><div class="seg-row-top"><b class="seg-cat">'+esc(c.ml)+'</b><button type="button" class="seg-x" data-segrmrow aria-label="ഈ തരം നീക്കുക (Remove)">✕</button></div>'
     +'<div class="seg-row-ctl"><div class="seg-step"><button type="button" data-segminus aria-label="കുറയ്ക്കുക">−</button><input type="number" inputmode="numeric" min="0" max="'+SEG_N_MAX+'" data-segn value="'+r.n+'" aria-label="ചാക്കുകളുടെ എണ്ണം"><button type="button" data-segplus aria-label="കൂട്ടുക">+</button><span>ചാക്ക്</span></div>'
-    +'<div class="seg-st" role="group"><button type="button" data-segst="wait" class="'+(done?'':'on')+'">⏳ വണ്ടി കാത്തിരിക്കുന്നു</button><button type="button" data-segst="done" class="'+(done?'on':'')+'">✓ വണ്ടി എടുത്തു</button></div></div>'
+    +'<div class="seg-st" role="group"><button type="button" data-segst="wait" class="'+(done?'':'on')+'">⏳ കാത്തിരിക്കുന്നു</button><button type="button" data-segst="done" class="'+(done?'on':'')+'">✓ ശേഖരിച്ചു</button></div></div>'
     +'<div class="seg-row-dt"><label>ശേഖരിച്ച തീയതി <small class="en">(Stored since)</small><input type="date" data-segsince value="'+esc(r.since)+'"></label>'
-    +(done?'<label>വണ്ടി എടുത്ത തീയതി <small class="en">(Picked up)</small><input type="date" data-segpick value="'+esc(r.pick)+'"></label>'
+    +(done?'<label>ശേഖരിച്ചു കൊണ്ടുപോയ തീയതി <small class="en">(Collected on)</small><input type="date" data-segpick value="'+esc(r.pick)+'"></label>'
       :'<span class="seg-days'+(d!=null&&d>=7?' long':'')+'" data-segdays>'+esc(segWaitTxt(d)||'തീയതി ചേർത്താൽ ദിവസങ്ങൾ കാണാം')+'</span>')+'</div></div>'}
 function segPtHTML(p,i,n,cats,ref){const tot=Object.values(p.rows).reduce((s,r)=>s+r.n,0);const rows=segRowsOf(p,cats),miss=cats.filter(c=>!p.rows[c.id]);const ed=segEditPt===p.id;
   return '<div class="seg-pt" data-pt="'+esc(p.id)+'"><div class="seg-pt-hd"><span class="seg-pt-no">'+(i+1)+'</span><div class="seg-pt-nm">'
@@ -5204,7 +5283,7 @@ function segPtHTML(p,i,n,cats,ref){const tot=Object.values(p.rows).reduce((s,r)=
         :'<b>'+esc(p.name)+'</b><small>ആകെ <b data-segtot>'+tot+'</b> ചാക്ക്</small>')
     +'</div><div class="seg-pt-tools"><button type="button" data-segup aria-label="മുകളിലേക്ക്"'+(i?'':' disabled')+'>▲</button><button type="button" data-segdn aria-label="താഴേക്ക്"'+(i<n-1?'':' disabled')+'>▼</button><button type="button" data-segren aria-label="പേര് മാറ്റുക">✏️</button><button type="button" class="del" data-segdel aria-label="പോയിന്റ് മായ്ക്കുക">🗑</button></div></div>'
     +(rows.length?rows.map(x=>segRowHTML(p,x.c,x.r,ref)).join(''):'<p class="hint seg-none">ഇവിടെ സൂക്ഷിച്ചിരിക്കുന്ന മാലിന്യ തരം താഴെ നിന്ന് തിരഞ്ഞെടുക്കുക <span class="en">(Pick the waste types stored here)</span></p>')
-    +(()=>{const cl=segCleared(p);return cl?'<div class="seg-clrnote">✓ '+SEG_CLR_TXT+(cl.date?' <b>('+esc(segDmy(cl.date))+')</b>':'')+'</div>':'<button type="button" class="btn sm seg-clr" data-segclr>✓ എല്ലാം വണ്ടി എടുത്തു <small class="en">(All sacks cleared – one tap)</small></button>'})()
+    +(()=>{const cl=segCleared(p);return cl?'<div class="seg-clrnote">✓ '+SEG_CLR_TXT+(cl.date?' <b>('+esc(segDmy(cl.date))+')</b>':'')+'</div>':'<button type="button" class="btn sm seg-clr" data-segclr>✓ എല്ലാം ശേഖരിച്ചു <small class="en">(All sacks collected – one tap)</small></button>'})()
     +(miss.length?'<div class="seg-addcat"><span class="seg-lab">➕ തരം ചേർക്കുക <small class="en">(Add type)</small></span>'+miss.map(c=>'<button type="button" class="seg-chip" data-segaddrow="'+esc(c.id)+'">+ '+esc(c.ml)+'</button>').join('')+'</div>':'')
     +'<label class="seg-mix'+(p.mix?' on':'')+'"><input type="checkbox" data-segmix'+(p.mix?' checked':'')+'><span>♻️ '+SEG_MIX_TXT+'</span></label>'
     +'<input type="text" class="seg-rem" lang="ml" maxlength="200" data-segrem value="'+esc(p.rem)+'" placeholder="കുറിപ്പ് (ഉദാ: ഫുഡ് വേസ്റ്റും ഡയപ്പറും വീണ്ടും കലർത്തി)" aria-label="കുറിപ്പ് (Remarks)">'
@@ -5221,8 +5300,8 @@ function segRenderCats(){const b=$('#segCats');if(b)b.innerHTML=segCatsHTML()}
 function segRenderHdr(){const h=segC.hdr;const set=(id,v)=>{const e=$('#'+id);if(e&&document.activeElement!==e)e.value=v||''};set('segCircle',h.circle);set('segWard',h.ward);set('segArea',h.area);set('segDate',h.date);set('segWorker',h.worker)}
 function segPtList(){const dl=$('#segPtList');if(!dl)return;const s=new Set();try{for(const r of (typeof rtRoutes!=='undefined'&&Array.isArray(rtRoutes)?rtRoutes:[]))for(const p of (r.places||[]))if(p&&p.n)s.add(p.n)}catch(_){}
   for(const h of segHist())for(const p of h.points)s.add(p.name);dl.innerHTML=[...s].slice(0,200).map(n=>'<option value="'+esc(n)+'">').join('')}
-function segRender(){if(!segC)segLoad();segRenderHdr();segRenderPoints();segRenderCats();segRenderHist();segPtList()}
-function segOpen(){segLoad();segEditPt='';segRender();show('v-seg')}
+function segRender(){if(!segC)segLoad();segEditorLegend();segRenderHdr();segRenderPoints();segRenderCats();segRenderHist();segPtList()}
+async function segOpen(){await segReady();segLoad();segEditPt='';segRender();show('v-seg')}
 function segAddPoint(name){name=segClean(name,100);if(!name){toast('✍️ പോയിന്റിന്റെ / സ്ഥലത്തിന്റെ പേര് എഴുതുക');return false}
   if(segC.points.some(p=>p.name===name)){toast('ℹ️ «'+name+'» ഇതിനകം ഉണ്ട് (Already added)');return false}
   if(segC.points.length>=SEG_PTS_MAX){toast('⚠️ പരമാവധി '+SEG_PTS_MAX+' പോയിന്റുകൾ');return false}
@@ -5236,28 +5315,35 @@ function segRenameCat(id,name){name=segClean(name,80);const cats=segCats();const
   if(c.ml===name)return true;if(cats.some(x=>x.id!==id&&x.ml===name)){toast('ℹ️ ഈ പേര് ഇതിനകം ഉണ്ട്');segRenderCats();return false}c.ml=name;if(!segJset('cats',cats))return false;segRenderPoints();toast('✅ പേര് മാറ്റി: '+name);return true}
 async function segDelCat(id){const cats=segCats();const c=cats.find(x=>x.id===id);if(!c||c.b)return;if(!await ask('«'+c.ml+'» എന്ന തരം മായ്ക്കണോ?',{yes:'മായ്ക്കുക',danger:true}))return;segJset('cats',cats.filter(x=>x.id!==id));segRenderCats();segRenderPoints()}
 function segImgDims(src){return new Promise(res=>{const im=new Image();im.onload=()=>res([im.naturalWidth,im.naturalHeight]);im.onerror=()=>res([0,0]);im.src=src})}
-async function segAddPhotos(pid,files){const p=segPt(pid);if(!p||!files.length)return 0;let added=0;
+async function segAddPhotos(pid,files){const p=segPt(pid);if(!p||!files.length)return 0;let added=0,failed=0;await segReady();
   for(const f of files){if(p.photos.length>=SEG_PH_MAX){toast('ℹ️ ഒരു പോയിന്റിൽ പരമാവധി '+SEG_PH_MAX+' ഫോട്ടോ');break}
     try{const ts=await fileTakenAt(f);let g=null;try{const eg=await fileGps(f);if(eg)g={la:eg.la,lo:eg.lo}}catch(_){}
       const r=await compressPhoto(f,{g,ts});const d=await segImgDims(r.inline);const id=segId('ph');
-      try{localStorage.setItem('bhSeg.ph.'+id,r.inline)}catch(e){segFull();break}
-      p.photos.push({id,w:d[0],h:d[1],cap:'',ts});added++}catch(e){console.error(e);toast('⚠️ ഫോട്ടോ ചേർക്കാനായില്ല (Photo failed)')}}
-  if(!segSave()){for(const ph of p.photos.slice(-added))try{localStorage.removeItem('bhSeg.ph.'+ph.id)}catch(_){}p.photos=p.photos.slice(0,p.photos.length-added);added=0}
-  segRenderPoint(pid);if(added)toast('📷 '+added+' ഫോട്ടോ ചേർത്തു (Photo added)');return added}
+      const st=await segRawSet('bhSeg.ph.'+id,r.inline);
+      if(!st){segRawDel('bhSeg.ph.'+id);toast('⚠️ ഫോട്ടോ സേവ് ചെയ്യാനായില്ല – ഫോൺ സ്റ്റോറേജ് നിറഞ്ഞിരിക്കുന്നു. സ്ഥലം ഒഴിവാക്കിയ ശേഷം വീണ്ടും ചേർക്കുക (Photo not saved – storage full)',8000);break}
+      p.photos.push({id,w:d[0],h:d[1],cap:'',ts});added++}catch(e){console.error(e);failed++;toast('⚠️ ഈ ഫോട്ടോ ചേർക്കാനായില്ല – ഫയൽ തുറക്കാൻ കഴിഞ്ഞില്ല. JPEG / PNG ഫോട്ടോ ഉപയോഗിക്കുക (Photo failed'+(/hei[cf]/i.test((f.type||'')+(f.name||''))?' – HEIC':'')+')',6000)}}
+  if(!segSave()){for(const ph of p.photos.slice(-added))segRawDel('bhSeg.ph.'+ph.id);p.photos=p.photos.slice(0,p.photos.length-added);added=0;toast('⚠️ ഫോട്ടോ സേവ് ചെയ്യാനായില്ല – ഫോൺ സ്റ്റോറേജ് നിറഞ്ഞിരിക്കുന്നു (Photo not saved – storage full)',8000)}
+  segRenderPoint(pid);if(added)toast('📷 '+added+' ഫോട്ടോ ചേർത്തു (Photo added)'+(failed?' · '+failed+' പറ്റിയില്ല':''));return added}
 function segRefs(){const s=new Set();const add=c=>{for(const p of (c&&c.points)||[])for(const ph of p.photos||[])s.add(ph.id)};add(segC);for(const h of segHist())add(h);return s}
-function segGc(){const keep=segRefs();const del=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('bhSeg.ph.')&&!keep.has(k.slice(9)))del.push(k)}del.forEach(k=>{try{localStorage.removeItem(k)}catch(_){}});return del.length}
+async function segWipeDurable(){for(const k of Object.keys(segMem))if(k.startsWith('bhSeg.'))delete segMem[k];for(const k of Object.keys(segStamp))delete segStamp[k];try{for(const k of Object.keys(localStorage))if(k.startsWith('bhSeg.'))localStorage.removeItem(k)}catch(_){}const all=await segIdbAll();for(const k of Object.keys(all))await segIdbDel(k);return true}
+async function segGc(){await segReady();if(!segIdbReadOk)return 0;/* v114: never delete a photo before the IndexedDB copies (charts, history, photos) have been loaded */
+  if(!segC)segLoad();
+  const orphan=k=>{const keep=segRefs();return k.startsWith('bhSeg.ph.')&&!keep.has(k.slice(9))};
+  const del=new Set();for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&orphan(k))del.add(k)}for(const k of Object.keys(segMem))if(orphan(k))del.add(k);
+  const all=segIdbOk?await segIdbAll():{};if(!segIdbReadOk)return 0;for(const k of Object.keys(all))if(orphan(k))del.add(k);
+  let n=0;for(const k of del)if(orphan(k)){segRawDel(k);n++}return n}
 /* ---------- history ---------- */
 function segHist(){const a=segJget('hist',[]);return (Array.isArray(a)?a:[]).map(segChartNorm).filter(h=>h.id)}
 function segSnapshot(){const s=segChartNorm(JSON.parse(JSON.stringify(segC)));s.cats=segCats();s.savedAt=Date.now();s.id='h'+(s.hdr.date||today()).replace(/-/g,'');return s}
 function segSaveHist(quiet){if(!segC.points.length){if(!quiet)toast('ℹ️ ആദ്യം ഒരു പോയിന്റ് ചേർക്കുക');return null}const s=segSnapshot();let h=segHist().filter(x=>x.id!==s.id);const had=segHist().length!==h.length;h.unshift(s);h.sort((a,b)=>(b.hdr.date||'').localeCompare(a.hdr.date||'')||b.savedAt-a.savedAt);h=h.slice(0,SEG_HIST_MAX);
   if(!segJset('hist',h))return null;segGc();segRenderHist();if(!quiet)toast(had?'✅ '+segDmy(s.hdr.date)+' തീയതിയിലെ ചാർട്ട് പുതുക്കി സേവ് ചെയ്തു':'✅ ചാർട്ട് സേവ് ചെയ്തു ('+segDmy(s.hdr.date)+')',3500);return s}
-async function segNewChart(){if(!await ask('ഇപ്പോഴത്തെ ചാർട്ട് സേവ് ചെയ്ത ശേഷം പുതിയ ചാർട്ട് തുടങ്ങണോ? പോയിന്റുകളും വണ്ടി കാത്തിരിക്കുന്ന ചാക്കുകളും (ശേഖരിച്ച തീയതി സഹിതം) പുതിയതിലേക്ക് കൊണ്ടുപോകും. വണ്ടി എടുത്തവ, കുറിപ്പുകൾ, ഫോട്ടോകൾ എന്നിവ പഴയ ചാർട്ടിൽ മാത്രം നിലനിൽക്കും.',{yes:'പുതിയ ചാർട്ട്'}))return false;
+async function segNewChart(){if(!await ask('ഇപ്പോഴത്തെ ചാർട്ട് സേവ് ചെയ്ത ശേഷം പുതിയ ചാർട്ട് തുടങ്ങണോ? പോയിന്റുകളും ശേഖരണത്തിനായി കാത്തിരിക്കുന്ന ചാക്കുകളും (ശേഖരിച്ച തീയതി സഹിതം) പുതിയതിലേക്ക് കൊണ്ടുപോകും. ശേഖരിച്ചവ, കുറിപ്പുകൾ, ഫോട്ടോകൾ എന്നിവ പഴയ ചാർട്ടിൽ മാത്രം നിലനിൽക്കും.',{yes:'പുതിയ ചാർട്ട്'}))return false;
   if(segC.points.length&&!segSaveHist(true))return false;
   const n=segChartNorm({hdr:{...segC.hdr,date:today(),dm:false},points:segC.points.map(p=>({id:p.id,name:p.name,rows:Object.fromEntries(Object.entries(p.rows).filter(([k,r])=>r.st==='wait'&&r.n>0)),mix:false,rem:'',clr:'',photos:[]}))});
   segC=n;segDefaults();segSave();segGc();segEditPt='';segRender();window.scrollTo(0,0);toast('🆕 പുതിയ ചാർട്ട് തുടങ്ങി – കാത്തിരിക്കുന്ന ചാക്കുകൾ നിലനിർത്തി',4000);return true}
 function segStorageKb(){let n=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('bhSeg.'))n+=(localStorage.getItem(k)||'').length+k.length}return Math.round(n/1024)}
 function segRenderHist(){const b=$('#segHist');if(!b)return;const h=segHist();const cnt=$('#segHistN');if(cnt)cnt.textContent=h.length?String(h.length):'';
-  b.innerHTML=(h.length?h.map(x=>{const s=segStats(x,x.cats||segCats());return '<div class="seg-hi" data-hist="'+esc(x.id)+'"><div class="seg-hi-t"><b>'+esc(segDmy(x.hdr.date))+'</b>'+(x.hdr.area?' · '+esc(x.hdr.area):'')+'<br><small>'+s.points+' പോയിന്റ് · ആകെ '+s.total+' ചാക്ക് · കാത്തിരിക്കുന്നു '+s.wait+' · എടുത്തു '+s.done+'</small></div><div class="seg-hi-b"><button type="button" class="btn out sm" data-seghview>📄 കാണുക / പ്രിന്റ്</button><button type="button" class="btn out sm del" data-seghdel aria-label="മായ്ക്കുക">🗑</button></div></div>'}).join('')
+  b.innerHTML=(h.length?h.map(x=>{const s=segStats(x,x.cats||segCats());return '<div class="seg-hi" data-hist="'+esc(x.id)+'"><div class="seg-hi-t"><b>'+esc(segDmy(x.hdr.date))+'</b>'+(x.hdr.area?' · '+esc(x.hdr.area):'')+'<br><small>'+s.points+' പോയിന്റ് · ആകെ '+s.total+' ചാക്ക് · ശേഖരണത്തിനായി കാത്തിരിക്കുന്നു '+s.wait+' · ശേഖരിച്ചു '+s.done+'</small></div><div class="seg-hi-b"><button type="button" class="btn out sm" data-seghview>📄 കാണുക / പ്രിന്റ്</button><button type="button" class="btn out sm del" data-seghdel aria-label="മായ്ക്കുക">🗑</button></div></div>'}).join('')
     :'<p class="hint">ഇതുവരെ സേവ് ചെയ്ത ചാർട്ടുകൾ ഇല്ല <span class="en">(No saved charts yet)</span></p>')
     +'<p class="hint seg-store">💾 ഈ ഫോണിൽ മാത്രം സൂക്ഷിക്കുന്നു · ഏകദേശം '+segStorageKb()+' KB · ബാക്കപ്പ് &amp; റീസ്റ്റോറിൽ ഉൾപ്പെടും</p>'}
 async function segDelHist(id){const x=segHist().find(h=>h.id===id);if(!x)return;if(!await ask(segDmy(x.hdr.date)+' തീയതിയിലെ സേവ് ചെയ്ത ചാർട്ട് മായ്ക്കണോ?',{yes:'മായ്ക്കുക',danger:true}))return;segJset('hist',segHist().filter(h=>h.id!==id));segGc();segRenderHist();toast('🗑 ചാർട്ട് മായ്ച്ചു')}
@@ -5270,19 +5356,20 @@ function segHeadHTML(c,s){const h=c.hdr;
     +'<table class="seg-meta"><tr><th>സർക്കിൾ</th><td>'+esc(lvaCircleText(h.circle))+'</td><th>വാർഡ്</th><td>'+esc(h.ward||'—')+'</td></tr>'
     +'<tr><th>'+SEG_AREA_LBL+'</th><td>'+esc(h.area||'—')+'</td><th>തീയതി</th><td>'+esc(segDmy(h.date)||'—')+'</td></tr>'
     +'<tr><th colspan="2" class="wl">'+SEG_WORKER_LBL+'</th><td colspan="2" class="wn">'+esc(h.worker||'—')+'</td></tr></table>'
-    +'<div class="seg-kp"><div><b>'+s.points+'</b><span>പോയിന്റുകൾ</span></div><div><b>'+s.total+'</b><span>ആകെ ചാക്കുകൾ</span></div><div><b>'+s.wait+'</b><span>വണ്ടി കാത്തിരിക്കുന്നു</span></div><div><b>'+s.done+'</b><span>വണ്ടി എടുത്തു</span></div><div><b>'+(s.maxD||0)+'</b><span>ഏറ്റവും നീണ്ട കാത്തിരിപ്പ് (ദിവസം)</span></div><div><b>'+s.mix+'</b><span>വീണ്ടും തരംതിരിച്ച പോയിന്റ്</span></div></div>'}
+    +'<div class="seg-kp"><div><b>'+s.points+'</b><span>പോയിന്റുകൾ</span></div><div><b>'+s.total+'</b><span>ആകെ ചാക്കുകൾ</span></div><div><b>'+s.wait+'</b><span>ശേഖരണത്തിനായി കാത്തിരിക്കുന്നു †</span></div><div><b>'+s.done+'</b><span>ശേഖരിച്ചു *</span></div><div><b>'+(s.maxD||0)+'</b><span>ഏറ്റവും നീണ്ട കാത്തിരിപ്പ് (ദിവസം)</span></div><div><b>'+s.mix+'</b><span>വീണ്ടും തരംതിരിച്ച പോയിന്റ്</span></div></div>'}
 function segSumHTML(rows,s,cont,last){return '<div class="seg-sec">1. സംഗ്രഹ പട്ടിക <span>(Summary – category-wise sacks)</span>'+(cont?' <i>(തുടർച്ച)</i>':'')+'</div>'
-  +'<table class="seg-tbl seg-sum"><thead><tr><th class="no">ക്രമ നം.</th><th>മാലിന്യ തരം</th><th class="n">വണ്ടി കാത്തിരിക്കുന്ന ചാക്കുകൾ</th><th class="n">വണ്ടി എടുത്ത ചാക്കുകൾ</th><th class="n">ആകെ ചാക്കുകൾ</th><th class="n">പോയിന്റുകൾ</th></tr></thead><tbody>'
+  +'<table class="seg-tbl seg-sum"><thead><tr><th class="no">ക്രമ നം.</th><th>മാലിന്യ തരം</th><th class="n">ശേഖരണത്തിനായി കാത്തിരിക്കുന്ന ചാക്കുകൾ †</th><th class="n">ശേഖരിച്ച ചാക്കുകൾ *</th><th class="n">ആകെ ചാക്കുകൾ</th><th class="n">പോയിന്റുകൾ</th></tr></thead><tbody>'
   +rows.map(x=>'<tr><td class="no">'+x.i+'</td><td><b>'+esc(x.c.ml)+'</b>'+(segCatEn(x.c)?' <small>('+esc(segCatEn(x.c))+')</small>':'')+(x.maxD>=1&&x.wait?'<div class="seg-old">ഏറ്റവും പഴയത്: '+esc(segWaitTxt(x.maxD))+'</div>':'')+'</td><td class="n">'+(x.wait||'–')+'</td><td class="n">'+(x.done||'–')+'</td><td class="n"><b>'+(x.wait+x.done||'–')+'</b></td><td class="n">'+(x.pts||'–')+'</td></tr>').join('')
   +(last?'<tr class="gt"><td></td><td><b>ആകെ (Grand Total)</b></td><td class="n"><b>'+s.wait+'</b></td><td class="n"><b>'+s.done+'</b></td><td class="n"><b>'+s.total+'</b></td><td class="n"><b>'+s.points+'</b></td></tr>':'')+'</tbody></table>'}
-function segStatusHTML(r,ref){if(r.st==='done')return '<div class="seg-sdn">വണ്ടി എടുത്തു ✓</div><div class="seg-sd2">'+(r.pick?'എടുത്ത തീയതി: '+esc(segDmy(r.pick)):'')+(r.since&&r.pick?'<br>'+segDays(r.since,r.pick)+' ദിവസം കിടന്ന ശേഷം':'')+'</div>';
-  const d=segDays(r.since,ref);return '<div class="seg-swt">വണ്ടി കാത്തിരിക്കുന്നു</div>'+(d!=null?'<div class="seg-sd2'+(d>=7?' seg-long':'')+'">'+esc(segWaitTxt(d))+'</div>':'')}
-function segPtTblHTML(p,no,rows,ref,cont,withNote,tot){return '<div class="seg-ph-hd"><span class="seg-pno">പോയിന്റ് '+no+'</span><b>'+esc(p.name)+'</b>'+(cont?' <i>(തുടർച്ച)</i>':'')+'<span class="seg-ptot">ആകെ '+tot+' ചാക്ക്</span></div>'
+function segStatusHTML(r,ref){if(r.st==='done')return '<div class="seg-sdn">ശേഖരിച്ചു ✓ *</div><div class="seg-sd2">'+(r.pick?'കൊണ്ടുപോയ തീയതി: '+esc(segDmy(r.pick)):'')+(r.since&&r.pick?'<br>'+segDays(r.since,r.pick)+' ദിവസം കിടന്ന ശേഷം':'')+'</div>';
+  const d=segDays(r.since,ref);return '<div class="seg-swt">ശേഖരണത്തിനായി കാത്തിരിക്കുന്നു †</div>'+(d!=null?'<div class="seg-sd2'+(d>=7?' seg-long':'')+'">'+esc(segWaitTxt(d))+'</div>':'')}
+function segPtTblHTML(p,no,rows,ref,cont,withNote,tot,c){return '<div class="seg-ph-hd"><span class="seg-pno">പോയിന്റ് '+no+'</span><b>'+esc(p.name)+'</b>'+(cont?' <i>(തുടർച്ച)</i>':'')+'<span class="seg-ptot">ആകെ '+tot+' ചാക്ക്</span></div>'
   +(rows.length?'<table class="seg-tbl seg-pt-t"><thead><tr><th>മാലിന്യ തരം</th><th class="n">ചാക്ക്</th><th>നില (Status)</th><th class="dt">ശേഖരിച്ച തീയതി</th></tr></thead><tbody>'
     +rows.map(x=>'<tr><td><b>'+esc(x.c.ml)+'</b></td><td class="n"><b>'+x.r.n+'</b></td><td>'+segStatusHTML(x.r,ref)+'</td><td class="dt">'+esc(segDmy(x.r.since)||'–')+'</td></tr>').join('')+'</tbody></table>'
     :(segCleared(p)?'':'<div class="seg-nil">ഈ പോയിന്റിൽ ചാക്കുകൾ രേഖപ്പെടുത്തിയിട്ടില്ല</div>'))
-  +(withNote&&segCleared(p)?(()=>{const cl=segCleared(p);return '<div class="seg-clr-b"><b>✓ '+SEG_CLR_TXT+'</b>'+(cl.date||cl.n?'<span>'+(cl.n?'വണ്ടി എടുത്ത ചാക്കുകൾ: '+cl.n:'')+(cl.n&&cl.date?' · ':'')+(cl.date?'എടുത്ത തീയതി: '+esc(segDmy(cl.date)):'')+'</span>':'')+'</div>'})():'')
-  +(withNote&&(p.mix||p.rem)?'<div class="seg-note">'+(p.mix?'<b>♻ '+SEG_MIX_TXT+'</b>':'')+(p.rem?(p.mix?'<br>':'')+'<span>കുറിപ്പ്: '+esc(p.rem)+'</span>':'')+'</div>':'')}
+  +(withNote&&rows.length?segLegendHTML(c):'')
+  +(withNote&&segCleared(p)?(()=>{const cl=segCleared(p);return '<div class="seg-clr-b"><b>✓ '+SEG_CLR_TXT+'</b>'+(cl.date||cl.n?'<span>'+(cl.n?'ശേഖരിച്ച ചാക്കുകൾ: '+cl.n:'')+(cl.n&&cl.date?' · ':'')+(cl.date?'കൊണ്ടുപോയ തീയതി: '+esc(segDmy(cl.date)):'')+'</span>':'')+'</div>'})():'')
+  +(withNote&&(p.mix||p.rem)?'<div class="seg-note">'+(p.mix?'<b>'+SEG_MIX_TXT+'</b>':'')+(p.rem?(p.mix?'<br>':'')+'<span>കുറിപ്പ്: '+esc(p.rem)+'</span>':'')+'</div>':'')}
 function segPhFit(ph,maxW,maxH){const w=ph.w||4,h=ph.h||3;const k=Math.min(maxW/w,maxH/h);return [Math.max(1,Math.floor(w*k)),Math.max(1,Math.floor(h*k))]}
 function segPhRowHTML(p,no,phs,startIdx,label){const one=phs.length===1;const mw=one?470:(SEG_CW-14)/2,mh=one?330:290;
   return (label?'<div class="seg-phlab">ചിത്രങ്ങൾ – പോയിന്റ് '+no+' · '+esc(p.name)+(label===2?' <i>(തുടർച്ച)</i>':'')+'</div>':'')
@@ -5297,7 +5384,7 @@ function segBlocks(c){const cats=c.cats||segCats(),s=segStats(c,cats),ref=c.hdr.
   if(c.points.length)B.push({html:'<div class="seg-sec">2. പോയിന്റ് തിരിച്ചുള്ള വിശദാംശങ്ങൾ <span>(Point-wise details)</span></div>',kwn:1});
   c.points.forEach((p,pi)=>{const rows=segRowsOf(p,cats),tot=rows.reduce((a,x)=>a+x.r.n,0),no=pi+1;
     const chunks=[];for(let i=0;i<rows.length;i+=10)chunks.push(rows.slice(i,i+10));if(!chunks.length)chunks.push([]);
-    chunks.forEach((ch,ci)=>B.push({html:'<div class="seg-pcard'+(ci?' cont':'')+'">'+segPtTblHTML(p,no,ch,ref,ci>0,ci===chunks.length-1,tot)+'</div>'}));
+    chunks.forEach((ch,ci)=>B.push({html:'<div class="seg-pcard'+(ci?' cont':'')+'">'+segPtTblHTML(p,no,ch,ref,ci>0,ci===chunks.length-1,tot,c)+'</div>'}));
     for(let i=0;i<p.photos.length;i+=2){const ph=p.photos.slice(i,i+2);B.push({html:segPhRowHTML(p,no,ph,i,i===0?1:0),top:i?segPhRowHTML(p,no,ph,i,2):null})}});
   B.push({html:segSigHTML(c)});return B}
 function segPageHTML(inner,i,n,c,gen){return '<div class="seg-a4"><div class="seg-body">'+inner+'</div><div class="seg-foot"><div class="seg-fl"><span>ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം · തയ്യാറാക്കിയത്: '+esc(gen)+'</span><span>SEG-'+esc((c.hdr.date||'').replace(/-/g,''))+' · പേജ് '+i+' / '+n+'</span></div><div class="seg-diary">'+esc(DIARY_FOOT)+'</div></div></div>'}
@@ -5319,7 +5406,7 @@ async function segPaginate(c){c=segChartNorm(c);try{if(document.fonts&&document.
   out.__chart=c;return out}
 function segScale(){const p=$('#segPrev');if(!p)return;const w=Math.max(240,(p.clientWidth||340)-16);const sc=Math.min(1,w/SEG_PW);
   p.querySelectorAll('.seg-pgw').forEach(x=>{x.style.width=Math.ceil(SEG_PW*sc)+'px';x.style.height=Math.ceil(SEG_PH*sc)+'px';const a=x.firstChild;if(a)a.style.transform='scale('+sc+')'})}
-async function segOpenPreview(chart){segPrevChart=segChartNorm(chart||segC);const m=$('#segModal');if(!m)return;$('#segPrev').innerHTML='<p class="hint" style="padding:20px">⏳ തയ്യാറാക്കുന്നു...</p>';m.classList.add('show');
+async function segOpenPreview(chart){await segReady();await segFlush();segPrevChart=segChartNorm(chart||segC);const m=$('#segModal');if(!m)return;$('#segPrev').innerHTML='<p class="hint" style="padding:20px">⏳ തയ്യാറാക്കുന്നു...</p>';m.classList.add('show');
   segPrevPages=await segPaginate(segPrevChart);$('#segPrev').innerHTML=segPrevPages.map(h=>'<div class="seg-pgw">'+h+'</div>').join('');
   const ti=$('#segMTitle');if(ti)ti.textContent=segDmy(segPrevChart.hdr.date)+' · '+segPrevPages.length+' പേജ്';setTimeout(segScale,30);return segPrevPages}
 async function segPages(){if(!segPrevPages)await segOpenPreview(segC);return segPrevPages}
@@ -5353,12 +5440,13 @@ function segBind(){const v=$('#v-seg');if(!v||segBind.ok)return;segBind.ok=1;
   document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('[data-seg-open]')){ev.preventDefault();segOpen()}});
   const hdrMap={segCircle:'circle',segWard:'ward',segArea:'area',segWorker:'worker'};
   v.addEventListener('input',ev=>{const t=ev.target;if(!segC)return;
-    if(hdrMap[t.id]){segC.hdr[hdrMap[t.id]]=segClean(t.value,t.id==='segArea'?100:80);segSave();return}
+    if(hdrMap[t.id]){segC.hdr[hdrMap[t.id]]=segClean(t.value,t.id==='segArea'?100:80);segSave();if(t.id==='segCircle')segEditorLegend();return}
     const pe=t.closest('[data-pt]');const p=pe&&segPt(pe.dataset.pt);if(!p)return;
     if(t.matches('[data-segn]')){const rid=t.closest('[data-row]').dataset.row;const r=p.rows[rid];if(r){r.n=Math.max(0,Math.min(SEG_N_MAX,parseInt(t.value,10)||0));segSave();const tt=pe.querySelector('[data-segtot]');if(tt)tt.textContent=Object.values(p.rows).reduce((s,x)=>s+x.n,0);segRenderKpis()}return}
     if(t.matches('[data-segrem]')){p.rem=segClean(t.value,200);segSave();return}
     if(t.matches('[data-segcap]')){const ph=p.photos.find(x=>x.id===t.closest('[data-ph]').dataset.ph);if(ph){ph.cap=segClean(t.value,80);segSave()}return}});
   v.addEventListener('change',ev=>{const t=ev.target;if(!segC)return;
+    if(hdrMap[t.id]){segC.hdr[hdrMap[t.id]]=segClean(t.value,t.id==='segArea'?100:80);segSave();if(t.id==='segCircle')segEditorLegend();return}
     if(t.id==='segDate'){segC.hdr.date=segIso(t.value)||today();segC.hdr.dm=segC.hdr.date!==today();segSave();segRenderPoints();return}
     if(t.matches('[data-segcatnm]')){segRenameCat(t.closest('[data-cat]').dataset.cat,t.value);return}
     const pe=t.closest('[data-pt]');const p=pe&&segPt(pe.dataset.pt);if(!p)return;
@@ -5396,5 +5484,6 @@ function segBind(){const v=$('#v-seg');if(!v||segBind.ok)return;segBind.ok=1;
     $('#segPrint').onclick=()=>void segPrint();$('#segPdf').onclick=ev=>void segAct('share',ev.currentTarget);$('#segPdfSave').onclick=ev=>void segAct('save',ev.currentTarget);$('#segImg').onclick=ev=>void segAct('img',ev.currentTarget)}
   window.addEventListener('resize',()=>{if($('#segModal')?.classList.contains('show'))segScale()})}
 segBind();
-Object.assign(window.__app,{SEG_BUILTIN,SEG_MIX_TXT,segCats,segCatsNorm,segChartNorm,segLoad,segSave,segOpen,segRender,segAddPoint,segDelPoint,segMove,segAddCat,segRenameCat,segAddPhotos,segGc,segHist,segSaveHist,segNewChart,segStats,segDays,segWaitTxt,segBlocks,segPaginate,segOpenPreview,segPrint,segEndPrint,segBuildPdf,segBuildImages,segAct,segPhSrc,segCleared,segClearPoint,SEG_CLR_TXT,setSegC(c){segC=segChartNorm(c);segDefaults();segSave();if(typeof segRender==='function'&&$('#v-seg'))segRender()}});
+void segReady();
+Object.assign(window.__app,{SEG_BUILTIN,SEG_MIX_TXT,segCats,segCatsNorm,segChartNorm,segLoad,segSave,segOpen,segRender,segAddPoint,segDelPoint,segMove,segAddCat,segRenameCat,segAddPhotos,segGc,segHist,segSaveHist,segNewChart,segStats,segDays,segWaitTxt,segBlocks,segPaginate,segOpenPreview,segPrint,segEndPrint,segBuildPdf,segBuildImages,segAct,segPhSrc,segCleared,segClearPoint,segReady,segWipeDurable,segPickedSentence,segWaitSentence,SEG_CLR_TXT,setSegC(c){segC=segChartNorm(c);segDefaults();segSave();if(typeof segRender==='function'&&$('#v-seg'))segRender()}});
 Object.defineProperty(window.__app,'segC',{get(){return segC},configurable:true});

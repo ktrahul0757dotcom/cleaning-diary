@@ -499,11 +499,14 @@
   <!-- v113 (t417u): Segregation Chart – collection points, segregated sacks, pickup / waiting, re-dumping note, photos -->
   <section id="v-seg" class="view">
     <div class="pagehead noprint"><div><div class="eyebrow">തരംതിരിവ് · Segregation</div><h2 class="ph-title">♻️ മാലിന്യ തരംതിരിവ് ചാർട്ട് <span class="en">Segregation Chart</span></h2></div></div>
-    <p class="hint seg-intro noprint">തരം തിരിച്ച് ചാക്കുകളിൽ സൂക്ഷിച്ചിരിക്കുന്ന പോയിന്റുകൾ, ഓരോ തരത്തിന്റെയും ചാക്കുകളുടെ എണ്ണം, വണ്ടി എടുത്തോ ഇല്ലയോ എന്നിവ ഇവിടെ രേഖപ്പെടുത്താം. എല്ലാം ഈ ഫോണിൽ സൂക്ഷിക്കും.</p>
+    <p class="hint seg-intro noprint">തരം തിരിച്ച് ചാക്കുകളിൽ സൂക്ഷിച്ചിരിക്കുന്ന പോയിന്റുകൾ, ഓരോ തരത്തിന്റെയും ചാക്കുകളുടെ എണ്ണം, ശേഖരിച്ചോ ഇല്ലയോ എന്നിവ ഇവിടെ രേഖപ്പെടുത്താം. എല്ലാം ഈ ഫോണിൽ സൂക്ഷിക്കും.</p>
     <div class="card seg-hdr noprint">
       <h3 class="seg-h">📋 ചാർട്ടിന്റെ തലക്കെട്ട് <span class="en">(Chart header)</span></h3>
       <div class="seg-corpline">തിരുവനന്തപുരം നഗരസഭ</div>
       <label class="f" for="segCircle">സർക്കിളിന്റെ പേര് <span class="en">(Circle)</span></label><input type="text" id="segCircle" lang="ml" maxlength="80" list="circleList" autocomplete="off">
+      <p class="hint seg-cirhint">സർക്കിളിന്റെ പേര് ഇവിടെ മാറ്റി എഴുതാം; ചാർട്ടിലും ശേഖരണ വിവരണത്തിലും ഈ പേര് വരും. <span class="en">(Editable – used in the chart header and status sentences)</span></p>
+      <div class="seg-legend-ed" id="segLegendEd"></div>
+      <div class="seg-storewarn" id="segStoreWarn" hidden>⚠️ ഫോൺ സ്റ്റോറേജിൽ സേവ് ചെയ്യാനായില്ല. ചാർട്ട് ബാക്കപ്പ് എടുക്കുക. <span class="en">(Could not save – please take a backup)</span></div>
       <div class="row">
         <div><label class="f" for="segWard">വാർഡ് <span class="en">(Ward)</span></label><input type="text" id="segWard" lang="ml" maxlength="60" placeholder="ഉദാ: വഞ്ചിയൂർ"></div>
         <div><label class="f" for="segDate">തീയതി <span class="en">(Date)</span></label><input type="date" id="segDate"></div>
@@ -526,7 +529,7 @@
     <div class="card seg-acts noprint">
       <button type="button" class="btn big" id="segPreview"><span>📄 ചാർട്ട് കാണുക · പ്രിന്റ് / PDF <small>A4 preview · Print · Share PDF · A4 images</small></span></button>
       <div class="row wrap"><button type="button" class="btn out" id="segSaveHist">💾 ചാർട്ട് സേവ് ചെയ്യുക</button><button type="button" class="btn out" id="segNewChart">🆕 പുതിയ ചാർട്ട്</button></div>
-      <p class="hint">«പുതിയ ചാർട്ട്» അമർത്തിയാൽ ഇപ്പോഴത്തേത് സേവ് ആകും; പോയിന്റുകളും വണ്ടി കാത്തിരിക്കുന്ന ചാക്കുകളും പുതിയതിലേക്ക് വരും.</p>
+      <p class="hint">«പുതിയ ചാർട്ട്» അമർത്തിയാൽ ഇപ്പോഴത്തേത് സേവ് ആകും; പോയിന്റുകളും ശേഖരണത്തിനായി കാത്തിരിക്കുന്ന ചാക്കുകളും പുതിയതിലേക്ക് വരും.</p>
     </div>
     <details class="card more noprint" id="segHistWrap" open><summary>🗓️ മുൻ ചാർട്ടുകൾ <span class="en">(Saved charts)</span> <span class="cnt" id="segHistN"></span></summary><div id="segHist" class="seg-hist"></div></details>
     <div class="row noprint"><button type="button" class="btn out" id="segBack"><svg class="ic"><use href="#i-left"/></svg>തിരികെ <span class="en">(Back)</span></button></div>

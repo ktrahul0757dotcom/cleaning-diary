@@ -2624,3 +2624,140 @@ body.segpf #printSheet.segsheet img{max-height:none}
 .seg-clr-b{border-top:1.5px solid #0b3d1f;background:#dcfce7;color:#0b3d1f;padding:8px 10px;text-align:center}
 .seg-clr-b b{display:block;font-size:14px;font-weight:800;color:#0b3d1f;line-height:1.4}
 .seg-clr-b span{display:block;font-size:12px;font-weight:700;color:#111;margin-top:2px}
+
+/* ===== v114 (owner msg pt424u): Segregation Chart – formal government-office look (restrained palette, ruled tables, dark text) ===== */
+.seg-cirhint{margin:4px 0 6px}
+.seg-legend-ed{border:1px solid #4b5563;border-left:4px solid #1f2937;background:#f8f9fa;color:#111;padding:7px 10px;font-size:12.5px;line-height:1.45;margin:4px 0 2px}
+.seg-legend-ed div+div{margin-top:3px}
+.seg-storewarn{border:1.5px solid #7f1d1d;background:#fff;color:#7f1d1d;padding:7px 10px;font-weight:700;font-size:12.5px;margin-top:6px}
+#v-seg .seg-corpline{background:#fff;border:1.5px solid #1f2937;border-radius:2px;color:#111827}
+#v-seg .seg-h{color:#111827}
+#v-seg .seg-kpi{border:1px solid #6b7280;border-radius:2px;background:#fff}
+#v-seg .seg-kpi b{color:#111827}
+#v-seg .seg-kpi.wt b,#v-seg .seg-kpi.lg b{color:#111827}
+#v-seg .seg-pt{border:1px solid #374151;border-radius:3px;background:#fff}
+#v-seg .seg-pt-no{border-radius:2px;background:#1f2937}
+#v-seg .seg-pt-nm>b{color:#111827}
+#v-seg .seg-row{border:1px solid #9ca3af;border-radius:2px}
+#v-seg .seg-row.done{background:#f8f9fa;border-color:#6b7280}
+#v-seg .seg-step button{border:1px solid #1f2937;background:#f3f4f6;color:#111827;border-radius:2px}
+#v-seg .seg-st{border:1px solid #1f2937;border-radius:2px}
+#v-seg .seg-st button{color:#111827}
+#v-seg .seg-st button+button{border-left:1px solid #1f2937}
+#v-seg .seg-st button.on{background:#1f2937;color:#fff}
+#v-seg .seg-days{background:#f3f4f6;color:#111827;border-radius:2px}
+#v-seg .seg-days.long{background:#f3f4f6;color:#111827;border-left:4px solid #374151}
+#v-seg .seg-chip{border:1px solid #374151;border-radius:2px;color:#111827;background:#fff}
+#v-seg .seg-lab{color:#111827}
+#v-seg .seg-clr{background:#1f2937;border-color:#1f2937;color:#fff}
+#v-seg .seg-clrnote{border:1px solid #1f2937;background:#f3f4f6;color:#111827;border-radius:2px}
+#v-seg .seg-mix{border-radius:2px}
+#v-seg .seg-phadd{border-radius:2px;border-color:#374151;color:#111827;background:#f9fafb}
+#v-seg .seg-phbox{border-radius:2px}
+#v-seg .seg-cat-no{background:#e5e7eb;color:#111827;border-radius:2px}
+/* printed / PDF / A4 sheet */
+.seg-a4{color:#111}
+.seg-lh{border-top:3px double #111;border-bottom:3px double #111;padding:8px 0 9px}
+.seg-corp{color:#111;letter-spacing:.4px}
+.seg-dept{color:#111}
+.seg-ttl{background:#fff;border:0;border-top:1px solid #111;border-bottom:1px solid #111;border-radius:0;color:#111;padding:3px 26px;letter-spacing:.3px}
+.seg-meta th,.seg-meta td{border:1px solid #1f2937}
+.seg-meta th{background:#e5e7eb;color:#111}
+.seg-kp{border:1px solid #1f2937}
+.seg-kp>div{border-left:1px solid #1f2937}
+.seg-kp b{color:#111}
+.seg-sec{color:#111;border-bottom:1.5px solid #111;background:#e5e7eb;padding:3px 8px;margin:2px 0 7px}
+.seg-tbl th,.seg-tbl td{border:1px solid #1f2937;color:#111}
+.seg-tbl th{background:#e5e7eb;color:#111}
+.seg-tbl tr.gt td{background:#e5e7eb;color:#111;border-top:2px solid #111}
+.seg-old{color:#111}
+.seg-pcard{border:1px solid #111}
+.seg-pcard .seg-tbl th,.seg-pcard .seg-tbl td{border:1px solid #1f2937}
+.seg-pcard .seg-tbl tr:last-child td{border-bottom:1px solid #1f2937}
+.seg-ph-hd{background:#e5e7eb;border-bottom:1px solid #111;color:#111}
+.seg-ph-hd b{color:#111}
+.seg-pno{background:#fff;color:#111;border:1px solid #111;border-radius:0}
+.seg-sdn,.seg-swt{color:#111}
+.seg-sd2.seg-long{background:transparent;color:#111;border-left:0;padding:0;text-decoration:underline}
+.seg-note{border-top:1px solid #1f2937;background:#fff;border-left:0}
+.seg-note b{color:#111}
+.seg-legend{border-top:1px solid #1f2937;background:#f9fafb;color:#111;padding:5px 9px;font-size:11.5px;line-height:1.4;font-weight:600}
+.seg-legend div+div{margin-top:2px}
+.seg-legend b{font-weight:800}
+.seg-clr-b{border-top:1px solid #111;background:#e5e7eb;color:#111}
+.seg-clr-b b{color:#111}
+.seg-phlab{color:#111;border-left:4px solid #111}
+.seg-phf img{border:1px solid #4b5563}
+.seg-run{color:#111;border-bottom:1.5px solid #111}
+.seg-fl{border-top:1px solid #111}
+
+/* ===== v114 final (owner msg pt424u): Segregation Chart – formal government-office look: near-black text, crisp ruled tables, deep navy accent ===== */
+.seg-legend-ed{border:1px solid #1b365d;border-left:4px solid #1b365d;background:#fff;color:#111}
+#v-seg .seg-corpline{border:1.5px solid #1b365d;color:#0b1220}
+#v-seg .seg-h{color:#0b2a4a;border-bottom:2px solid #1b365d}
+#v-seg .seg-kpi{border:1px solid #1b365d;background:#fff}
+#v-seg .seg-kpi b{color:#0b2a4a}
+#v-seg .seg-kpi span{color:#111}
+#v-seg .seg-pt{border:1.5px solid #1b365d;background:#fff}
+#v-seg .seg-pt-no{background:#1b365d;color:#fff}
+#v-seg .seg-pt-nm>b{color:#0b1220}
+#v-seg .seg-row{border:1px solid #6b7a90;background:#fff}
+#v-seg .seg-row.done{background:#fff;border-color:#1b365d;border-left:4px solid #1b365d}
+#v-seg .seg-step button{border:1px solid #1b365d;background:#fff;color:#0b1220}
+#v-seg .seg-st{border:1px solid #1b365d}
+#v-seg .seg-st button{color:#0b1220;background:#fff}
+#v-seg .seg-st button+button{border-left:1px solid #1b365d}
+#v-seg .seg-st button.on{background:#1b365d;color:#fff}
+#v-seg .seg-days{background:#fff;color:#0b1220;border:1px solid #1b365d}
+#v-seg .seg-days.long{background:#fff;color:#0b1220;border-left:4px solid #1b365d}
+#v-seg .seg-chip{border:1px solid #1b365d;color:#0b1220;background:#fff}
+#v-seg .seg-lab{color:#0b1220}
+#v-seg .seg-clr{background:#1b365d;border-color:#1b365d;color:#fff}
+#v-seg .seg-clrnote{border:1.5px solid #1b365d;background:#fff;color:#0b1220}
+#v-seg .seg-phadd{border-color:#1b365d;color:#0b1220;background:#fff}
+#v-seg .seg-cat-no{background:#1b365d;color:#fff}
+#v-seg .hint{color:#1f2937}
+#v-seg label{color:#0b1220}
+/* printed / PDF / A4 sheet */
+.seg-a4{color:#0b0f14}
+.seg-lh{border-top:4px double #1b365d;border-bottom:4px double #1b365d}
+.seg-corp{color:#0b2a4a}
+.seg-dept{color:#0b0f14}
+.seg-ttl{background:#fff;border-top:1.5px solid #1b365d;border-bottom:1.5px solid #1b365d;color:#0b2a4a}
+.seg-meta th,.seg-meta td{border:1px solid #1b365d}
+.seg-meta th{background:#1b365d;color:#fff}
+.seg-meta td{color:#0b0f14}
+.seg-kp{border:1px solid #1b365d}
+.seg-kp>div{border-left:1px solid #1b365d}
+.seg-kp b{color:#0b2a4a}
+.seg-kp span{color:#0b0f14}
+.seg-sec{color:#fff;background:#1b365d;border-bottom:2px solid #1b365d}
+.seg-sec span,.seg-sec i{color:#fff}
+.seg-tbl th,.seg-tbl td{border:1px solid #1b365d;color:#0b0f14}
+.seg-tbl th{background:#1b365d;color:#fff}
+.seg-tbl small{color:#1f2937}
+.seg-tbl tr.gt td{background:#fff;color:#0b2a4a;border-top:2.5px double #1b365d;font-weight:800}
+.seg-pcard{border:1.5px solid #1b365d}
+.seg-pcard .seg-tbl th,.seg-pcard .seg-tbl td{border:1px solid #1b365d}
+.seg-pcard .seg-tbl tr:last-child td{border-bottom:1px solid #1b365d}
+.seg-ph-hd{background:#1b365d;border-bottom:1px solid #1b365d;color:#fff}
+.seg-ph-hd b{color:#fff}
+.seg-ph-hd i{color:#fff}
+.seg-pno{background:#fff;color:#0b2a4a;border:1px solid #fff}
+.seg-ptot{color:#fff}
+.seg-sdn{color:#0b2a4a}
+.seg-swt{color:#0b0f14}
+.seg-sd2{color:#0b0f14}
+.seg-note{border-top:1px solid #1b365d;color:#0b0f14}
+.seg-note b{color:#0b2a4a}
+.seg-legend{border-top:1px solid #1b365d;background:#fff;color:#0b0f14}
+.seg-clr-b{border-top:1.5px solid #1b365d;background:#fff;color:#0b2a4a}
+.seg-clr-b b{color:#0b2a4a}
+.seg-clr-b span{color:#0b0f14}
+.seg-phlab{color:#0b2a4a;border-left:4px solid #1b365d}
+.seg-phf img{border:1px solid #1b365d;background:#fff}
+.seg-phrow figcaption{color:#0b0f14}
+.seg-run{color:#0b2a4a;border-bottom:2px solid #1b365d}
+.seg-fl{border-top:1.2px solid #1b365d;color:#0b0f14}
+.seg-nil{color:#0b0f14}
+.seg-sigs span{color:#0b0f14}
