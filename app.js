@@ -1,4 +1,4 @@
-const APP_VER='v115';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v116';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2836,6 +2836,7 @@ async function deleteEntry(id){const e=entries.find(x=>x.id===id);if(!e||!canDel
   const keepV=e.workerUid===me.uid&&can.work()&&!!rvRec(e)&&rvRec(e).p.length>0;
   let ps,rs;try{[ps,rs]=await Promise.all([getDocs(collection(db,'entries',id,'photos')),getDocs(collection(db,'entries',id,'remarks'))])}catch(err){toast('⚠️ '+(err.code||err.message));return false}
   if(!await ask(`🗑️ ഈ ജോലി സ്ഥിരമായി നീക്കം ചെയ്യണോ? (Permanently delete this entry?)\n📍 ${e.placeName||''} – ${fmtDate(e.date)}${e.time?' · '+e.time:''}\n👷 ${e.workerName||''}\n📷 ഫോട്ടോ (Photos): ${ps.size} · 👮 അഭിപ്രായം (Remarks): ${rs.size}\nഫോട്ടോകളും ഒരുമിച്ച് നീക്കും. ഇത് തിരിച്ചെടുക്കാൻ കഴിയില്ല. (Photos are deleted too. This cannot be undone.)\n📊 ആഴ്ച / മാസ വർക്ക് കണക്കുകളും തീയതികളും നിലനിൽക്കും. (Weekly & monthly work counts and dates stay preserved.)${keepV?'\n📍 സ്ഥലങ്ങളുടെ "ഈ ആഴ്ച / ഈ മാസം എത്ര തവണ" എണ്ണം നിലനിൽക്കും. (The visit count of these places stays.)':''}`,{danger:true,yes:'നീക്കുക (Delete)'}))return false;
+  if(!await wclEnsureDurable(e)){toast('⚠️ ജോലിയുടെ കണക്ക് സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല. അതിനാൽ ഈ ജോലിയും ഫോട്ടോകളും നീക്കം ചെയ്തിട്ടില്ല. ബാക്കപ്പ് എടുക്കുക (Work count not saved; entry and photos were not deleted)',9000);return false}
   try{
     if(storage)ps.docs.map(d=>d.data()).filter(p=>p.path).forEach(p=>S.deleteObject(S.ref(storage,p.path)).catch(()=>{}));
     /* Firestore does not cascade subcollections. Delete photo + remark docs first (rules use get(entry)), in batches of DEL_CHUNK, then the entry. */
@@ -4368,12 +4369,135 @@ Object.assign(window.__app,{wkPickHTML,wkIsAuto,wkAutoFill,wkFillSiblings,wkMerg
   setTimeout(syncDock,300);setTimeout(syncDock,1200)})();
 
 /* ===== v104 (pt388u, pt389u): delete-safe work-count ledger, ALL work types weekly/monthly counts + dates + manual override, yearly leave balance, 1-page monthly summary card, backup/restore, range report, monthly calendar, duplicate-photo warning ===== */
+/* Draft: keep work-count records and manual corrections when the phone's localStorage is full. */
+const wcDur={mem:Object.create(null),ready:false,p:null,dbp:null,chain:Promise.resolve(),early:Object.create(null),state:Object.create(null),initial:Object.create(null),loadFail:false};
+const wcDurOwns=k=>typeof k==='string'&&(k.startsWith('bhWcl.')||k.startsWith('bhWco.'));
+function wcDurLs(k){try{return localStorage.getItem(k)}catch(_){return null}}
+function wcDurParse(s,k){try{const o=JSON.parse(s||'null');if(o&&typeof o==='object'&&!Array.isArray(o))return o}catch(_){}return k.startsWith('bhWcl.')?{v:1,items:{}}:{}}
+function wcDurOpen(){
+ if(!wcDur.dbp)wcDur.dbp=new Promise((res,rej)=>{try{
+  const r=indexedDB.open('bhadram-work-counts',1);
+  r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('kv'))r.result.createObjectStore('kv')};
+  r.onsuccess=()=>{const d=r.result;d.onversionchange=()=>{d.close();wcDur.dbp=null};res(d)};
+  r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('IndexedDB blocked'));
+ }catch(e){rej(e)}}).catch(e=>{wcDur.dbp=null;throw e});
+ return wcDur.dbp;
+}
+function wcDurTx(mode,fn){return wcDurOpen().then(d=>new Promise((res,rej)=>{try{
+ const tx=d.transaction('kv',mode),st=tx.objectStore('kv');let out;fn(st,v=>{out=v});
+ tx.oncomplete=()=>res(out);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('IndexedDB aborted'));
+ }catch(e){rej(e)}}))}
+function wcDurDelta(to,before,after){
+ before=before||{};after=after||{};
+ for(const k of Object.keys(before))if(!Object.prototype.hasOwnProperty.call(after,k))delete to[k];
+ for(const k of Object.keys(after))if(JSON.stringify(before[k])!==JSON.stringify(after[k]))to[k]=after[k];
+ return to;
+}
+function wcDurApply(k,targetRaw,beforeRaw,afterRaw){
+ if(beforeRaw===afterRaw)return targetRaw;
+ const t=wcDurParse(targetRaw,k),b=wcDurParse(beforeRaw,k),a=wcDurParse(afterRaw,k);
+ if(k.startsWith('bhWcl.')){
+  t.items=t.items||{};wcDurDelta(t.items,b.items||{},a.items||{});
+  return JSON.stringify(t);
+ }
+ for(const p of new Set([...Object.keys(b),...Object.keys(a)])){
+  if(JSON.stringify(b[p])===JSON.stringify(a[p]))continue;
+  const x=wcDurDelta({...(t[p]||{})},b[p]||{},a[p]||{});
+  if(Object.keys(x).length)t[p]=x;else delete t[p];
+ }
+ return JSON.stringify(t);
+}
+function wcDurGet(k){return Object.prototype.hasOwnProperty.call(wcDur.mem,k)?wcDur.mem[k]:wcDurLs(k)}
+let wcDurChannel=null;
+try{wcDurChannel=new BroadcastChannel('bhadram-work-counts');wcDurChannel.onmessage=ev=>{const d=ev.data||{};if(wcDurOwns(d.k)&&typeof d.v==='string'){wcDur.mem[d.k]=d.v;try{renderWcDash()}catch(_){}}}}catch(_){}
+function wcDurPersist(k,raw,lsOk){
+ const rec={v:raw,ls:wcDurLs(k)};
+ const st={lsOk,idbOk:null,p:null};wcDur.state[k]=st;
+ const p=wcDur.chain.then(()=>{
+  if(wcDur.loadFail)return false; /* never overwrite unread IndexedDB records */
+  return wcDurTx('readwrite',s=>{s.put(rec,k)}).then(()=>true,()=>false);
+ }).then(ok=>{
+  st.idbOk=ok;
+  if(!lsOk&&!ok&&wcDur.state[k]===st){try{toast('⚠️ ജോലിയുടെ കണക്ക് സേവ് ചെയ്യാനായില്ല. ഫോൺ സ്റ്റോറേജ് പരിശോധിക്കുക (Work count could not be saved)',7000)}catch(_){}}
+  return ok;
+ }).catch(()=>{st.idbOk=false;return false});
+ st.p=p;wcDur.chain=p;
+ try{if(wcDurChannel)wcDurChannel.postMessage({k,v:raw})}catch(_){}
+}
+function wcDurSet(k,raw){
+ const before=wcDurGet(k);
+ if(!wcDur.started){wcDur.initial=wcDurLocalBackup();wcDur.started=true}
+ let lsOk=false;try{localStorage.setItem(k,raw);lsOk=true}catch(_){}
+ wcDur.mem[k]=raw;
+ if(!wcDur.ready){
+  (wcDur.early[k]||(wcDur.early[k]=[])).push({before,after:raw});
+  wcDur.state[k]={lsOk,idbOk:null,p:null};
+  return true;
+ }
+ wcDurPersist(k,raw,lsOk);
+ return true;
+}
+function wcDurLocalBackup(){const o=Object.create(null);try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(wcDurOwns(k))o[k]=wcDurLs(k)}}catch(_){}return o}
+function wcDurReady(){
+ if(wcDur.p)return wcDur.p;
+ if(!wcDur.started){wcDur.initial=wcDurLocalBackup();wcDur.started=true}
+ wcDur.p=(async()=>{
+  let all=Object.create(null);
+  try{
+   all=await wcDurTx('readonly',(s,done)=>{const ks=s.getAllKeys(),vs=s.getAll();vs.onsuccess=()=>{const o=Object.create(null);(ks.result||[]).forEach((k,i)=>{if(wcDurOwns(k))o[k]=vs.result[i]});done(o)}});
+   wcDur.loadFail=false;
+  }catch(_){
+   wcDur.loadFail=true;wcDur.p=null;return false;
+  }
+  const keys=new Set([...Object.keys(all),...Object.keys(wcDur.initial),...Object.keys(wcDur.early)]);
+  wcDur.ready=true;
+  for(const k of keys){
+   const lv=Object.prototype.hasOwnProperty.call(wcDur.initial,k)?wcDur.initial[k]:null;
+   const saved=all[k];let use=lv;
+   if(saved&&typeof saved.v==='string'){
+    use=saved.v;
+    if(lv!=null&&lv!==saved.ls&&lv!==saved.v)use=wcDurApply(k,saved.v,saved.ls,lv);
+   }
+   const changes=wcDur.early[k]||[];
+   for(const c of changes)use=wcDurApply(k,use,c.before,c.after);
+   delete wcDur.early[k];
+   if(use==null)continue;
+   wcDur.mem[k]=use;
+   if(changes.length||!saved||saved.v!==use||saved.ls!==wcDurLs(k)){
+    let lsOk=wcDurLs(k)===use;
+    if(!lsOk&&changes.length){try{localStorage.setItem(k,use);lsOk=true}catch(_){}}
+    wcDurPersist(k,use,lsOk);
+   }else wcDur.state[k]={lsOk:wcDurLs(k)===use,idbOk:true,p:null};
+  }
+  try{renderWcDash();bkRefreshMeta();if($('#v-report')?.classList.contains('active'))makeReport();if($('#v-new')?.classList.contains('active'))refreshFormOrd()}catch(_){}
+  return true;
+ })();
+ return wcDur.p;
+}
+async function wcDurFlush(){let p;do{p=wcDur.chain;await p}while(p!==wcDur.chain)}
+async function wclEnsureDurable(e){
+ if(!e||!e.id||!/^\d{4}-\d{2}-\d{2}$/.test(e.date||''))return true;
+ await wcDurReady();
+ if(!wcDur.ready)return false;
+ const k=wclKey(),o=wclRead();
+ o.items[e.id]=wclRec(e,1);
+ wclWriteKey(k,o);
+ await wcDurFlush();
+ if(wcDurGet(k)!=null){
+  const cur=wcDurParse(wcDurGet(k),k);
+  if(!cur.items||!cur.items[e.id])return false;
+ }
+ const st=wcDur.state[k];
+ return !!(st&&(st.lsOk||st.idbOk));
+}
+
 const WCL_MAX=2500;
 const wclUid=()=>(me&&me.uid)||'x';
 const wclKey=()=>'bhWcl.'+wclUid();
 const wcoKey=()=>'bhWco.'+wclUid();
-function wclRead(){try{const j=JSON.parse(localStorage.getItem(wclKey())||'null');if(j&&j.items&&typeof j.items==='object')return j}catch(_){}return {v:1,items:{}}}
-function wclWrite(o){try{const ks=Object.keys(o.items||{});if(ks.length>WCL_MAX){ks.sort((a,b)=>String(o.items[a].d||'').localeCompare(String(o.items[b].d||''))).slice(0,ks.length-WCL_MAX).forEach(k=>delete o.items[k])}localStorage.setItem(wclKey(),JSON.stringify(o));return true}catch(_){return false}}
+function wclRead(){try{const j=JSON.parse(wcDurGet(wclKey())||'null');if(j&&j.items&&typeof j.items==='object')return j}catch(_){}return {v:1,items:{}}}
+function wclWriteKey(k,o){try{const ks=Object.keys(o.items||{});if(ks.length>WCL_MAX){ks.sort((a,b)=>String(o.items[a].d||'').localeCompare(String(o.items[b].d||''))).slice(0,ks.length-WCL_MAX).forEach(k2=>delete o.items[k2])}return wcDurSet(k,JSON.stringify(o))}catch(_){return false}}
+function wclWrite(o){return wclWriteKey(wclKey(),o)}
 function wclRec(e,del){
   const ph=e&&e.phPlaces&&typeof e.phPlaces==='object'?Object.values(e.phPlaces):[];
   const rpv=[...new Set([...(Array.isArray(e&&e.rpv)?e.rpv:[]),...ph].filter(Boolean))];
@@ -4408,8 +4532,8 @@ const WC_CATS=[
   ['aft','🌤️','ഉച്ച മുതൽ ശുചീകരണം','Afternoon Cleaning'],
   ['route','🛣️','സ്ഥിരം റൂട്ട്','Fixed Route']
 ];
-function wcoRead(){try{const j=JSON.parse(localStorage.getItem(wcoKey())||'null');return j&&typeof j==='object'?j:{}}catch(_){return {}}}
-function wcoWrite(o){try{localStorage.setItem(wcoKey(),JSON.stringify(o));return true}catch(_){return false}}
+function wcoRead(){try{const j=JSON.parse(wcDurGet(wcoKey())||'null');return j&&typeof j==='object'?j:{}}catch(_){return {}}}
+function wcoWrite(o){try{return wcDurSet(wcoKey(),JSON.stringify(o))}catch(_){return false}}
 function wcoScopeKey(periodType,periodKey){return (periodType==='month'?'m:':'w:')+periodKey}
 function wcoGet(periodType,periodKey,cat){const o=wcoRead();const sk=wcoScopeKey(periodType,periodKey);return (o[sk]&&o[sk][cat])||null}
 function wcoSet(periodType,periodKey,cat,val){const o=wcoRead();const sk=wcoScopeKey(periodType,periodKey);if(!o[sk])o[sk]={};o[sk][cat]=val;wcoWrite(o)}
@@ -4694,6 +4818,7 @@ async function msBuildPdf(){
 const BK_PREFIXES=['rt.','lva.','bhWcl.','bhWco.','bhJd','wk.','rg.','sa.','bhSig','bhPhCaps','bhSeg.'];
 function bkCollectKeys(){const out={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k)continue;if(k.startsWith('bhSeg.__t.'))continue;if(BK_PREFIXES.some(p=>k===p||k.startsWith(p)))out[k]=localStorage.getItem(k)}
   try{if(typeof segMem!=='undefined')for(const [k,v] of Object.entries(segMem))if(k.startsWith('bhSeg.')&&!k.startsWith('bhSeg.__t.')&&typeof v==='string')out[k]=v}catch(_){}/* v114: include chart data + photos kept in IndexedDB when localStorage was full */
+  try{for(const [k,v] of Object.entries(wcDur.mem))if(wcDurOwns(k)&&typeof v==='string')out[k]=v}catch(_){}
   return out}
 function bkRefreshMeta(){
   const box=$('#bkMeta');if(!box)return;
@@ -4703,7 +4828,7 @@ function bkRefreshMeta(){
   try{const h=JSON.parse(localStorage.getItem('bhSeg.hist')||'[]');const c=JSON.parse(localStorage.getItem('bhSeg.cur')||'null');box.innerHTML+='<span class="bk-chip">♻️ തരംതിരിവ് ചാർട്ട്: <b>'+((c&&c.points?c.points.length:0))+'</b> പോയിന്റ് · <b>'+(Array.isArray(h)?h.length:0)+'</b> സേവ്</span>'}catch(_){}/* v113 */
 }
 function bkBuildPayload(){return {app:'bhadram-ee-bhoomi',schema:1,ver:APP_VER,exportedAt:new Date().toISOString(),uid:wclUid(),data:bkCollectKeys()}}
-async function bkBuildPayloadReady(){try{await segReady();await segFlush()}catch(_){}return bkBuildPayload()}/* v114: wait for the IndexedDB chart copies + photos */
+async function bkBuildPayloadReady(){try{await segReady();await segFlush()}catch(_){}await wcDurReady();await wcDurFlush();if(wcDur.loadFail)throw new Error('Work count storage could not be read');return bkBuildPayload()}/* v114: wait for the IndexedDB chart copies + photos */
 async function bkExport(){
   const payload=await bkBuildPayloadReady();
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
@@ -4714,7 +4839,7 @@ async function bkExport(){
   return payload;
 }
 /* v114: restore writes; bhSeg.* also goes to the IndexedDB copy so a full localStorage cannot lose restored charts / photos */
-function bkSet(k,v){if(typeof k==='string'&&k.startsWith('bhSeg.')&&typeof segRawSet==='function'){void segRawSet(k,v);return}localStorage.setItem(k,v)}
+function bkSet(k,v){if(wcDurOwns(k)){wcDurSet(k,v);return}if(typeof k==='string'&&k.startsWith('bhSeg.')&&typeof segRawSet==='function'){void segRawSet(k,v);return}localStorage.setItem(k,v)}
 function bkSegGet(k){try{const v=segRawGet(k);if(v!=null)return v}catch(_){}return localStorage.getItem(k)}
 function bkRestoreFromObject(obj){
   if(!obj||typeof obj!=='object'||obj.app!=='bhadram-ee-bhoomi'||!obj.data||typeof obj.data!=='object'){
@@ -4734,7 +4859,7 @@ function bkRestoreFromObject(obj){
     }
     if(k.startsWith('bhWcl.')){
       try{
-        const incoming=JSON.parse(v);const cur=JSON.parse(localStorage.getItem(k)||'{"v":1,"items":{}}');
+        const incoming=JSON.parse(v);const cur=JSON.parse(wcDurGet(k)||'{"v":1,"items":{}}');
         const items={...(cur&&cur.items||{})};
         for(const [id,rec] of Object.entries((incoming&&incoming.items)||{})){items[id]=rec;wclMerged++}
         bkSet(k,JSON.stringify({v:1,items}));keysRestored++;continue;
@@ -4742,7 +4867,7 @@ function bkRestoreFromObject(obj){
     }
     if(k.startsWith('bhWco.')){
       try{
-        const incoming=JSON.parse(v);const cur=JSON.parse(localStorage.getItem(k)||'{}');
+        const incoming=JSON.parse(v);const cur=JSON.parse(wcDurGet(k)||'{}');
         for(const [sk,cats] of Object.entries(incoming||{})){cur[sk]={...(cur[sk]||{}),...(cats||{})};wcoMerged+=Object.keys(cats||{}).length}
         bkSet(k,JSON.stringify(cur));keysRestored++;continue;
       }catch(_){}
@@ -4920,8 +5045,11 @@ function renderDupPhotoWarn(){
     try{
       const txt=await f.text();const obj=JSON.parse(txt);
       try{await segReady()}catch(_){}/* v114: load IndexedDB chart copies before merging a restore */
+      await wcDurReady();if(wcDur.loadFail)throw new Error('Work count storage could not be read');
       const res=bkRestoreFromObject(obj);
       try{await segFlush()}catch(_){}
+      await wcDurFlush();
+      if(Object.entries(wcDur.state).some(([k,st])=>wcDurOwns(k)&&st.idbOk===false&&!st.lsOk))throw new Error('Work count storage could not be saved');
       const msg='✅ റീസ്റ്റോർ പൂർത്തിയായി: ലീവ് '+res.leavesMerged+' · വർക്ക് രേഖകൾ '+res.wclMerged+' · തിരുത്തലുകൾ '+res.wcoMerged+' · ആകെ '+res.keysRestored+' ഇനങ്ങൾ.';
       if($('#bkStatus'))$('#bkStatus').textContent=msg;
       toast(msg,5000);
@@ -5489,3 +5617,6 @@ segBind();
 void segReady();
 Object.assign(window.__app,{SEG_BUILTIN,SEG_MIX_TXT,segCats,segCatsNorm,segChartNorm,segLoad,segSave,segOpen,segRender,segAddPoint,segDelPoint,segMove,segAddCat,segRenameCat,segAddPhotos,segGc,segHist,segSaveHist,segNewChart,segStats,segDays,segWaitTxt,segBlocks,segPaginate,segOpenPreview,segPrint,segEndPrint,segBuildPdf,segBuildImages,segAct,segPhSrc,segCleared,segClearPoint,segReady,segWipeDurable,segPickedSentence,segWaitSentence,SEG_CLR_TXT,setSegC(c){segC=segChartNorm(c);segDefaults();segSave();if(typeof segRender==='function'&&$('#v-seg'))segRender()}});
 Object.defineProperty(window.__app,'segC',{get(){return segC},configurable:true});
+
+void wcDurReady();
+Object.assign(window.__app,{wcDurReady,wcDurFlush,deleteEntry});
