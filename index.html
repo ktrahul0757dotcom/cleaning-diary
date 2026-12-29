@@ -599,6 +599,9 @@
       <label class="f">പേര് <span class="en">(Name)</span></label><input type="text" id="sName">
       <label class="f" for="sOfName">ഔദ്യോഗിക പേര് <span class="en">(Official name – shown on reports)</span></label><input type="text" id="sOfName" maxlength="80" placeholder="ഉദാ: കെ.ടി. രാഹുൽ" autocomplete="off">
       <p class="hint" style="margin:4px 0 0">റിപ്പോർട്ടുകളിൽ നിങ്ങളുടെ പേരായി ഇത് കാണിക്കും. ഒഴിച്ചിട്ടാൽ അക്കൗണ്ടിലെ പേര് തന്നെ വരും. <span class="en">(Optional – empty means the account name is used. Saved on this phone.)</span></p>
+      <label class="f">പാസ്പോർട്ട് ഫോട്ടോ <span class="en">(Passport photo – optional, shown beside your name on reports)</span></label>
+      <div id="wphSelf" class="wph-set"></div>
+      <p class="hint" style="margin:4px 0 0">ക്യാമറയിലോ ഗാലറിയിലോ നിന്ന് ചേർക്കാം. 3.5 × 4.5 അളവിൽ സ്വയം മുറിച്ചെടുക്കും. ഈ ഫോണിൽ മാത്രം സൂക്ഷിക്കും, ബാക്കപ്പിൽ ഉൾപ്പെടും. <span class="en">(Auto-cropped to passport size; kept on this phone; included in backup.)</span></p>
       <label class="f">ഫോൺ <span class="en">(Phone, optional)</span></label><input type="tel" id="sPhone">
       <label class="f">പദവി <span class="en">(Designation – shown in PDFs)</span></label><input type="text" id="sDesig" maxlength="80" list="desigList2" placeholder="ഉദാ: സാനിട്ടേഷൻ വർക്കർ">
       <datalist id="desigList2"><option value="സാനിട്ടേഷൻ വർക്കർ"><option value="Sanitation Worker"><option value="ശുചീകരണ തൊഴിലാളി (Sanitation Worker)"><option value="ഹെൽത്ത് ഇൻസ്പെക്ടർ (Health Inspector)"><option value="ജൂനിയർ ഹെൽത്ത് ഇൻസ്പെക്ടർ (JHI)"><option value="സൂപ്പർവൈസർ (Supervisor)"><option value="സെക്രട്ടറി (Secretary)"></datalist>
@@ -623,6 +626,12 @@
       <p class="hint" style="margin:0 0 8px">സ്വീപ്പർ / മാലിന്യം വാരിയത് തുടങ്ങിയ ലേബലുകളിൽ പേരുകൾ ഇവിടെ സേവ് ചെയ്യുക. ടിക്ക് ചെയ്ത പേരുകൾ ഓരോ പുതിയ ഫോട്ടോയിലും മുൻകൂട്ടി ചേരും. ഓരോ ഫോട്ടോയിലും മാറ്റാം. <span class="en">(Save names under each heading. Ticked names are pre-filled on every new photo; you can change them per photo.)</span></p>
       <div id="wkCrewList"></div>
       <div class="row wrap" style="margin-top:10px;gap:8px"><input type="text" id="wkNewRole" lang="ml" maxlength="40" placeholder="പുതിയ ജോലി (New job)" style="flex:1;min-width:140px"><button class="btn out" type="button" id="wkAddRole">➕ ജോലി ചേർക്കുക <span class="en">(Add job)</span></button></div>
+    </div>
+    <div class="card" id="wphCard" style="display:none"><h2>📷 തൊഴിലാളികളുടെ പാസ്പോർട്ട് ഫോട്ടോ <span class="en">(Workers' passport photos)</span> <span class="cnt" id="wphCount"></span></h2>
+      <p class="hint" style="margin:0 0 8px">കൂടെ ജോലി ചെയ്യുന്നവരുടെ ഫോട്ടോ ചേർത്താൽ റിപ്പോർട്ടിൽ അവരുടെ പേരിനൊപ്പം ചെറിയ പാസ്പോർട്ട് ഫോട്ടോ വരും. നിർബന്ധമില്ല; പേരുകൾക്ക് മാറ്റം വരില്ല. ഈ ഫോണിൽ മാത്രം സൂക്ഷിക്കും. <span class="en">(Optional. Photos print beside the names on reports; names are never changed; kept on this phone and in backup.)</span></p>
+      <div id="wphList" class="wph-list"></div>
+      <label class="f" for="wphName">ലിസ്റ്റിൽ ഇല്ലാത്ത പേര് <span class="en">(Name not in the list)</span></label>
+      <div class="row wrap" style="gap:8px"><input type="text" id="wphName" lang="ml" maxlength="80" placeholder="തൊഴിലാളിയുടെ പേര് (Worker name)" style="flex:1;min-width:150px"><button class="btn out sm" type="button" id="wphAdd">📷 ഫോട്ടോ ചേർക്കുക <span class="en">(Add photo)</span></button><button class="btn out sm" type="button" id="wphAddGal">🖼️ ഗാലറി <span class="en">(Gallery)</span></button></div>
     </div>
     <div class="card" id="placesCard" style="display:none"><h2><span class="hic"><svg class="ic"><use href="#i-pin"/></svg></span>സ്ഥലങ്ങൾ / റോഡുകൾ <span class="en">(Manage places / roads)</span></h2>
       <label class="f">സ്ഥലം / റോഡ് <span class="en">(Place / road – this is what appears in the entry form list)</span></label>

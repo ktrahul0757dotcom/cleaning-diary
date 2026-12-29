@@ -2787,3 +2787,18 @@ html body .seg-a4.seg-a4 .unote.unote.unote{color:#0b3a8c!important;-webkit-prin
 }
 
 /* ===== v117 (owner msg pt435u): the Segregation Chart's navy official design on every printed / PDF / A4 page – navy #1b365d rules and caption bars, light navy bands #c3d1e6, deep navy heading text #0b2a4a; colours only, layout untouched ===== */
+
+/* v119: passport photos beside worker names (thin navy frame, 35:45, never stretched) */
+img.wph{width:35px!important;height:45px!important;max-width:none!important;max-height:none!important;object-fit:cover;border:1px solid #1b365d;padding:1px;background:#fff;border-radius:1px;flex:0 0 auto;display:block;box-sizing:content-box}
+img.wph.sm{width:28px!important;height:36px!important}
+.wph-n{display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
+.wph-grid{display:flex;flex-wrap:wrap;gap:4px 14px}
+.wph-i{display:inline-flex;align-items:center;gap:6px;min-width:42%;break-inside:avoid;page-break-inside:avoid}
+.wph-i.nop{min-height:40px}
+.wph-set .wph-row,.wph-list .wph-row{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid #e5e7eb}
+.wph-list .wph-row:last-child{border-bottom:0}
+.wph-box{width:56px;height:72px;border:1px solid #1b365d;background:#f3f4f6;display:flex;align-items:center;justify-content:center;flex:0 0 auto;overflow:hidden;border-radius:2px}
+.wph-box img{width:56px;height:72px;object-fit:cover;display:block}
+.wph-empty{font-size:22px;opacity:.55}
+.wph-r{flex:1;min-width:0}.wph-nm{display:block;margin-bottom:6px;color:#1b365d;word-break:break-word}
+.wph-btns{display:flex;flex-wrap:wrap;gap:6px}
