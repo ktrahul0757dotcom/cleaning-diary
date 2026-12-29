@@ -1,4 +1,4 @@
-const APP_VER='v117';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v118';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -67,8 +67,25 @@ const ML_LAT={ക:'k',ഖ:'k',ഗ:'g',ഘ:'g',ങ:'n',ച:'c',ഛ:'c',ജ:'j',�
 function nameSkel(t){let s=String(t||'').toLowerCase();s=s.replace(/[\u0D00-\u0D7F]/g,ch=>ML_LAT[ch]||'');s=s.replace(/(th|dh|kh|gh|bh|ph|jh|sh|zh|ch)/g,m=>({th:'t',dh:'d',kh:'k',gh:'g',bh:'b',ph:'p',jh:'j',sh:'s',zh:'z',ch:'c'}[m]));
   s=s.replace(/[^a-z]/g,'').replace(/[aeiouhyw]/g,'').replace(/(.)\1+/g,'$1');return s}
 const hasML=t=>/[\u0D00-\u0D7F]/.test(t);
-function nameAliasOf(a,main){const A=secStrip(a).trim(),M=secStrip(main).trim();if(!A||!M||hasML(A)===hasML(M))return false;const ml=hasML(A)?A:M,la=hasML(A)?M:A;
+function nameAliasOf0(a,main){const A=secStrip(a).trim(),M=secStrip(main).trim();if(!A||!M||hasML(A)===hasML(M))return false;const ml=hasML(A)?A:M,la=hasML(A)?M:A;
   const k1=nameSkel(ml),k2=nameSkel(la.split(/\s+/)[0]),k3=nameSkel(la);return !!k1&&(k1===k2||k1===k3)}
+/* v118: optional official name (Settings, this phone only) shown for the user's own name on reports. Stored entries are never changed. */
+const OFN_KEY='bhOfName';
+function ofName(){try{return String(localStorage.getItem(OFN_KEY)||'').replace(/\s+/g,' ').trim().slice(0,80)}catch(_){return ''}}
+function acctNames(){const s=[];let a=[];try{a=[meDoc&&meDoc.name,me&&me.displayName]}catch(_){}a.forEach(n=>{n=String(n||'').trim();if(n&&!s.includes(n))s.push(n)});return s}
+function ofnSave(quiet){const el=document.getElementById('sOfName');if(!el)return;const v=String(el.value||'').replace(/\s+/g,' ').trim().slice(0,80);if(v===ofName())return;
+  try{if(v)localStorage.setItem(OFN_KEY,v);else localStorage.removeItem(OFN_KEY)}catch(_){if(!quiet&&typeof toast==='function')toast('⚠️ ഫോൺ സ്റ്റോറേജ് നിറഞ്ഞു, പേര് സേവ് ആയില്ല (Storage full – not saved)');return}
+  el.value=v;try{const w=document.querySelector('#who div');if(w&&meDoc)w.textContent=(myName()||'')+' · '+(ROLES[role()]||'').split(' (')[0]}catch(_){}
+  try{if(typeof renderDash==='function'&&entries&&entries.length)renderDash()}catch(_){}
+  try{const ro=document.getElementById('reportOut');if(ro&&ro.children.length&&typeof makeReport==='function')makeReport()}catch(_){}
+  if(!quiet&&typeof toast==='function')toast(v?'✅ ഔദ്യോഗിക പേര് സേവ് ചെയ്തു (Official name saved)':'✅ അക്കൗണ്ടിലെ പേര് തന്നെ ഉപയോഗിക്കും (Account name will be used)')}
+function myName(){return ofName()||acctNames()[0]||''}
+function isOwnName(n){const k=nameKey(String(n||''));return !!k&&acctNames().some(a=>nameKey(a)===k)}
+function isOwnEntry(e){if(!e)return false;let uid='';try{uid=(me&&me.uid)||''}catch(_){}if(uid&&e.workerUid)return e.workerUid===uid;return isOwnName(e.workerName)}
+function ofWN(e){const n=String((e&&e.workerName)||'').trim();const o=ofName();return (o&&n&&isOwnEntry(e))?o:n}
+function ofDN(n,e){const o=ofName();if(!o)return n;const t=String(n||'').trim();if(!t)return n;if(isOwnName(t))return o;if(e&&isOwnEntry(e)&&nameKey(t)===nameKey(e.workerName))return o;return n}
+function nameAliasOf(a,main){if(nameAliasOf0(a,main))return true;const o=ofName();if(!o)return false;const ka=nameKey(String(a||'')),km=nameKey(String(main||''));if(!ka||!km||ka===km)return false;
+  const ko=nameKey(o),self=(x,k)=>k===ko||acctNames().some(n=>nameKey(n)===k||nameAliasOf0(x,n));return self(a,ka)&&self(main,km)}
 const namesInclude=(list,name)=>{const k=nameKey(name);return !!k&&list.some(n=>nameKey(n)===k)};
 function entrySelfName(e){return ((e&&e.workerName)||(meDoc&&meDoc.name)||(me&&me.displayName)||'').trim()}
 function formSelfName(){return entrySelfName(typeof editing!=='undefined'?editing:null)}
@@ -454,7 +471,7 @@ A.onAuthStateChanged(auth,async u=>{cleanup();me=u;meDoc=null;
   $('#who').innerHTML=`${u.photoURL?`<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer"> `:''}<div>${esc(u.displayName||u.email)}</div>`;
   show('v-loading');
   try{await ensureUserDoc(u)}catch(e){console.error(e);toast('⚠️ '+e.message)}
-  unsubs.push(onSnapshot(doc(db,'users',u.uid),s=>{const prev=role();meDoc=s.data()||null;$('#who div').textContent=(meDoc?.name||u.displayName||'')+' · '+(ROLES[role()]||'').split(' (')[0];
+  unsubs.push(onSnapshot(doc(db,'users',u.uid),s=>{const prev=role();meDoc=s.data()||null;$('#who div').textContent=(myName()||u.displayName||'')+' · '+(ROLES[role()]||'').split(' (')[0];
     if(prev!==role())startApp()},e=>console.error(e)))});
 async function ensureUserDoc(u){
   /* Use a server transaction, never a cache-only getDoc + setDoc overwrite.
@@ -495,7 +512,7 @@ function startApp(){if(officerReturn())return;unsubs.splice(1).forEach(u=>u());e
   if(r==='none'||r==='pending'||r==='disabled'){$('#tabs').style.display='none';syncDock();$('#pendingMail').textContent=me.email+' · '+(ROLES[r]||'');show('v-pending');return}
   $('#tabs').style.display='flex';$('#tabNew').style.display=can.work()?'flex':'none';syncDock();
   $('#placesCard').style.display=can.sup()?'block':'none';if($('#rtCard'))$('#rtCard').style.display=can.work()?'block':'none';if($('#wkCard'))$('#wkCard').style.display=can.work()?'block':'none';if(can.work()){wkLoadLocal();renderWkCrew();if(wkLoaded!==me.uid)void wkLoad()}if(can.work()&&rtLoaded!==me.uid)void routeLoad();$('#dwCard').style.display=can.sup()?'block':'none';$('#nwCard').style.display=can.sup()?'block':'none';$('#mwCard').style.display=can.sup()?'block':'none';$('#crCard').style.display=can.sup()?'block':'none';$('#ofCard').style.display=can.sup()?'block':'none';$('#tabFb').style.display=can.staff()?'flex':'none';$('#qrCard').style.display=can.staff()?'block':'none';$('#usersCard').style.display=can.admin()?'block':'none';$('#jdCard').style.display=can.sup()?'block':'none';if($('#jdCfgCard'))$('#jdCfgCard').style.display=can.sup()?'block':'none';['#xaCard','#xwCard','#xoCard'].forEach(c=>{if($(c))$(c).style.display=can.sup()?'block':'none'});renderXcManagers();
-  $('#sName').value=meDoc.name||'';$('#sPhone').value=meDoc.phone||'';if(document.activeElement!==$('#sDesig'))$('#sDesig').value=meDoc.desig||'';if(typeof loadProfileSig==='function')loadProfileSig();$('#meInfo').textContent=`${me.email} · ${ROLES[r]}`;
+  $('#sName').value=meDoc.name||'';if($('#sOfName')&&document.activeElement!==$('#sOfName'))$('#sOfName').value=ofName();$('#sPhone').value=meDoc.phone||'';if(document.activeElement!==$('#sDesig'))$('#sDesig').value=meDoc.desig||'';if(typeof loadProfileSig==='function')loadProfileSig();$('#meInfo').textContent=`${me.email} · ${ROLES[r]}`;
   $('#phMode').textContent=OPT.storageEnabled?'☁️ ഫോട്ടോകൾ Firebase Storage-ൽ സൂക്ഷിക്കുന്നു (Photos stored in Cloud Storage)':`💾 ഫോട്ടോകൾ ചുരുക്കി ഡാറ്റാബേസിൽ സൂക്ഷിക്കുന്നു. മുമ്പ്/ശേഷം/ഇപ്പോൾ ആകെ ${WORK_PHOTO_MAX} വരെ + ഡ്യൂട്ടി ഫോട്ടോകൾ. (Free-plan: compressed photos in Firestore, up to ${WORK_PHOTO_MAX} work photos plus duty photos.)`;
   $('#aboutTxt').innerHTML=`ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം (Bhadram Ee Bhoomi – Daily Cleaning) · പതിപ്പ് (version) team-3 · Firebase: ${esc(cfg.projectId)}${EMU?' (emulator)':''} · Photos: ${OPT.storageEnabled?'Storage':'Firestore (free plan)'}`;
   unsubs.push(onSnapshot(doc(db,'meta','officers'),s=>{const n=s.data()?.list;offNames=Array.isArray(n)?n.filter(x=>x&&x.id&&x.name):[];renderOffManager()},e=>console.warn('officers',e.code)));
@@ -581,7 +598,7 @@ function renderDash(){fillFilters();const list=filtered('d');const st=stats(list
   if(typeof renderWcDash==='function')renderWcDash();
   if(!list.length){$('#dList').innerHTML=emptyHTML('inbox','ഈ കാലയളവിൽ ജോലികൾ ഇല്ല','No entries for this period');return}
   let h='',last='';for(const e of list){if(e.date!==last){h+=`<div class="dayhead">${ico('cal','sm')} ${fmtDate(e.date)}</div>`;last=e.date}const r=RATE[e.lastRating];
-    h+=`<div class="card entry" data-id="${e.id}">${e.thumb?`<img class="thumb" data-tid="${e.id}" alt="" width="84" height="84" decoding="async">`:'<div class="thumb">🧹</div>'}<div class="info"><div class="t">📍 ${esc(massTitleOf(e))} <span class="en">${esc(e.time||'')}</span></div><div>${kindBadge(e)}${entryTypeBadge(e)}</div><div class="s">👷 ${esc(e.workerName)} · ${esc(massOnlyE(e)?(massWardOf(e)||''):(e.ward||''))}</div>${crewOf(e).length?`<div class="s crs">👥 ${esc(crewOf(e).join(', '))}</div>`:''}<div class="s">${esc(worksText(e))}</div><div>${e.photoCount?`<span class="badge">📷 ${e.photoCount}</span>`:''}${r?`<span class="badge ${r[2]}">${r[0]}</span>`:'<span class="badge">💬 അഭിപ്രായം ബാക്കി</span>'}${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">${e.score}</span>`:''}${e._pending?'<span class="badge r-ok">⏫ സിങ്ക് ബാക്കി</span>':''}</div></div><button class="epdf" data-epdf="${e.id}" aria-label="PDF – അയയ്ക്കുക / സേവ് / പ്രിൻ്റ് (Share / Save / Print)" aria-haspopup="menu" title="PDF – അയയ്ക്കുക / സേവ് / പ്രിൻ്റ്">${ico('share')}<span>PDF</span></button></div>`}
+    h+=`<div class="card entry" data-id="${e.id}">${e.thumb?`<img class="thumb" data-tid="${e.id}" alt="" width="84" height="84" decoding="async">`:'<div class="thumb">🧹</div>'}<div class="info"><div class="t">📍 ${esc(massTitleOf(e))} <span class="en">${esc(e.time||'')}</span></div><div>${kindBadge(e)}${entryTypeBadge(e)}</div><div class="s">👷 ${esc(ofWN(e))} · ${esc(massOnlyE(e)?(massWardOf(e)||''):(e.ward||''))}</div>${crewOf(e).length?`<div class="s crs">👥 ${esc(crewOf(e).join(', '))}</div>`:''}<div class="s">${esc(worksText(e))}</div><div>${e.photoCount?`<span class="badge">📷 ${e.photoCount}</span>`:''}${r?`<span class="badge ${r[2]}">${r[0]}</span>`:'<span class="badge">💬 അഭിപ്രായം ബാക്കി</span>'}${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">${e.score}</span>`:''}${e._pending?'<span class="badge r-ok">⏫ സിങ്ക് ബാക്കി</span>':''}</div></div><button class="epdf" data-epdf="${e.id}" aria-label="PDF – അയയ്ക്കുക / സേവ് / പ്രിൻ്റ് (Share / Save / Print)" aria-haspopup="menu" title="PDF – അയയ്ക്കുക / സേവ് / പ്രിൻ്റ്">${ico('share')}<span>PDF</span></button></div>`}
   $('#dList').innerHTML=h;$$('#dList .entry').forEach(el=>el.onclick=()=>openDetail(el.dataset.id));$$('#dList [data-epdf]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();entryPdfMenu(b.dataset.epdf,b)});bindDashThumbs($('#dList'))}
 function bindLazyImgs(root,eager,apply){if(!root)return;if(root._lazyIO){root._lazyIO.disconnect();root._lazyIO=null}
   const imgs=[...root.querySelectorAll('img[data-tid],img[data-ph]')];
@@ -890,7 +907,7 @@ $('#fCrew').addEventListener('change',e=>{const l=e.target.closest('.mwc');if(l)
 $('#fCrewOther').addEventListener('input',syncCrewCount);
 $('#fWorkers').addEventListener('input',()=>{$('#fWorkers').dataset.manual=$('#fWorkers').value===''?'':'1'});
 function crewReportHTML(list,monthly,phOf){const m=new Map(),lv=new Map();
-  list.forEach(e=>{reportNamesOf(e,phOf&&phOf.get(e.id)).forEach(x=>{const k=nameKey(x.n);const o=m.get(k)||{n:x.n,tag:x.tag,days:new Set(),es:0,pl:new Set()};if(!o.tag&&x.tag)o.tag=x.tag;o.days.add(e.date);o.es++;o.pl.add(e.placeName);m.set(k,o)});
+  list.forEach(e=>{reportNamesOf(e,phOf&&phOf.get(e.id)).forEach(x0=>{const x={...x0,n:ofDN(x0.n,e)};const k=nameKey(x.n);const o=m.get(k)||{n:x.n,tag:x.tag,days:new Set(),es:0,pl:new Set()};if(!o.tag&&x.tag)o.tag=x.tag;o.days.add(e.date);o.es++;o.pl.add(e.placeName);m.set(k,o)});
     reportLeaveOf(e).forEach(x=>{const k=nameKey(x.n);const o=lv.get(k)||{n:x.n,r:x.r,days:new Set()};o.days.add(e.date);lv.set(k,o)})});
   if(!m.size&&!lv.size)return '';const order=new Map(crewNames.map((c,i)=>[nameKey(c.name),i]));
   const rows=[...m.entries()].sort((a,b)=>(order.get(a[0])??1e9)-(order.get(b[0])??1e9)||a[1].n.localeCompare(b[1].n)).map(x=>x[1]);
@@ -1012,7 +1029,7 @@ function wkClone(list){return wkNorm(list).map(x=>({r:x.r,n:x.n.slice()}))}
 function wkSig(list){return wkNorm(list).map(x=>x.r+'\t'+x.n.join('\t')).join('\n')}
 function wkHas(list){return wkNorm(list).length>0}
 /* v93: display names – an alias of the entry's main worker (e.g. 'രാഹുൽ' for 'Rahul Krishnan') is shown as the main worker's name, and duplicates are dropped */
-function canonNames(ns,main){const out=[];for(let n of (ns||[])){n=String(n||'').trim();if(!n)continue;const base=n.split(' — ')[0].trim();if(main&&(nameAliasOf(base,main)||nameKey(base)===nameKey(main)))n=n.replace(base,main);
+function canonNames(ns,main){const out=[];for(let n of (ns||[])){n=String(n||'').trim();if(!n)continue;const base=n.split(' — ')[0].trim();if(main&&(nameAliasOf(base,main)||nameKey(base)===nameKey(main)))n=n.replace(base,ofDN(main));else if(isOwnName(base)&&ofName())n=n.replace(base,ofName());
   if(!out.some(x=>nameKey(x.split(' — ')[0])===nameKey(n.split(' — ')[0])))out.push(n)}return out}
 function wkTextE(list,e){const main=String((e&&e.workerName)||'').trim();return wkNorm(list).map(x=>x.r+': '+canonNames(x.n,main).join(', ')).join(' · ')}
 function wkText(list){return wkNorm(list).map(x=>x.r+': '+x.n.join(', ')).join(' · ')}
@@ -1859,7 +1876,7 @@ function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new 
   const kindIdx=k=>{const i=RG_KINDS.findIndex(x=>x[0]===k);return i<0?9:i};
   const circle=jdEntryCircle(e)||JD_CIRCLE_DEFAULT;/* v93: same circle as the jurisdiction row */
   const names=[];const nk0=x=>String(x).split(' — ')[0].trim().toLowerCase();const addN=n=>{n=String(n||'').trim();const main=nk0(e.workerName||'');if(n&&!names.some(x=>nk0(x)===nk0(n)||nameAliasOf(nk0(x),nk0(n)))&&!(main&&nameAliasOf(nk0(n),main)))names.push(n)};/* v93: alias (രാഹുൽ = Rahul Krishnan) not repeated */
-  addN(workerLabel(e.workerName)||e.workerName);
+  addN(workerLabel(ofWN(e))||ofWN(e));
   {const onLv=lvLeaveNameSet(e);crewOf(e).forEach(n=>{if(!onLv.has(nameKey(n)))addN(n)})}
   const secs=[];
   g.routes.forEach(R=>{const places=Array.isArray(R.p)?R.p:[];const ids=new Set(places.map(x=>x.i));
@@ -2799,7 +2816,7 @@ function openDetail(id){detailId=id;detailUnsubs.forEach(u=>u());detPhotos=[];de
     onSnapshot(collection(db,'entries',id,'remarks'),s=>{detRemarks=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})})).sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0));renderDetail()},e=>console.error(e))];
   getDoc(doc(db,'entries',id)).then(async s=>{if(s.exists()&&!entries.find(e=>e.id===id))entries.push({id,...s.data({serverTimestamps:'estimate'})});const e=entries.find(x=>x.id===id);if(e)await omEnsure([e.date]);if(e&&can.remark())detFieldRemarks=await loadFieldRemarks({entryId:id,date:e.date,placeId:e.placeId});renderDetail()});
   $('#remarkForm').style.display=can.remark()?'block':'none';resetRemark();show('v-detail');setTimeout(()=>sig.size(),50)}
-function entryHTML(e,photos,remarks,withPhotos=true,pairPhotos=false){const rows=[['👷 തൊഴിലാളി (Worker)',workerLabel(e.workerName)||e.workerName],['🕐 സമയം (Time)',e.time],['🏛️ അധികാര പരിധി (Jurisdiction)',jdLineE(e)],['📍 സ്ഥലം (Place)',placeDetailE(e)],['🏷️ തരം (Type)',''],['🗂️ വിഭാഗം (Category)',catMarks(e)],['🧹 ദൈനംദിന ജോലി (Daily work)',regWorksText(e)],['🌙 ശുചീകരണ പ്രവർത്തനങ്ങൾ (നൈറ്റ് ഡ്യൂട്ടി)',nightWorksText(e)],['👥 തൊഴിലാളികൾ (Workers)',workersOf(e)],['📝 തൊഴിലാളികളുടെ പേരുകൾ (Names)',crewOf(e).map(workerLabel).join(', ')],['🗑️ മാലിന്യം (Waste)',e.waste!=null?e.waste+' '+(e.wasteUnit||''):''],['📋 നില (Status)',photoStatus(e,photos)],['📝 കുറിപ്പ് (Notes)',e.notes]].filter(x=>x[1]!==''&&x[1]!=null);
+function entryHTML(e,photos,remarks,withPhotos=true,pairPhotos=false){const rows=[['👷 തൊഴിലാളി (Worker)',workerLabel(ofWN(e))||ofWN(e)],['🕐 സമയം (Time)',e.time],['🏛️ അധികാര പരിധി (Jurisdiction)',jdLineE(e)],['📍 സ്ഥലം (Place)',placeDetailE(e)],['🏷️ തരം (Type)',''],['🗂️ വിഭാഗം (Category)',catMarks(e)],['🧹 ദൈനംദിന ജോലി (Daily work)',regWorksText(e)],['🌙 ശുചീകരണ പ്രവർത്തനങ്ങൾ (നൈറ്റ് ഡ്യൂട്ടി)',nightWorksText(e)],['👥 തൊഴിലാളികൾ (Workers)',workersOf(e)],['📝 തൊഴിലാളികളുടെ പേരുകൾ (Names)',crewOf(e).map(n=>workerLabel(ofDN(n,e))).join(', ')],['🗑️ മാലിന്യം (Waste)',e.waste!=null?e.waste+' '+(e.wasteUnit||''):''],['📋 നില (Status)',photoStatus(e,photos)],['📝 കുറിപ്പ് (Notes)',e.notes]].filter(x=>x[1]!==''&&x[1]!=null);
   const gpsRow=e.gps?`<tr><td>🛰️ GPS</td><td><a href="https://maps.google.com/?q=${e.gps.lat},${e.gps.lng}" target="_blank" rel="noopener">${e.gps.lat.toFixed(5)}, ${e.gps.lng.toFixed(5)}</a></td></tr>`:'';
   const grid=k=>{const a=photos.filter(p=>p.kind===k&&!p.sw);const anyG=a.some(p=>grpPhoto(p,e)),pk=anyG?'':wkPackHTML(a,e);return a.length?`<div class="rp-sub">${phCap(k)}</div>${pk}<div class="rp-ph">${a.map(p=>`<figure><img data-ph="${esc(p.id||'')}" alt="" decoding="async" data-cap="${phCap(k)}">${rpCapHTML(p,e)}${pk?'':wkCapHTML(p,false,e)}${phNoteHTML(p)}</figure>`).join('')}</div>`:''};
   return `<div class="rp-e card"><div class="rp-sub" style="font-size:16px">📅 ${fmtDate(e.date)} · ${esc(massTitleOf(e))} ${kindBadge(e)} ${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">സ്കോർ ${e.score}</span>`:''}</div><table>${rows.map(x=>`<tr><td>${x[0]}</td><td>${x[0].startsWith('📝 കുറിപ്പ്')?unoteT(x[1]):esc(x[1])}</td></tr>`).join('')}${gpsRow}</table>${e.mass?massBlockHTML(e):''}
@@ -2835,7 +2852,7 @@ const canDelEntry=e=>!!e&&((e.workerUid===me.uid&&can.work())||can.sup());
 async function deleteEntry(id){const e=entries.find(x=>x.id===id);if(!e||!canDelEntry(e))return false;
   const keepV=e.workerUid===me.uid&&can.work()&&!!rvRec(e)&&rvRec(e).p.length>0;
   let ps,rs;try{[ps,rs]=await Promise.all([getDocs(collection(db,'entries',id,'photos')),getDocs(collection(db,'entries',id,'remarks'))])}catch(err){toast('⚠️ '+(err.code||err.message));return false}
-  if(!await ask(`🗑️ ഈ ജോലി സ്ഥിരമായി നീക്കം ചെയ്യണോ? (Permanently delete this entry?)\n📍 ${e.placeName||''} – ${fmtDate(e.date)}${e.time?' · '+e.time:''}\n👷 ${e.workerName||''}\n📷 ഫോട്ടോ (Photos): ${ps.size} · 👮 അഭിപ്രായം (Remarks): ${rs.size}\nഫോട്ടോകളും ഒരുമിച്ച് നീക്കും. ഇത് തിരിച്ചെടുക്കാൻ കഴിയില്ല. (Photos are deleted too. This cannot be undone.)\n📊 ആഴ്ച / മാസ വർക്ക് കണക്കുകളും തീയതികളും നിലനിൽക്കും. (Weekly & monthly work counts and dates stay preserved.)${keepV?'\n📍 സ്ഥലങ്ങളുടെ "ഈ ആഴ്ച / ഈ മാസം എത്ര തവണ" എണ്ണം നിലനിൽക്കും. (The visit count of these places stays.)':''}`,{danger:true,yes:'നീക്കുക (Delete)'}))return false;
+  if(!await ask(`🗑️ ഈ ജോലി സ്ഥിരമായി നീക്കം ചെയ്യണോ? (Permanently delete this entry?)\n📍 ${e.placeName||''} – ${fmtDate(e.date)}${e.time?' · '+e.time:''}\n👷 ${ofWN(e)||''}\n📷 ഫോട്ടോ (Photos): ${ps.size} · 👮 അഭിപ്രായം (Remarks): ${rs.size}\nഫോട്ടോകളും ഒരുമിച്ച് നീക്കും. ഇത് തിരിച്ചെടുക്കാൻ കഴിയില്ല. (Photos are deleted too. This cannot be undone.)\n📊 ആഴ്ച / മാസ വർക്ക് കണക്കുകളും തീയതികളും നിലനിൽക്കും. (Weekly & monthly work counts and dates stay preserved.)${keepV?'\n📍 സ്ഥലങ്ങളുടെ "ഈ ആഴ്ച / ഈ മാസം എത്ര തവണ" എണ്ണം നിലനിൽക്കും. (The visit count of these places stays.)':''}`,{danger:true,yes:'നീക്കുക (Delete)'}))return false;
   if(!await wclEnsureDurable(e)){toast('⚠️ ജോലിയുടെ കണക്ക് സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല. അതിനാൽ ഈ ജോലിയും ഫോട്ടോകളും നീക്കം ചെയ്തിട്ടില്ല. ബാക്കപ്പ് എടുക്കുക (Work count not saved; entry and photos were not deleted)',9000);return false}
   try{
     if(storage)ps.docs.map(d=>d.data()).filter(p=>p.path).forEach(p=>S.deleteObject(S.ref(storage,p.path)).catch(()=>{}));
@@ -2879,7 +2896,8 @@ if($('#sSig')){
     try{const url=await compactSig(blobUrl);sSigHold=url;sSigTouched=true;await sSigPad.load(url);toast('✅ ഒപ്പ് ചേർത്തു (Signature added)')}
     catch(e){toast('⚠️ ഒപ്പ് ചേർക്കാൻ കഴിഞ്ഞില്ല (Could not add signature)')}
     finally{URL.revokeObjectURL(blobUrl)}});
-  $('#sSave').onclick=async()=>{
+  if($('#sOfName'))$('#sOfName').addEventListener('change',()=>ofnSave(false));
+  $('#sSave').onclick=async()=>{ofnSave(true);
     const payload={name:$('#sName').value.trim()||me.displayName,phone:$('#sPhone').value.trim(),desig:$('#sDesig').value.trim().slice(0,80)};
     try{if(sSigPad&&sSigPad.dirty){sSigHold=await compactSig(sSigPad.data());sSigTouched=true}
       if(sSigHold!=null&&sSigHold!==profileSig(meDoc))payload.sigImage=sSigHold||'';
@@ -2921,13 +2939,13 @@ const placeKey=e=>e.placeId||e.placeName;
 async function rangeFeedback(from,to,a,w,ty,pl){try{const s=await getDocs(query(collection(db,'feedback'),where('createdAt','>=',from),where('createdAt','<=',to),orderBy('createdAt')));
   return s.docs.map(d=>({id:d.id,...d.data()})).filter(f=>f.status!=='hidden'&&(!a||f.area===a)&&(!w||f.ward===w)&&(!ty||placeTypeOf(f)===ty)&&(!pl||f.placeId===pl))}catch(e){console.error(e);return []}}
 const REPORT_HEAD=(t,list)=>`<div class="rp-h"><div class="rp-brand"><span class="mark">${MARK_SVG}</span><b>ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം</b></div><div class="en">Bhadram Ee Bhoomi – Daily Cleaning</div><h2>${t}</h2>${jdReportHTML(list)}`;
-const CREDIT=()=>`<p class="hint center">തയ്യാറാക്കിയത് (Generated): ${new Date().toLocaleString('en-IN')} · ${esc(meDoc?.name||'')} · ഭദ്രം ഈ ഭൂമി (Bhadram Ee Bhoomi)<br>ആപ്പ് ഡെവലപ്പർ: രാഹുൽ കെ.ടി. (Grok സഹായത്തോടെ) · Developed by Rahul K T with Grok</p>`;
+const CREDIT=()=>`<p class="hint center">തയ്യാറാക്കിയത് (Generated): ${new Date().toLocaleString('en-IN')} · ${esc(ofName()||meDoc?.name||'')} · ഭദ്രം ഈ ഭൂമി (Bhadram Ee Bhoomi)<br>ആപ്പ് ഡെവലപ്പർ: രാഹുൽ കെ.ടി. (Grok സഹായത്തോടെ) · Developed by Rahul K T with Grok</p>`;
 function dailyEntryHTML(e,photos,rs,withPh){const sc=e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">സ്കോർ ${e.score}</span>`:`<span class="badge pend">⏳ അഭിപ്രായം ബാക്കി (Awaiting remark)</span>`;
   const ph=(photos||[]).slice().sort(phSort);
   const proof=photoStatus(e,ph);
   return `<div class="dr-e"><div class="dr-top"><div class="hd"><span>📍 ${esc(placeDetailE(e))}</span><span>🕐 ${esc(e.time||'')}</span></div>
   <div>${kindBadge(e)}${entryTypeBadge(e)} ${sc}</div>
-  <table class="rp-tbl" style="margin:6px 0"><tr><td style="width:34%">🏛️ അധികാര പരിധി (Jurisdiction)</td><td>${jdHTMLE(e)}</td></tr><tr><td>👷 തൊഴിലാളി (Worker)</td><td>${esc(workerLabel(e.workerName)||e.workerName||'')}${workersOf(e)?` · 👥 ${workersOf(e)}`:''}</td></tr>${namesRowHTML(e,ph)}
+  <table class="rp-tbl" style="margin:6px 0"><tr><td style="width:34%">🏛️ അധികാര പരിധി (Jurisdiction)</td><td>${jdHTMLE(e)}</td></tr><tr><td>👷 തൊഴിലാളി (Worker)</td><td>${esc(workerLabel(ofWN(e))||ofWN(e)||'')}${workersOf(e)?` · 👥 ${workersOf(e)}`:''}</td></tr>${namesRowHTML(e,ph)}
   <tr><td>🗂️ വിഭാഗം (Category)</td><td class="catm">${catMarksHTML(e)}</td></tr>${hasSpecial(e)?spDailyRowHTML(e):''}
   <tr><td>🧹 ജോലി (Work done)</td><td>${(e.works||[]).length?esc(regWorksText(e)):''}${e.mass?massBlockHTML(e,true):''}${e.waste!=null?` · 🗑️ ${e.waste} ${esc(e.wasteUnit||'')}`:''}</td></tr>
   <tr><td>📋 നില (Status)</td><td>${proof}${e.remarkCount?` · 💬 ${e.remarkCount}`:''}</td></tr>${e.notes?`<tr><td>📝 കുറിപ്പ് (Notes)</td><td>${unoteT(e.notes)}</td></tr>`:''}</table></div>
@@ -2948,7 +2966,7 @@ function massBlockHTML(e,compact){const ks=kindsOf(e),pl=massPlaceOf(e),it=massI
   <div class="mwl">${it.map(x=>`<div class="mwi on">${bx()}<span>${esc(x.label)}${x.removed?' <span class="en">(ഒഴിവാക്കി · removed)</span>':''}</span></div>`).join('')}${other?`<div class="mwi on">${bx()}<span>➕ മറ്റുള്ളവ <span class="en">(Other)</span>: <b>${esc(e.massOther)}</b></span></div>`:''}</div>`:'';
   return `<div class="mwbox${compact?' c':''}">${cats?`<div class="mwk">${cats}</div>`:''}${pl||massWardOf(e)||massAreaOf(e)?`<div class="mwp">📍 ചെയ്ത സ്ഥലം <span class="en">(Place where done)</span>: <b>${esc(pl||'–')}</b>${massWardOf(e)?` · വാർഡ് <span class="en">(Ward)</span>: <b>${esc(massWardOf(e))}</b>`:''}${massAreaOf(e)?` · ഏരിയ <span class="en">(Area)</span>: <b>${esc(massAreaOf(e))}</b>`:''}</div>`:''}${works}</div>`}
 function massReportHTML(list,monthly){const m=list.filter(e=>e.mass);if(!m.length)return '';
-  const nk=k=>m.filter(e=>kindsOf(e).includes(k)).length;return `<div class="rp-sub" style="font-size:15px">💪 ${KIND.mass[1]} / ⭐ ${KIND.special[1]} <span class="en">(Mass / special work)</span>: ${m.length} <span class="en">(മാസ് ${nk('mass')} · സ്പെഷ്യൽ ${nk('special')})</span></div>`+m.map(e=>`<div class="mwrep"><div class="mwrh"><b>📍 ${esc(e.placeName)}</b>${e.ward?` <span class="en">– ${esc(e.ward)}</span>`:''}${e.placeId?'':' <span class="badge">✍️ പ്രത്യേക സ്ഥലം (one-off)</span>'} ${kindBadge(e)}<div class="en">${monthly?'📅 '+fmtDate(e.date)+' · ':''}🕐 ${esc(e.time||'')} · 👷 ${esc(workerLabel(e.workerName)||e.workerName||'')}${workersOf(e)?' · 👥 '+workersOf(e):''}${crewOf(e).length?' · '+esc(crewOf(e).map(workerLabel).join(', ')):''}</div></div>${massBlockHTML(e,true)}</div>`).join('')}
+  const nk=k=>m.filter(e=>kindsOf(e).includes(k)).length;return `<div class="rp-sub" style="font-size:15px">💪 ${KIND.mass[1]} / ⭐ ${KIND.special[1]} <span class="en">(Mass / special work)</span>: ${m.length} <span class="en">(മാസ് ${nk('mass')} · സ്പെഷ്യൽ ${nk('special')})</span></div>`+m.map(e=>`<div class="mwrep"><div class="mwrh"><b>📍 ${esc(e.placeName)}</b>${e.ward?` <span class="en">– ${esc(e.ward)}</span>`:''}${e.placeId?'':' <span class="badge">✍️ പ്രത്യേക സ്ഥലം (one-off)</span>'} ${kindBadge(e)}<div class="en">${monthly?'📅 '+fmtDate(e.date)+' · ':''}🕐 ${esc(e.time||'')} · 👷 ${esc(workerLabel(ofWN(e))||ofWN(e)||'')}${workersOf(e)?' · 👥 '+workersOf(e):''}${crewOf(e).length?' · '+esc(crewOf(e).map(n=>workerLabel(ofDN(n,e))).join(', ')):''}</div></div>${massBlockHTML(e,true)}</div>`).join('')}
 const catCount=(list,k)=>list.filter(e=>kindsOf(e).includes(k)).length;
 const catSumHTML=list=>{const nFix=list.filter(e=>fixedRouteOf(e)).length;
   const row=(k,v)=>{const n=catCount(list,k);let r=`<div class="cs-r"><span class="cs-b">${n?'☑':'☐'}</span> ${v[0]} ${v[1]} <b>${n}</b></div>`;
@@ -3002,7 +3020,7 @@ async function makeDaily(){const tok=++reportToken;const d=$('#rDate').value||($
     can.staff()?`🗣️ സ്ഥലവാസി അഭിപ്രായം (Resident feedback): ${fbList.length}${fbAvg!=null?' · ശരാശരി '+fbAvg.toFixed(1)+'★':''}`:'',
     can.staff()&&sqList.length?`🏛️ SPHI, PHI, മറ്റ് ഉദ്യോഗസ്ഥർ & സ്ക്വാഡ് എന്നിവരുടെ പരിശോധന (Inspections): ${sqList.length} · ${sqList.map(f=>`${f.officialName} (${f.designation}) – ${(SQ_OVR[f.overall]||[''])[0]} ${f.rating}★`).join('; ')}`:'',
     pls.length?`📍 സ്ഥലങ്ങൾ / റോഡുകൾ (Places):\n${pls.map(p=>`${placeDone(p,list).length?'✅':'⬜'} ${p.name}${p.ward?' – '+p.ward:''}`).join('\n')}`:'',crewShare(list,false),massShare(list,false)].filter(Boolean);
-  const E=list.map(e=>`• ${e.time||''} ${e.placeName} – ${e.workerName||''}${crewOf(e).length?' (👥 '+crewOf(e).join(', ')+')':''} – ${worksText(e)}\n   ${catMarks(e)}${e.score!=null?' – സ്കോർ '+e.score:''}`);
+  const E=list.map(e=>`• ${e.time||''} ${e.placeName} – ${ofWN(e)||''}${crewOf(e).length?' (👥 '+crewOf(e).map(n=>ofDN(n,e)).join(', ')+')':''} – ${worksText(e)}\n   ${catMarks(e)}${e.score!=null?' – സ്കോർ '+e.score:''}`);
   shareText=L.join('\n')+(E.length?'\n\n'+E.join('\n'):'')+'\n\n— ഭദ്രം ഈ ഭൂമി app'}
 async function makeMonthly(){const tok=++reportToken;const m=$('#rMonth').value||today().slice(0,7);const [y,mo]=m.split('-').map(Number);const last=ymd(new Date(y,mo,0));
   $('#reportOut').innerHTML=skelHTML(3);shareText='';
@@ -3025,7 +3043,7 @@ async function makeMonthly(){const tok=++reportToken;const m=$('#rMonth').value|
   for(const e of list){const [ps,rs]=await Promise.all([withPh?getDocs(collection(db,'entries',e.id,'photos')):null,getDocs(collection(db,'entries',e.id,'remarks'))]);if(tok!==reportToken)return;
     h+=entryHTML(e,ps?ps.docs.map(d=>({id:d.id,...d.data()})).sort((x,z)=>x.ts-z.ts):[],rs.docs.map(d=>d.data({serverTimestamps:'estimate'})).sort((x,z)=>(x.createdAt?.seconds||0)-(z.createdAt?.seconds||0)),withPh,true)}
   if(can.remark())h+=fieldRemarksHTML(ofList);
-  h+=`<p class="hint center">തയ്യാറാക്കിയത് (Generated): ${new Date().toLocaleString('en-IN')} · ${esc(meDoc?.name||'')} · ഭദ്രം ഈ ഭൂമി (Bhadram Ee Bhoomi)<br>ആപ്പ് ഡെവലപ്പർ: രാഹുൽ കെ.ടി. (Grok സഹായത്തോടെ) · Developed by Rahul K T with Grok</p>`;$('#reportOut').innerHTML=h;layoutReportPhotos($('#reportOut'));
+  h+=`<p class="hint center">തയ്യാറാക്കിയത് (Generated): ${new Date().toLocaleString('en-IN')} · ${esc(ofName()||meDoc?.name||'')} · ഭദ്രം ഈ ഭൂമി (Bhadram Ee Bhoomi)<br>ആപ്പ് ഡെവലപ്പർ: രാഹുൽ കെ.ടി. (Grok സഹായത്തോടെ) · Developed by Rahul K T with Grok</p>`;$('#reportOut').innerHTML=h;layoutReportPhotos($('#reportOut'));
   shareText=[`🧹 ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം`,`🏛️ ${jdLineL(list)}`,`🗓️ മാസ റിപ്പോർട്ട് (Monthly report): ${fmtMonth(m)}`,`🧹 ജോലി (Entries): ${list.length} · ${st.days} ദിവസം · ${st.places} സ്ഥലം`,catSumText(list),`⭐ സ്കോർ (Score): ${st.avg??'–'}/100 · ഫോട്ടോ തെളിവ് ${st.proof}%`,`💬 അഭിപ്രായം ബാക്കി (Awaiting): ${st.awaiting}`,can.staff()&&fbList.length?`🗣️ സ്ഥലവാസി അഭിപ്രായം: ${fbList.length} · ശരാശരി ${(fbList.reduce((n,f)=>n+f.rating,0)/fbList.length).toFixed(1)}★`:'',pls.length?`📍 സ്ഥലങ്ങൾ / റോഡുകൾ (Places):\n${pls.map(p=>{const n=new Set(placeDone(p,list).map(e=>e.date)).size;return `${n?'✅':'⬜'} ${p.name}${p.ward?' – '+p.ward:''}${n?` (${n} ദിവസം)`:''}`}).join('\n')}`:'',crewShare(list,true),massShare(list,true),'— ഭദ്രം ഈ ഭൂമി app'].filter(Boolean).join('\n')}
 async function ensureShare(){if(!shareText||!$('#reportOut .rp-h'))await makeReport();return shareText||$('#reportOut').innerText.slice(0,1500)}
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast('📋 കോപ്പി ചെയ്തു (Copied)')}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('📋 കോപ്പി ചെയ്തു (Copied)')}catch(_){toast('⚠️ copy failed')}ta.remove()}}
@@ -3104,9 +3122,9 @@ function entryPdfHTML(e,photos,remarks,fieldRs){
   const t=typeInfo(placeTypeOf(e),e);
   const ks0=kindsOf(e),spOn=ks0.includes('special'),spOnly=spOn&&ks0.length===1,spCombo=spOn&&ks0.length>1,spWk=spWorkersOf(e);
   const named=entryWorkerNames(e,ph),regular=(spOnly&&spWk.length)?spWk.map(n=>({n})):named.filter(x=>!x.cover);
-  const who=e.workerName?esc(workerLabel(e.workerName)||e.workerName)+(lvCoverNameSet(e).has(nameKey(e.workerName))?' <i>(കവർ ചെയ്തു)</i>':''):'';
+  const who=e.workerName?esc(workerLabel(ofWN(e))||ofWN(e))+(lvCoverNameSet(e).has(nameKey(e.workerName))?' <i>(കവർ ചെയ്തു)</i>':''):'';
   const mainK=nameKey(e.workerName),others=regular.filter(x=>nameKey(x.n)!==mainK);/* v89: main worker is in the Worker row; list only the others (no repeat) */
-  const nameLines=others.map((x,i)=>`${i+1}. ${esc(workerLabel(x.n)||x.n)}`).join('<br>');
+  const nameLines=others.map((x,i)=>`${i+1}. ${esc(workerLabel(ofDN(x.n,e))||ofDN(x.n,e))}`).join('<br>');
   const rows=[['📅 തീയതി (Date)',esc(fmtDate(e.date))],['🕐 സമയം (Time)',esc((spOnly&&spTimeOf(e))||e.time||'')],...(spOnly&&spSerial(e)?[['⭐ ഈ മാസത്തെ സ്പെഷ്യൽ വർക്ക് (This month)',`<b>${spSerial(e)}-ാമത്തെ</b> <span class="en">(${esc(spSerialEn(spSerial(e)))})</span>`]]:[]),['📍 സ്ഥലം / വാർഡ് (Place / ward)',esc(placeDetailE(e))+(e.mass&&!e.placeId?' <span class="en">(one-off)</span>':'')],
     ['🏛️ അധികാര പരിധി (Jurisdiction)',jdHTMLE(e)],['🏷️ സ്ഥല തരം (Place type)',''],['👷 തൊഴിലാളി (Worker)',who],['👥 തൊഴിലാളികളുടെ എണ്ണം (Workers)',regular.length?esc(String(regular.length)):''],[others.length?'📝 കൂടെയുള്ളവർ (Other workers)':'📝 തൊഴിലാളികളുടെ പേരുകൾ (Workers\' names)',nameLines],
     ['🗑️ മാലിന്യം (Waste)',e.waste!=null?esc(e.waste+' '+(e.wasteUnit||'')):''],['📋 നില (Status)',proof+(e.score!=null?` · സ്കോർ (Score) <b>${e.score}</b>`:'')],
@@ -3384,7 +3402,7 @@ function reportCoverHTML(list,st,meta,month){const cs=uniqCircles(list||[]);
     <div class="cov-jd">${jdWrapHTML((meta.jdLines&&meta.jdLines[0])||jdLine(cs.join(', ')))}</div>
     <div class="cov-title"><b>${esc(meta.titleMl||'')}</b><span>${esc(meta.titleEn||'')}</span></div>
     <div class="cov-idrow"><div><div class="k">റിപ്പോർട്ട് നമ്പർ <i>Report No.</i></div><b>${esc(meta.id||'')}</b></div>
-      <div><div class="k">തയ്യാറാക്കിയത് <i>Prepared by</i></div><b>${esc(meDoc?.name||'')}</b><div class="s">${esc(noEmoji((meDoc?.desig||'').trim()||ROLES[meDoc?.role]||''))}</div></div>
+      <div><div class="k">തയ്യാറാക്കിയത് <i>Prepared by</i></div><b>${esc(ofName()||meDoc?.name||'')}</b><div class="s">${esc(noEmoji((meDoc?.desig||'').trim()||ROLES[meDoc?.role]||''))}</div></div>
       <div><div class="k">തയ്യാറാക്കിയ സമയം <i>Generated</i></div><b>${esc(fmtGen(meta.gen||new Date()))}</b></div></div>
     <div class="cov-kpis">${kpis.map(([v,ml,en])=>`<div class="cov-kpi"><b>${esc(String(v))}</b><span>${esc(ml)}</span><i>${esc(en)}</i></div>`).join('')}</div>
     ${month?'':coverLeaveHTML(list)}
@@ -3444,7 +3462,7 @@ function formalHTML(html,meta){const d=document.createElement('div');d.innerHTML
   const line='<span class="sg-line"></span>';
   const filtLine=filt?`<div class="lh-filt">ഫിൽറ്റർ <i>Filter</i>: ${esc(noEmoji(filt))}</div>`:'';
   const sign=`<div class="sigblk"><table><tr><th>ഓഫീസ് ഹെഡ് <i>Office Head</i></th><th>തയ്യാറാക്കിയത് <i>Prepared by</i></th><th>പരിശോധിച്ചത് <i>Verified by</i></th></tr>
-    <tr><td>പേര് <i>Name</i>: ${line}</td><td class="sg-by">${sigImg}പേര് <i>Name</i>: <b>${esc(meDoc?.name||'')}</b></td><td>പേര് <i>Name</i>: ${line}</td></tr>
+    <tr><td>പേര് <i>Name</i>: ${line}</td><td class="sg-by">${sigImg}പേര് <i>Name</i>: <b>${esc(ofName()||meDoc?.name||'')}</b></td><td>പേര് <i>Name</i>: ${line}</td></tr>
     <tr><td>തസ്തിക: ${line}</td><td>പദവി <i>Designation</i>: ${esc(role)}</td><td>പദവി <i>Designation</i>: ${line}</td></tr>
     <tr><td>തീയതി <i>Date</i>: ${line}</td><td>തീയതി <i>Date</i>: ${fmtGen(gen).slice(0,10)}</td><td>തീയതി <i>Date</i>: ${line}</td></tr>
     <tr class="sg"><td>ഒപ്പ് <i>Signature</i>: ${line}</td><td>ഒപ്പ് <i>Signature</i>: ${line}</td><td>ഒപ്പ് <i>Signature</i>: ${line}</td></tr></table></div>`;
@@ -4185,7 +4203,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!EMU){
     // safety net: if the server already has a newer version than this page, reload once (or offer the button while a form is open)
     latestVer().then(L=>{if(L&&L!==APP_VER){check();if(formBusy())showUpdateBar();else if(sessionStorage.getItem('updTried')!==L){sessionStorage.setItem('updTried',L);setTimeout(()=>forceUpdate(),1500)}}})
   }).catch(()=>{})}
-window.__show=show;window.__ask=ask;window.__saCtx=()=>({name:me?(meDoc?.name||me.displayName||''):'',circle:me?(($('#fCircle')&&$('#fCircle').value)||JDC.circle):''});
+window.__show=show;window.__ask=ask;window.__saCtx=()=>({name:me?(myName()||meDoc?.name||me.displayName||''):'',circle:me?(($('#fCircle')&&$('#fCircle').value)||JDC.circle):''});
 initRouteUi();
 
 /* ===== v101 (t375u): leave application – "സമർപ്പണം" form, printed for SPHI / PHI sanction. Kept on this phone only (localStorage):
@@ -4206,7 +4224,7 @@ function lvaDays(a){const f=a&&a.from,t=(a&&a.to)||f;const m1=/^(\d{4})-(\d{2})-
   const d=Math.round((Date.UTC(+m2[1],+m2[2]-1,+m2[3])-Date.UTC(+m1[1],+m1[2]-1,+m1[3]))/864e5)+1;if(d<1)return 0;return (a.half&&d===1)?0.5:d}
 function lvaNum(n){return n===0.5?'അര':(Number.isInteger(n)?String(n):String(n).replace('.5','½'))}
 function lvaCircleText(c){c=lvaClean(c);if(!c)c=JDC.circle||JD_CIRCLE_DEFAULT;return /സർക്കിൾ/.test(c)?c:c+' സർക്കിൾ'}
-function lvaProfile(){const p=lvaJget('prof',{});return {name:lvaClean(p.name)||lvaClean((meDoc&&meDoc.name)||(me&&me.displayName)||''),desig:lvaClean(p.desig)||lvaClean(meDoc&&meDoc.desig)||WORKER_DESIG,
+function lvaProfile(){const p=lvaJget('prof',{});const pn=lvaClean(p.name);return {name:(pn&&!(ofName()&&isOwnName(pn)))?pn:(lvaClean(myName())||pn),desig:lvaClean(p.desig)||lvaClean(meDoc&&meDoc.desig)||WORKER_DESIG,
   circle:lvaClean(p.circle)||lvaClean(($('#fCircle')&&$('#fCircle').value)||'')||JDC.circle||JD_CIRCLE_DEFAULT,place:lvaClean(p.place)||'തിരുവനന്തപുരം'}}
 function lvaBlank(){const pr=lvaProfile();const t=lvaToday();return {id:'',reason:'ill',other:'',from:t,to:t,half:false,part:'fn',types:['cl'],typeOther:'',count:'',dutyOff:'',name:pr.name,desig:pr.desig,circle:pr.circle,date:t,place:pr.place,sig:!!profileSig(meDoc)}}
 function lvaNorm(a){const b=lvaBlank();a=a&&typeof a==='object'?a:{};const iso=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||'')?x:'';
@@ -4750,7 +4768,7 @@ async function msBuildData(ym){
   const placeNames=[...new Set(wc.merged.map(x=>x.placeName||x.massPlace||x.othPlace||'').filter(Boolean))];
   const circles=uniqCircles(wc.merged);
   const circleText=circles.length?circles.join(', '):(JDC.circle||JD_CIRCLE_DEFAULT);
-  const worker=(meDoc&&meDoc.name)||(me&&me.displayName)||'';
+  const worker=myName();
   const desig=(meDoc&&meDoc.desig)||WORKER_DESIG;
   return {ym,from,to,wc,days,totalEntries:wc.merged.length,archivedTotal:wc.archivedTotal,placeNames,sqCount,circleText,worker,desig};
 }
@@ -4815,7 +4833,7 @@ async function msBuildPdf(){
 }
 
 /* ---- 5. One-Click Backup & Restore (Settings) ---- */
-const BK_PREFIXES=['rt.','lva.','bhWcl.','bhWco.','bhJd','wk.','rg.','sa.','bhSig','bhPhCaps','bhSeg.'];
+const BK_PREFIXES=['rt.','lva.','bhWcl.','bhWco.','bhJd','wk.','rg.','sa.','bhSig','bhPhCaps','bhSeg.','bhOfName'];
 function bkCollectKeys(){const out={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k)continue;if(k.startsWith('bhSeg.__t.'))continue;if(BK_PREFIXES.some(p=>k===p||k.startsWith(p)))out[k]=localStorage.getItem(k)}
   try{if(typeof segMem!=='undefined')for(const [k,v] of Object.entries(segMem))if(k.startsWith('bhSeg.')&&!k.startsWith('bhSeg.__t.')&&typeof v==='string')out[k]=v}catch(_){}/* v114: include chart data + photos kept in IndexedDB when localStorage was full */
   try{for(const [k,v] of Object.entries(wcDur.mem))if(wcDurOwns(k)&&typeof v==='string')out[k]=v}catch(_){}
@@ -5382,7 +5400,7 @@ function segChartNorm(c){c=c&&typeof c==='object'?c:{};const h=c.hdr||{};
   return {id:String(c.id||''),hdr:{circle:segClean(h.circle,80),ward:segClean(h.ward,60),area:segClean(h.area,100),date:segIso(h.date),dm:!!h.dm,worker:segClean(h.worker,80)},
     points:(Array.isArray(c.points)?c.points:[]).map(segPtNorm).slice(0,SEG_PTS_MAX),cats:c.cats?segCatsNorm(c.cats):null,savedAt:+c.savedAt||0}}
 let segC=null,segEditPt='',segPrevChart=null,segPrevPages=null,segBusy=false;
-function segMeName(){try{return wkMeName()}catch(_){return segClean((meDoc&&meDoc.name)||'')}}
+function segMeName(){try{return ofName()?wkCleanName(ofName()):wkMeName()}catch(_){return segClean((meDoc&&meDoc.name)||'')}}
 function segLoad(){segC=segChartNorm(segJget('cur',null));segDefaults();return segC}
 function segDefaults(){const h=segC.hdr;if(!h.circle)h.circle=lvaCircleText(JDC.circle||'');if(!h.worker)h.worker=segMeName();if(!h.dm||!h.date){h.date=today();h.dm=false}}
 function segSave(){if(!segC)return false;return segJset('cur',segC)}
@@ -5620,3 +5638,4 @@ Object.defineProperty(window.__app,'segC',{get(){return segC},configurable:true}
 
 void wcDurReady();
 Object.assign(window.__app,{wcDurReady,wcDurFlush,deleteEntry});
+Object.assign(window.__app,{ofName,myName,wn:ofWN,dn:ofDN,isOwnEntry,isOwnName,ofnSave,segMeName,nameAliasOf0,canonNames,namesRowHTML,crewReportHTML,...(typeof lvaProfile==='function'?{lvaProfile,lvaBlank}:{})});/* v118 */
