@@ -2761,3 +2761,27 @@ body.segpf #printSheet.segsheet img{max-height:none}
 .seg-fl{border-top:1.2px solid #1b365d;color:#0b0f14}
 .seg-nil{color:#0b0f14}
 .seg-sigs span{color:#0b0f14}
+
+/* ===== v115 (pt431u / pt432u): notes written by the user - deep ink blue (#0b3a8c), like an officer's pen, so readers notice and read them.
+   Applies on screen and in native print, jsPDF pages, A4 images, leave sheets, monthly summary and the Segregation Chart.
+   Only the user's note text (.unote) changes; labels, headings, preset captions and auto text keep their colours.
+   Specificity is raised above the v110/v111 print colour rules (which force #111 on print/PDF text). ===== */
+html body .unote.unote.unote,
+html body .pdfpage.pdfpage.pdfpage.pdfpage .unote.unote.unote,
+html body.pf.pf #printSheet#printSheet#printSheet .unote.unote.unote,
+html body .fsheet.fsheet.fsheet .unote.unote.unote,
+html body .lva-a4.lva-a4 .unote.unote.unote,
+html body .ms-a4.ms-a4 .unote.unote.unote,
+html body .seg-a4.seg-a4 .unote.unote.unote{color:#0b3a8c!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+/* thin left rule in the same ink, only where the note sits in a left-aligned block / table cell */
+html body td > .unote.unote,html body .obs-pdf .lv-pdf-r > span > .unote.unote,html body .seg-note .unote.unote{display:block;border-left:2px solid #0b3a8c;padding-left:5px}
+/* the rule runs down every wrapped line: a ruled note is its own block (still breaks across pages like normal text) */
+@media print{
+html body .unote.unote.unote,
+html body .pdfpage.pdfpage.pdfpage.pdfpage .unote.unote.unote,
+html body.pf.pf #printSheet#printSheet#printSheet .unote.unote.unote,
+html body .fsheet.fsheet.fsheet .unote.unote.unote,
+html body .lva-a4.lva-a4 .unote.unote.unote,
+html body .ms-a4.ms-a4 .unote.unote.unote,
+html body .seg-a4.seg-a4 .unote.unote.unote{color:#0b3a8c!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+}

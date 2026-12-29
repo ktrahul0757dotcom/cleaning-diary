@@ -1,4 +1,4 @@
-const APP_VER='v114';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v115';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -259,7 +259,9 @@ function stampCanvas(c,st){const lines=gpStampLines(st);if(!lines.length||!c||!c
   try{c.width=c.height=0}catch(e){}return m}
 const gpBadge=p=>p&&p.g&&p.g.la!=null?`<span class="gp-b" title="GPS ${esc(gpFmt(p.g))}">📍</span>`:'';
 let teamMode='group';
-const phNoteHTML=p=>{const n=phNoteOf(p);return n?`<div class="phn">${esc(n).replace(/\n/g,'<br>')}</div>`:''};
+const phNoteHTML=p=>{const n=phNoteOf(p);return n?`<div class="phn unote">${esc(n).replace(/\n/g,'<br>')}</div>`:''};
+/* v115 (pt431u/pt432u): text the user writes as a note prints in deep ink blue (#0b3a8c) so readers notice it. Only the note text is wrapped; labels keep their colour. */
+const unoteT=t=>t?`<span class="unote">${esc(t)}</span>`:t;
 const phRank=k=>{const i=PH_ORDER.indexOf(k);return i<0?99:i};
 const phSort=(x,z)=>phRank(x.kind)-phRank(z.kind)||(x.ts||0)-(z.ts||0);
 const hasPres=e=>!!(e&&e.hasPresent);
@@ -1121,7 +1123,7 @@ function obsPlaceName(e,pid){if(!pid)return '';
   const pl=(typeof rtRoutes!=='undefined'?rtRoutes:[]).flatMap(r=>r.places||[]).find(x=>x.id===pid);
   return (pl&&pl.n)||pid}
 function obsForPlace(e,pid){return obsNorm(e&&e.wkObs).filter(o=>o.p===pid)}
-function obsCaption(e,pid){const L=obsForPlace(e,pid);return L.length?L.map(o=>`<span class="rg-obs">തടസ്സം: ${esc(o.t)}</span>`).join(''):''}
+function obsCaption(e,pid){const L=obsForPlace(e,pid);return L.length?L.map(o=>`<span class="rg-obs">തടസ്സം: ${unoteT(o.t)}</span>`).join(''):''}
 function lvPills(key,arr,kind){return (arr||[]).map(n=>`<span class="lv-pill">${esc(n)}<button type="button" data-lvx="${esc(key)}" data-lvk="${kind}" data-n="${esc(n)}" aria-label="നീക്കം ചെയ്യുക">×</button></span>`).join('')}
 function lvRender(){const wrap=$('#fLeaveWrap'),box=$('#fLeaveList');if(!wrap||!box)return;
   const crewP=lvCrewPeople();const secP=[];rtAllSecs().forEach(o=>wkNorm(o.sec.w).forEach(g=>g.n.forEach(n=>{if(!crewP.some(p=>nameKey(p.n)===nameKey(n))&&!secP.some(p=>nameKey(p.n)===nameKey(n)))secP.push({r:g.r,n})})));
@@ -1259,7 +1261,7 @@ function initLvUi(){if(initLvUi.ok)return;const wrap=$('#fLeaveWrap');if(!wrap)r
 /* v95: optional reason for 'no replacement' (neutral wording). Stored on the leave record as nr (preset key) and, for a custom reason, nrt (text). Absent on old entries. */
 const NR_PRESETS={same:'ഒരേ ദിവസം ഓഫീസിലെ കൂടുതൽ ജീവനക്കാർ അവധിയിലായിരുന്നതിനാൽ പകരം ക്രമീകരണം സാധ്യമായില്ല',urgent:'മറ്റ് അടിയന്തര ജോലികൾക്കായി ജീവനക്കാരെ നിയോഗിച്ചിരുന്നതിനാൽ'};
 const nrText=x=>{if(!x||x.k!=='none')return '';if(x.nr==='other')return String(x.nrt||'').trim();return NR_PRESETS[x.nr]||''};
-const nrNoteHTML=x=>{const t=nrText(x);return t?`<span class="lv-nrn"><i>കാരണം (Reason):</i> ${esc(t)}</span>`:''};
+const nrNoteHTML=x=>{const t=nrText(x);return t?`<span class="lv-nrn"><i>കാരണം (Reason):</i> ${x.nr==='other'?unoteT(t):esc(t)}</span>`:''};
 function lvPDFHTML(e){const L=lvNorm(e&&e.wkLeave),O=obsNorm(e&&e.wkObs);if(!L.length&&!O.length)return '';
   const secT=x=>x.scn&&x.sc!=='-'?` <i class="lv-pdf-sc">· ഭാഗം: ${esc(x.scn)}</i>`:'';
   const row=x=>{
@@ -1268,7 +1270,7 @@ function lvPDFHTML(e){const L=lvNorm(e&&e.wkLeave),O=obsNorm(e&&e.wkObs);if(!L.l
     if(x.k==='sub'||(x.subs&&x.subs.length)||x.sub){const who=(x.subs&&x.subs.length?x.subs.join(', '):x.sub)||'—';
       return `<div class="lv-pdf-r"><span class="lv-pdf-who"><b>${esc(x.n)}</b> <i>${esc(wkRoleLabel(x.r))}</i>${secT(x)}</span><span class="lv-pdf-s">പകരം ആളെ വിട്ടു: <b>${esc(who)}</b> <i>Replacement</i></span></div>`}
     return `<div class="lv-pdf-r"><span class="lv-pdf-who"><b>${esc(x.n)}</b> <i>${esc(wkRoleLabel(x.r))}</i>${secT(x)}</span><span class="lv-pdf-s">പകരം ആരെയും വിട്ടില്ല <i>No replacement</i>${nrNoteHTML(x)}</span></div>`};
-  const notes=O.length?`<div class="obs-pdf"><div class="lv-pdf-h">തടസ്സം / കുറിപ്പ് <i>Obstruction / note</i></div>${O.map(o=>`<div class="lv-pdf-r"><span>${esc(o.t)}</span>${o.p?`<i class="obs-pln">${esc(obsPlaceName(e,o.p))}</i>`:''}</div>`).join('')}</div>`:'';
+  const notes=O.length?`<div class="obs-pdf"><div class="lv-pdf-h">തടസ്സം / കുറിപ്പ് <i>Obstruction / note</i></div>${O.map(o=>`<div class="lv-pdf-r"><span>${unoteT(o.t)}</span>${o.p?`<i class="obs-pln">${esc(obsPlaceName(e,o.p))}</i>`:''}</div>`).join('')}</div>`:'';
   const head=L.length?`<div class="lv-pdf-h">ലീവ് / പകരം / കവർ <i>Leave / cover</i> · ${L.length}</div>${L.map(row).join('')}`:'';
   return `<div class="lv-pdf">${head}${notes}</div>`}
 
@@ -1896,9 +1898,9 @@ function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new 
       const xw=wkHas(x.p.wk)?x.p.wk:((x.tagged||[]).find(q=>wkHas(q.wk))||{}).wk;const wt=!shared&&wkHas(xw)?wkTextE(xw,e):'';
       const when=(()=>{const t=+(x.p.ts||0);if(!t)return '';const d=new Date(t);if(isNaN(d))return '';const p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`})();
       const fit=x.p.__fit;const src=fit?fit.src:phFullSrc(x.p);
-      lst.push(`<figure class="rg-cell rg-ph"${fit&&fit.por?' data-por="1"':''}>${rgCapHTML(x.p,e)}<div class="rg-box"><img src="${src}" alt=""><span class="rg-ok">✓ അറ്റൻഡ്</span>${''}${more}</div><figcaption>${x.st||`<b>${esc(x.pl.n)}</b>`}${x.cat?`<span class="rg-k">${esc(x.cat)}</span>`:''}${wt?`<span class="rg-w">${esc(wt)}</span>`:''}${x.nt?`<span class="rg-n">കുറിപ്പ്: ${esc(x.nt)}</span>`:''}${obsCaption(e,x.pl.i)}</figcaption></figure>`);
+      lst.push(`<figure class="rg-cell rg-ph"${fit&&fit.por?' data-por="1"':''}>${rgCapHTML(x.p,e)}<div class="rg-box"><img src="${src}" alt=""><span class="rg-ok">✓ അറ്റൻഡ്</span>${''}${more}</div><figcaption>${x.st||`<b>${esc(x.pl.n)}</b>`}${x.cat?`<span class="rg-k">${esc(x.cat)}</span>`:''}${wt?`<span class="rg-w">${esc(wt)}</span>`:''}${x.nt?`<span class="rg-n">കുറിപ്പ്: ${unoteT(x.nt)}</span>`:''}${obsCaption(e,x.pl.i)}</figcaption></figure>`);
       (x.extra||[]).forEach((q,qi)=>{const qf=q.__fit,qs=qf?qf.src:phFullSrc(q),qn=phNoteOf(q),qw=!shared&&wkHas(q.wk)?wkTextE(q.wk,e):'';
-        lst.push(`<figure class="rg-cell rg-ph rg-more"${qf&&qf.por?' data-por="1"':''}>${rgCapHTML(q,e)}<div class="rg-box"><img src="${qs}" alt=""><span class="rg-ok">✓ ${qi+2}/${x.badgeN}</span></div><figcaption><b>${esc(x.pl.n)}</b>${qw?`<span class="rg-w">${esc(qw)}</span>`:''}${qn?`<span class="rg-n">കുറിപ്പ്: ${esc(qn)}</span>`:''}</figcaption></figure>`)});
+        lst.push(`<figure class="rg-cell rg-ph rg-more"${qf&&qf.por?' data-por="1"':''}>${rgCapHTML(q,e)}<div class="rg-box"><img src="${qs}" alt=""><span class="rg-ok">✓ ${qi+2}/${x.badgeN}</span></div><figcaption><b>${esc(x.pl.n)}</b>${qw?`<span class="rg-w">${esc(qw)}</span>`:''}${qn?`<span class="rg-n">കുറിപ്പ്: ${unoteT(qn)}</span>`:''}</figcaption></figure>`)});
       return lst});
     const swH='';/* v101: special work moved to its own section (swSectionHTML) */
     secs.push({R,places,done,cells,swH,sharedWk,phs:built.map(x=>x.p?[x.p,...(x.extra||[])]:[]),cs:built.map(x=>x.pl.s||''),hp:built.map(x=>!!(x.p||x.swRef)),pls:built.map(x=>x.pl)})});
@@ -1919,7 +1921,7 @@ function rgGridHTML(e,work){const g=e&&e.routeGrid;const none={html:'',used:new 
     /* v88: places not visited today → compact table (serial, place [+ section], note column) */
     const miss=S.pls.map((pl,ix)=>({pl,ix})).filter(x=>!S.hp[x.ix]);
     const mn=(e.routeGrid&&e.routeGrid.mn)||{};
-    const missH=miss.length?`<div class="rg-miss-wrap"><div class="rg-miss-h">അറ്റൻഡ് ചെയ്യാത്ത സ്ഥലങ്ങൾ <i>Places not visited</i> · ${miss.length}</div><table class="rg-mtbl"><colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup><thead><tr><th>#</th><th>സ്ഥലം <i>Place</i></th><th>കുറിപ്പ് <i>Note</i></th></tr></thead><tbody>${miss.map((x,k)=>`<tr><td class="rg-msn">${k+1}</td><td class="rg-mpn"><b>${esc(x.pl.n)}</b>${hasSec&&secNameOf(x.ix)?`<span class="rg-msec">${esc(secNameOf(x.ix))}</span>`:''}${obsCaption(e,x.pl.i)}</td><td class="rg-mnote">${mn[x.pl.i]?esc(mn[x.pl.i]):''}</td></tr>`).join('')}</tbody></table></div>`:'';
+    const missH=miss.length?`<div class="rg-miss-wrap"><div class="rg-miss-h">അറ്റൻഡ് ചെയ്യാത്ത സ്ഥലങ്ങൾ <i>Places not visited</i> · ${miss.length}</div><table class="rg-mtbl"><colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup><thead><tr><th>#</th><th>സ്ഥലം <i>Place</i></th><th>കുറിപ്പ് <i>Note</i></th></tr></thead><tbody>${miss.map((x,k)=>`<tr><td class="rg-msn">${k+1}</td><td class="rg-mpn"><b>${esc(x.pl.n)}</b>${hasSec&&secNameOf(x.ix)?`<span class="rg-msec">${esc(secNameOf(x.ix))}</span>`:''}${obsCaption(e,x.pl.i)}</td><td class="rg-mnote">${mn[x.pl.i]?unoteT(mn[x.pl.i]):''}</td></tr>`).join('')}</tbody></table></div>`:'';
     const last=i===secs.length-1;const pct=S.places.length?Math.round(S.done/S.places.length*100):0;
     const pill=`<div class="rg-official"><span>For Official Use Only</span></div>`;
     const swH=S.swH||'';
@@ -1939,7 +1941,7 @@ function rgMissOnlyHTML(e,photos){const g=e&&e.routeGrid;if(!g||!g.show||!Array.
     const scl=Array.isArray(R.sc)?R.sc:[];const hasSec=scl.length&&places.some(x=>x.s&&scl.some(y=>y.i===x.s));
     const miss=places.filter(pl=>!visited(pl));if(!miss.length)return '';
     const sn=pl=>{const sc=pl.s&&scl.find(y=>y.i===pl.s);return sc?sc.n:''};
-    return `<div class="rg-miss-wrap"><div class="rg-miss-h">അറ്റൻഡ് ചെയ്യാത്ത സ്ഥലങ്ങൾ <i>Places not visited</i> · ${esc(R.n||'')} · ${miss.length}</div><table class="rg-mtbl"><colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup><thead><tr><th>#</th><th>സ്ഥലം <i>Place</i></th><th>കുറിപ്പ് <i>Note</i></th></tr></thead><tbody>${miss.map((pl,k)=>`<tr><td class="rg-msn">${k+1}</td><td class="rg-mpn"><b>${esc(pl.n)}</b>${hasSec&&sn(pl)?`<span class="rg-msec">${esc(sn(pl))}</span>`:''}${obsCaption(e,pl.i)}</td><td class="rg-mnote">${mn[pl.i]?esc(mn[pl.i]):''}</td></tr>`).join('')}</tbody></table></div>`}).join('')}
+    return `<div class="rg-miss-wrap"><div class="rg-miss-h">അറ്റൻഡ് ചെയ്യാത്ത സ്ഥലങ്ങൾ <i>Places not visited</i> · ${esc(R.n||'')} · ${miss.length}</div><table class="rg-mtbl"><colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup><thead><tr><th>#</th><th>സ്ഥലം <i>Place</i></th><th>കുറിപ്പ് <i>Note</i></th></tr></thead><tbody>${miss.map((pl,k)=>`<tr><td class="rg-msn">${k+1}</td><td class="rg-mpn"><b>${esc(pl.n)}</b>${hasSec&&sn(pl)?`<span class="rg-msec">${esc(sn(pl))}</span>`:''}${obsCaption(e,pl.i)}</td><td class="rg-mnote">${mn[pl.i]?unoteT(mn[pl.i]):''}</td></tr>`).join('')}</tbody></table></div>`}).join('')}
 function rgStatusHTML(e,photos){const g=e&&e.routeGrid;if(!g||!g.show||!Array.isArray(g.routes))return '';
   const pp=e.phPlaces||{};const have=new Set((photos||[]).map(p=>pp[p.id]).filter(Boolean));
   (Array.isArray(e.swItems)?e.swItems:[]).forEach(it=>{const ph=(photos||[]).filter(p=>p.sw===it.i);if(!ph.length)return;(it.p||[]).forEach(id=>have.add(id));ph.forEach(p=>{const id=pp[p.id];if(id)have.add(id)})});
@@ -2110,7 +2112,7 @@ function squadAlertsHTML(e){const s=e&&e.squadAlerts;if(!s||!s.show||!Array.isAr
   const order=[...PH_CAT_ORDER,''];const groups=order.map(k=>({k,l:s.items.filter(x=>x&&((x.c&&KIND[x.c])?x.c:'')===k)})).filter(g=>g.l.length);
   const tbl=g=>{const P=g.l.some(x=>x.p),O=g.l.some(x=>x.o),R=g.l.some(x=>x.r),W=g.l.some(x=>(x.to&&x.to.length)||x.n);
     const th=`<tr><th class="sa-c-t">സമയം <i>Time</i></th>${P?'<th>സ്ഥലം <i>Place</i></th>':''}${O?'<th>തിരുവനന്തപുരം നഗരസഭ/ സർക്കിൾ / സ്ക്വാഡ് തല അധികാരികൾ / ഓഫീസർ <i>Squad / officer</i></th>':''}<th>സന്ദേശം <i>Message</i></th>${R?'<th>കുറിപ്പ് / നടപടി <i>Remarks</i></th>':''}${W?'<th>അയച്ചത് <i>Sent to</i></th>':''}</tr>`;
-    const rows=g.l.map(x=>`<tr><td class="sa-c-t">${esc(saTimeTxt(x.t))}</td>${P?`<td>${esc(x.p||'–')}</td>`:''}${O?`<td>${esc(x.o||'–')}</td>`:''}<td>${esc(saBodyOf(x))}</td>${R?`<td>${esc(x.r||'–')}</td>`:''}${W?`<td>${who(x)}</td>`:''}</tr>`).join('');
+    const rows=g.l.map(x=>`<tr><td class="sa-c-t">${esc(saTimeTxt(x.t))}</td>${P?`<td>${esc(x.p||'–')}</td>`:''}${O?`<td>${esc(x.o||'–')}</td>`:''}<td>${esc(saBodyOf(x))}</td>${R?`<td>${x.r?unoteT(x.r):'–'}</td>`:''}${W?`<td>${who(x)}</td>`:''}</tr>`).join('');
     return `<div class="sa-pdf-g"><div class="sa-pdf-c">${g.k?catHeadingHTML(g.k):'പൊതുവായത് <i>General</i>'} · ${g.l.length}</div><table class="sa-pdf-tbl"><thead>${th}</thead><tbody>${rows}</tbody></table></div>`};
   return `<div class="sa-pdf sa-pdf-cats">${head}${groups.map(tbl).join('')}</div>`}
 /* Night squad officers: per-entry list, optional on the PDF. Full mobile numbers are stored and printed when shown. */
@@ -2800,7 +2802,7 @@ function openDetail(id){detailId=id;detailUnsubs.forEach(u=>u());detPhotos=[];de
 function entryHTML(e,photos,remarks,withPhotos=true,pairPhotos=false){const rows=[['👷 തൊഴിലാളി (Worker)',workerLabel(e.workerName)||e.workerName],['🕐 സമയം (Time)',e.time],['🏛️ അധികാര പരിധി (Jurisdiction)',jdLineE(e)],['📍 സ്ഥലം (Place)',placeDetailE(e)],['🏷️ തരം (Type)',''],['🗂️ വിഭാഗം (Category)',catMarks(e)],['🧹 ദൈനംദിന ജോലി (Daily work)',regWorksText(e)],['🌙 ശുചീകരണ പ്രവർത്തനങ്ങൾ (നൈറ്റ് ഡ്യൂട്ടി)',nightWorksText(e)],['👥 തൊഴിലാളികൾ (Workers)',workersOf(e)],['📝 തൊഴിലാളികളുടെ പേരുകൾ (Names)',crewOf(e).map(workerLabel).join(', ')],['🗑️ മാലിന്യം (Waste)',e.waste!=null?e.waste+' '+(e.wasteUnit||''):''],['📋 നില (Status)',photoStatus(e,photos)],['📝 കുറിപ്പ് (Notes)',e.notes]].filter(x=>x[1]!==''&&x[1]!=null);
   const gpsRow=e.gps?`<tr><td>🛰️ GPS</td><td><a href="https://maps.google.com/?q=${e.gps.lat},${e.gps.lng}" target="_blank" rel="noopener">${e.gps.lat.toFixed(5)}, ${e.gps.lng.toFixed(5)}</a></td></tr>`:'';
   const grid=k=>{const a=photos.filter(p=>p.kind===k&&!p.sw);const anyG=a.some(p=>grpPhoto(p,e)),pk=anyG?'':wkPackHTML(a,e);return a.length?`<div class="rp-sub">${phCap(k)}</div>${pk}<div class="rp-ph">${a.map(p=>`<figure><img data-ph="${esc(p.id||'')}" alt="" decoding="async" data-cap="${phCap(k)}">${rpCapHTML(p,e)}${pk?'':wkCapHTML(p,false,e)}${phNoteHTML(p)}</figure>`).join('')}</div>`:''};
-  return `<div class="rp-e card"><div class="rp-sub" style="font-size:16px">📅 ${fmtDate(e.date)} · ${esc(massTitleOf(e))} ${kindBadge(e)} ${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">സ്കോർ ${e.score}</span>`:''}</div><table>${rows.map(x=>`<tr><td>${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('')}${gpsRow}</table>${e.mass?massBlockHTML(e):''}
+  return `<div class="rp-e card"><div class="rp-sub" style="font-size:16px">📅 ${fmtDate(e.date)} · ${esc(massTitleOf(e))} ${kindBadge(e)} ${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">സ്കോർ ${e.score}</span>`:''}</div><table>${rows.map(x=>`<tr><td>${x[0]}</td><td>${x[0].startsWith('📝 കുറിപ്പ്')?unoteT(x[1]):esc(x[1])}</td></tr>`).join('')}${gpsRow}</table>${e.mass?massBlockHTML(e):''}
     ${nightOfficersHTML(e)}${lvPDFHTML(e)}${withPhotos?(pairPhotos?photoFramesHTML(e,photos):teamBlockHTML(e,photos)+(photos.some(p=>!isTeamKind(p.kind)&&grpPhoto(p,e))?`<div class="rp-sub">${grpCapHTML(e)}</div>`:'')+PH_ORDER.map(grid).join('')+swViewHTML(e,photos)):''}${pairPhotos?'':rgStatusHTML(e,photos)+swStatusHTML(e,photos)}${routeSummaryHTML(e,photos)}${squadAlertsHTML(e)}${remarks?remarksHTML(remarks):''}</div>`}
 async function loadFieldRemarks(opts={}){if(!can.remark())return [];
   try{const col=collection(db,'officerField');const jobs=[];
@@ -2927,7 +2929,7 @@ function dailyEntryHTML(e,photos,rs,withPh){const sc=e.score!=null?`<span class=
   <table class="rp-tbl" style="margin:6px 0"><tr><td style="width:34%">🏛️ അധികാര പരിധി (Jurisdiction)</td><td>${jdHTMLE(e)}</td></tr><tr><td>👷 തൊഴിലാളി (Worker)</td><td>${esc(workerLabel(e.workerName)||e.workerName||'')}${workersOf(e)?` · 👥 ${workersOf(e)}`:''}</td></tr>${namesRowHTML(e,ph)}
   <tr><td>🗂️ വിഭാഗം (Category)</td><td class="catm">${catMarksHTML(e)}</td></tr>${hasSpecial(e)?spDailyRowHTML(e):''}
   <tr><td>🧹 ജോലി (Work done)</td><td>${(e.works||[]).length?esc(regWorksText(e)):''}${e.mass?massBlockHTML(e,true):''}${e.waste!=null?` · 🗑️ ${e.waste} ${esc(e.wasteUnit||'')}`:''}</td></tr>
-  <tr><td>📋 നില (Status)</td><td>${proof}${e.remarkCount?` · 💬 ${e.remarkCount}`:''}</td></tr>${e.notes?`<tr><td>📝 കുറിപ്പ് (Notes)</td><td>${esc(e.notes)}</td></tr>`:''}</table></div>
+  <tr><td>📋 നില (Status)</td><td>${proof}${e.remarkCount?` · 💬 ${e.remarkCount}`:''}</td></tr>${e.notes?`<tr><td>📝 കുറിപ്പ് (Notes)</td><td>${unoteT(e.notes)}</td></tr>`:''}</table></div>
   ${nightOfficersHTML(e)}
   ${withPh?photoFramesHTML(e,ph):''}
   ${withPh?rgMissOnlyHTML(e,ph):''}
@@ -3108,7 +3110,7 @@ function entryPdfHTML(e,photos,remarks,fieldRs){
     ['🏛️ അധികാര പരിധി (Jurisdiction)',jdHTMLE(e)],['🏷️ സ്ഥല തരം (Place type)',''],['👷 തൊഴിലാളി (Worker)',who],['👥 തൊഴിലാളികളുടെ എണ്ണം (Workers)',regular.length?esc(String(regular.length)):''],[others.length?'📝 കൂടെയുള്ളവർ (Other workers)':'📝 തൊഴിലാളികളുടെ പേരുകൾ (Workers\' names)',nameLines],
     ['🗑️ മാലിന്യം (Waste)',e.waste!=null?esc(e.waste+' '+(e.wasteUnit||'')):''],['📋 നില (Status)',proof+(e.score!=null?` · സ്കോർ (Score) <b>${e.score}</b>`:'')],
     ['🛰️ ലൊക്കേഷൻ (Location)',e.gps?`${e.gps.lat.toFixed(5)}, ${e.gps.lng.toFixed(5)}${e.gps.acc?` (±${Math.round(e.gps.acc)} m)`:''}<br><span class="en">maps.google.com/?q=${e.gps.lat.toFixed(5)},${e.gps.lng.toFixed(5)}</span>`:'<span class="en">– (GPS ഇല്ല / not recorded)</span>'],
-    ['📝 കുറിപ്പ് (Remarks / notes)',esc(e.notes||'')]].filter(x=>x[1]!=='');
+    ['📝 കുറിപ്പ് (Remarks / notes)',unoteT(e.notes||'')]].filter(x=>x[1]!=='');
   const short=r=>!/<br/i.test(r[1])&&String(r[1]).replace(/<[^>]+>/g,'').length<=28&&!/പേരുകൾ|സ്ഥലം|നില|കുറിപ്പ്/.test(r[0]);
   let body='';for(let i=0;i<rows.length;i++){if(short(rows[i])&&i+1<rows.length&&short(rows[i+1])){body+=`<tr class="kv2"><th>${rows[i][0]}</th><td>${rows[i][1]}</td><th>${rows[i+1][0]}</th><td>${rows[i+1][1]}</td></tr>`;i++}else body+=`<tr><th>${rows[i][0]}</th><td colspan="3">${rows[i][1]}</td></tr>`}
   if(spCombo){const nm=ks0.filter(k=>k!=='special').map(k=>KIND[k][1]).join(' / ');body=`<tr class="sp-cap"><th colspan="4">${esc(nm)} – വിവരങ്ങൾ <span class="en">(details)</span></th></tr>`+body}
@@ -4220,7 +4222,7 @@ function lvaClUsedBefore(a){const y=(a.from||'').slice(0,4);const prev=lvaList()
 function lvaClSuggest(a){const d=lvaDays(a);if(!d)return '';const used=lvaClUsedBefore(a);if(d===0.5)return lvaNum(used+0.5).replace('അര','½')+'/'+LVA_CL_MAX;
   const out=[];for(let i=1;i<=Math.min(d,LVA_CL_MAX);i++)out.push(lvaNum(used+i)+'/'+LVA_CL_MAX);return out.join(', ')}
 function lvaTypeText(a){const ls=a.types.map(k=>{if(k==='oth')return a.typeOther||'';const t=LVA_TYPES.find(x=>x[0]===k);return t?t[1]:''}).filter(Boolean);return ls.join(', ')}
-function lvaReasonHTML(a){if(a.reason==='oth')return esc(a.other||'.................................')+(a.other&&/ൽ$|ാൽ$/.test(a.other)?'':'');
+function lvaReasonHTML(a){if(a.reason==='oth')return a.other?unoteT(a.other):'.................................'+(a.other&&/ൽ$|ാൽ$/.test(a.other)?'':'');
   return LVA_REASONS.filter(r=>r[0]!=='oth').map(r=>r[0]===a.reason?'<span class="lvd-on">'+esc(r[1])+'</span>':'<s class="lvd-off">'+esc(r[1])+'</s>').join('/')}
 function lvaPeriodHTML(a){const d=lvaDays(a);const nw=x=>'<span class="lvd-nw">'+esc(x)+'</span>';const f=nw(lvaDmy(a.from)+'('+lvaWd(a.from)+')');
   if(d===0.5)return f+' '+(a.part==='an'?'ഉച്ചയ്ക്ക് ശേഷം':'ഉച്ചയ്ക്ക് മുമ്പ്')+' അര ദിവസം';
@@ -4462,7 +4464,7 @@ function renderWcDash(){
       const dTxt=r.dates.length?r.dates.map(lvaDmy).join(', '):'ഇതുവരെ ഇല്ല (None yet)';
       return '<div class="wc-row'+(r.count?' has':'')+'">'
         +'<div class="wc-row-l"><div class="wc-cat">'+r.icon+' '+esc(r.ml)+' <span class="en">('+esc(r.en)+')</span>'+(r.manual?' <span class="wc-tag man">✏️ തിരുത്തിയത്</span>':'')+(!r.manual&&r.archivedCount?' <span class="wc-tag arc">📦 '+r.archivedCount+'</span>':'')+'</div>'
-        +'<div class="wc-dates">📅 '+esc(dTxt)+(r.note?' · 📝 '+esc(r.note):'')+'</div></div>'
+        +'<div class="wc-dates">📅 '+esc(dTxt)+(r.note?' · 📝 '+unoteT(r.note):'')+'</div></div>'
         +'<div class="wc-row-r"><span class="wc-cnt'+(r.count?'':' z')+'">'+r.count+'</span><button type="button" class="wc-editbtn" data-wcoedit="'+r.cat+'" title="തിരുത്താൻ (Edit)">✏️</button></div></div>';
     }).join('')+'</div>'
     +'<div class="wc-foot"><span>💡 പ്രിന്റ് കഴിഞ്ഞ് എൻട്രി ഡിലീറ്റ് ചെയ്താലും ഈ കണക്കും തീയതികളും നഷ്ടപ്പെടില്ല.</span><button type="button" class="btn out sm" data-wcoopen="1">✏️ കണക്ക് തിരുത്താൻ / ചേർക്കാൻ</button></div></div>';
@@ -4476,7 +4478,7 @@ function wcReportTableHTML(periodType,periodKey,activeList,rangeOpts){
   const rows=nonZero.length?nonZero:data.rows;
   return '<div class="rp-sub">📊 വർക്ക് വിഭാഗം തിരിച്ചുള്ള കണക്കും തീയതികളും <span class="en">(Work Counts &amp; Dates – including archived/deleted after print)</span></div>'
     +'<table class="rp-wctbl"><thead><tr><th>ജോലി വിഭാഗം (Work Type)</th><th style="width:58px;text-align:center">എണ്ണം</th><th>തീയതികൾ (Dates)</th></tr></thead><tbody>'
-    +rows.map(r=>'<tr><td>'+r.icon+' <b>'+esc(r.ml)+'</b> <span class="en">('+esc(r.en)+')</span>'+(r.manual?' <span class="wc-tag man">തിരുത്തിയത്</span>':'')+'</td><td class="c">'+r.count+'</td><td>'+(r.dates.length?esc(r.dates.map(lvaDmy).join(', ')):'–')+(r.note?'<br><small class="en">'+esc(r.note)+'</small>':'')+'</td></tr>').join('')
+    +rows.map(r=>'<tr><td>'+r.icon+' <b>'+esc(r.ml)+'</b> <span class="en">('+esc(r.en)+')</span>'+(r.manual?' <span class="wc-tag man">തിരുത്തിയത്</span>':'')+'</td><td class="c">'+r.count+'</td><td>'+(r.dates.length?esc(r.dates.map(lvaDmy).join(', ')):'–')+(r.note?'<br><small class="en">'+unoteT(r.note)+'</small>':'')+'</td></tr>').join('')
     +'</tbody></table>'+(data.archivedTotal?'<div class="rp-arc-note">📦 പ്രിന്റ് എടുത്ത ശേഷം ആപ്പിൽ നിന്ന് നീക്കം ചെയ്ത <b>'+data.archivedTotal+'</b> എൻട്രികളുടെ കണക്കും തീയതികളും ഇതിൽ കൃത്യമായി ഉൾപ്പെടുത്തിയിട്ടുണ്ട്. <span class="en">(Includes '+data.archivedTotal+' archived work record(s) deleted after printing.)</span></div>':'');
 }
 let wcoRefDate='';
@@ -4643,7 +4645,7 @@ function msDocHTML(d){
     +'<div class="ms-kpi"><b>'+d.placeNames.length+'</b><span>ശുചീകരിച്ച സ്ഥലങ്ങൾ<br>(Distinct Places)</span></div>'
     +'<div class="ms-kpi"><b>'+d.sqCount+'</b><span>സ്ക്വാഡ് പരിശോധന<br>(Inspections)</span></div></div>'
     +'<table class="ms-tbl"><thead><tr><th>ജോലി വിഭാഗം (Work Category)</th><th style="width:54px;text-align:center">എണ്ണം</th><th>ചെയ്ത തീയതികൾ (Dates)</th></tr></thead><tbody>'
-    +d.wc.rows.map(r=>'<tr><td><b>'+esc(r.ml)+'</b> <span style="color:#4b5563">('+esc(r.en)+')</span>'+(r.manual?' <small>[തിരുത്തിയത്]</small>':'')+'</td><td class="num">'+r.count+'</td><td class="dt">'+(r.dates.length?esc(r.dates.map(lvaDmy).join(', ')):'–')+(r.note?' — '+esc(r.note):'')+'</td></tr>').join('')
+    +d.wc.rows.map(r=>'<tr><td><b>'+esc(r.ml)+'</b> <span style="color:#4b5563">('+esc(r.en)+')</span>'+(r.manual?' <small>[തിരുത്തിയത്]</small>':'')+'</td><td class="num">'+r.count+'</td><td class="dt">'+(r.dates.length?esc(r.dates.map(lvaDmy).join(', ')):'–')+(r.note?' — '+unoteT(r.note):'')+'</td></tr>').join('')
     +'</tbody></table>'
     +'<div class="ms-places"><b>പ്രധാനമായും ശുചീകരിച്ച സ്ഥലങ്ങൾ (Places Covered):</b> '+esc(placesTxt)+(d.archivedTotal?'<br><small>കുറിപ്പ്: പ്രിന്റ് എടുത്ത ശേഷം ആപ്പിൽ നിന്ന് നീക്കം ചെയ്ത '+d.archivedTotal+' ദിവസത്തെ വർക്കുകളുടെ കണക്കും തീയതികളും ഇതിൽ ഉൾപ്പെടുത്തിയിട്ടുണ്ട്.</small>':'')+'</div></div>'
     +'<div><div class="ms-sigs">'
@@ -5369,12 +5371,12 @@ function segPtTblHTML(p,no,rows,ref,cont,withNote,tot,c){return '<div class="seg
     :(segCleared(p)?'':'<div class="seg-nil">ഈ പോയിന്റിൽ ചാക്കുകൾ രേഖപ്പെടുത്തിയിട്ടില്ല</div>'))
   +(withNote&&rows.length?segLegendHTML(c):'')
   +(withNote&&segCleared(p)?(()=>{const cl=segCleared(p);return '<div class="seg-clr-b"><b>✓ '+SEG_CLR_TXT+'</b>'+(cl.date||cl.n?'<span>'+(cl.n?'ശേഖരിച്ച ചാക്കുകൾ: '+cl.n:'')+(cl.n&&cl.date?' · ':'')+(cl.date?'കൊണ്ടുപോയ തീയതി: '+esc(segDmy(cl.date)):'')+'</span>':'')+'</div>'})():'')
-  +(withNote&&(p.mix||p.rem)?'<div class="seg-note">'+(p.mix?'<b>'+SEG_MIX_TXT+'</b>':'')+(p.rem?(p.mix?'<br>':'')+'<span>കുറിപ്പ്: '+esc(p.rem)+'</span>':'')+'</div>':'')}
+  +(withNote&&(p.mix||p.rem)?'<div class="seg-note">'+(p.mix?'<b>'+SEG_MIX_TXT+'</b>':'')+(p.rem?(p.mix?'<br>':'')+'<span>കുറിപ്പ്: '+unoteT(p.rem)+'</span>':'')+'</div>':'')}
 function segPhFit(ph,maxW,maxH){const w=ph.w||4,h=ph.h||3;const k=Math.min(maxW/w,maxH/h);return [Math.max(1,Math.floor(w*k)),Math.max(1,Math.floor(h*k))]}
 function segPhRowHTML(p,no,phs,startIdx,label){const one=phs.length===1;const mw=one?470:(SEG_CW-14)/2,mh=one?330:290;
   return (label?'<div class="seg-phlab">ചിത്രങ്ങൾ – പോയിന്റ് '+no+' · '+esc(p.name)+(label===2?' <i>(തുടർച്ച)</i>':'')+'</div>':'')
     +'<div class="seg-phrow'+(one?' one':'')+'">'+phs.map((ph,k)=>{const [w,h]=segPhFit(ph,mw,mh);const t=ph.ts?new Date(ph.ts):null;
-      return '<figure><div class="seg-phf" style="height:'+h+'px"><img src="'+segPhSrc(ph.id)+'" width="'+w+'" height="'+h+'" style="width:'+w+'px;height:'+h+'px" alt=""></div><figcaption><b>'+esc(ph.cap||('ചിത്രം '+(startIdx+k+1)))+'</b>'+(t?' · '+pad(t.getDate())+'/'+pad(t.getMonth()+1)+'/'+t.getFullYear()+' '+pad(t.getHours())+':'+pad(t.getMinutes()):'')+'</figcaption></figure>'}).join('')+'</div>'}
+      return '<figure><div class="seg-phf" style="height:'+h+'px"><img src="'+segPhSrc(ph.id)+'" width="'+w+'" height="'+h+'" style="width:'+w+'px;height:'+h+'px" alt=""></div><figcaption><b>'+(ph.cap?unoteT(ph.cap):esc('ചിത്രം '+(startIdx+k+1)))+'</b>'+(t?' · '+pad(t.getDate())+'/'+pad(t.getMonth()+1)+'/'+t.getFullYear()+' '+pad(t.getHours())+':'+pad(t.getMinutes()):'')+'</figcaption></figure>'}).join('')+'</div>'}
 function segSigHTML(c){return '<div class="seg-sigs"><div><div class="ln"></div><b>'+esc(c.hdr.worker||'സാനിട്ടേഷൻ വർക്കർ')+'</b><span>സാനിട്ടേഷൻ വർക്കർ · തയ്യാറാക്കിയത്</span></div><div><div class="ln"></div><b>പരിശോധിച്ച ഉദ്യോഗസ്ഥൻ</b><span>SPHI / PHI · '+esc(lvaCircleText(c.hdr.circle))+'</span></div></div>'}
 function segBlocks(c){const cats=c.cats||segCats(),s=segStats(c,cats),ref=c.hdr.date||today();const B=[];
   B.push({html:segHeadHTML(c,s)});
