@@ -1,4 +1,4 @@
-const APP_VER='v121';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v122';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -5847,6 +5847,7 @@ function stfOptRead(){const o=stfOpt||stfOptDefault();const m=$('#stfModal');if(
   const cats=$$('#stfOptCats input[data-cat]').filter(x=>x.checked).map(x=>x.dataset.cat);return {cats,photo:!!($('#stfOptPh')||{}).checked,sig:!!($('#stfOptSig')||{}).checked,circle:stfClean(($('#stfOptCircle')||{}).value,80)||stfPrCircle||lvaCircleText(JDC.circle||'')||o.circle,hide:$$('#stfOptCols input[data-col]').length?$$('#stfOptCols input[data-col]').filter(x=>!x.checked).map(x=>x.dataset.col):(o.hide||[])}}
 const STF_COLS=[['emp','Employer ID','',72],['dob','ജനന തീയതി','DOB',64],['doj','ചേർന്ന തീയതി','DOJ',64],['dor','വിരമിക്കൽ തീയതി','Retirement',64],['aad','ആധാർ നമ്പർ','Aadhaar',102],['pan','പാൻ നമ്പർ','PAN',88],['med','മെഡിസെപ് / ഹെൽത്ത്','MEDISEP / Health ins.',88],['ins','ഇൻഷുറൻസ് നമ്പർ','Other insurance',112],['pf','PF നമ്പർ','',84],['pran','PRAN നമ്പർ','',92],['mob','മൊബൈൽ','Mobile',82],['addr','വിലാസം','Address',124]];
 const STF_AV=1067;
+const STF_LB={emp:'Employer ID',dob:'ജനനം · DOB',doj:'ചേർന്നത് · DOJ',dor:'Retirement',aad:'ആധാർ · Aadhaar',pan:'പാൻ · PAN',med:'MEDISEP',ins:'ഇൻഷുറൻസ് · Insurance',pf:'PF',pran:'PRAN',mob:'Mobile',addr:'വിലാസം · Address'};/* v122 (owner msg t455u): small label above every value in the two-line print */
 /* print columns: fixed No. + Name; built-in columns can be left out of print; Rahul's own fields become extra columns. Widths always add up to the page width
    (long text wraps inside its cell – nothing is ever cut). */
 function stfColumns(opt,ph){const hide=new Set(opt.hide||[]);const na='<span class="stf-na">–</span>',d=x=>x?esc(x):na,dd=iso=>{const t=stfDmy(iso);return t?esc(t).replace(/\//g,'/<wbr>'):na};
@@ -5858,21 +5859,21 @@ function stfColumns(opt,ph){const hide=new Set(opt.hide||[]);const na='<span cla
     ins:it=>'<td class="ins">'+(it.ins.length?it.ins.map(x=>'<div>'+esc(x.no||'—')+(x.sc?' <small>('+esc(x.sc)+')</small>':'')+'</div>').join(''):na)+'</td>',
     pf:it=>'<td class="num">'+d(it.pf)+'</td>',pran:it=>'<td class="num">'+d(it.pran)+'</td>',mob:it=>'<td class="num">'+d(it.mob)+'</td>',
     addr:it=>'<td class="ad">'+(it.addr?esc(it.addr).replace(/\n/g,'<br>'):na)+'</td>'};
-  for(const [id,ml,en,w] of STF_COLS)if(!hide.has(id))C.push({id,w,th:ml+(en?'<small>'+en+'</small>':''),td:TD[id]});
-  for(const f of stfFields)if(!f.hidden&&!hide.has('cf:'+f.id))C.push({id:'cf:'+f.id,w:96,th:esc(f.label),td:it=>'<td class="cf">'+(it.cf[f.id]?esc(it.cf[f.id]).replace(/\n/g,'<br>'):na)+'</td>'});
+  for(const [id,ml,en,w] of STF_COLS)if(!hide.has(id))C.push({id,w,lb:STF_LB[id]||ml,th:ml+(en?'<small>'+en+'</small>':''),td:TD[id]});
+  for(const f of stfFields)if(!f.hidden&&!hide.has('cf:'+f.id))C.push({id:'cf:'+f.id,w:96,lb:f.label,th:esc(f.label),td:it=>'<td class="cf">'+(it.cf[f.id]?esc(it.cf[f.id]).replace(/\n/g,'<br>'):na)+'</td>'});
   const fx=C.filter(c=>c.fx).reduce((a,c)=>a+c.w,0),fl=C.filter(c=>!c.fx).reduce((a,c)=>a+c.w,0)||1;const k=(STF_AV-fx)/fl;let used=0;
   C.forEach(c=>{c.px=c.fx?c.w:Math.floor(c.w*k);used+=c.px});C[C.length-1].px+=STF_AV-used;C.dense=k<0.75;
   C.stacked=C.filter(c=>!['no','ph','nm'].includes(c.id)).length>=8;return C}
 function stfGroups(C){if(C.groups)return C.groups;const D=C.filter(c=>!['no','ph','nm'].includes(c.id));const n=Math.ceil(D.length/7);const G=[];let at=0;
  for(let i=0;i<n;i++){const size=Math.floor(D.length/n)+(i<D.length%n?1:0);G.push(D.slice(at,at+size));at+=size}C.groups=G;return G}
 function stfGroupStyle(G){const W={emp:108,dob:88,doj:88,dor:92,aad:126,pan:108,med:132,ins:145,pf:225,pran:116,mob:112,addr:155};
- return 'grid-template-columns:'+G.map(c=>'minmax(0,'+(W[c.id]||112)+'fr)').join(' ')}
+ return 'grid-template-columns:16px '+G.map(c=>'minmax(0,'+(W[c.id]||112)+'fr)').join(' ')}
 function stfColsHTML(C){if(C.stacked){const ph=C.some(c=>c.id==='ph');return '<colgroup><col style="width:54px">'+(ph?'<col style="width:58px">':'')+'<col style="width:150px"><col style="width:'+(STF_AV-204-(ph?58:0))+'px"></colgroup>'}return '<colgroup>'+C.map(c=>'<col style="width:'+c.px+'px">').join('')+'</colgroup>'}
-function stfTheadHTML(C){if(C.stacked)return '<thead><tr>'+C.filter(c=>['no','ph','nm'].includes(c.id)).map(c=>'<th'+(c.id==='no'?' class="no"':'')+' data-col="'+esc(c.id)+'">'+c.th+'</th>').join('')+'<th class="stf-details" data-col="details">'+stfGroups(C).map(G=>'<div class="stf-gl" style="'+stfGroupStyle(G)+'">'+G.map(c=>'<div class="stf-hc" data-col="'+esc(c.id)+'">'+c.th+'</div>').join('')+'</div>').join('')+'</th></tr></thead>';return '<thead><tr>'+C.map(c=>'<th'+(c.id==='no'?' class="no"':'')+' data-col="'+esc(c.id)+'">'+c.th+'</th>').join('')+'</tr></thead>'}
+function stfTheadHTML(C){if(C.stacked)return '<thead><tr>'+C.filter(c=>['no','ph','nm'].includes(c.id)).map(c=>'<th'+(c.id==='no'?' class="no"':'')+' data-col="'+esc(c.id)+'">'+c.th+'</th>').join('')+'<th class="stf-details" data-col="details"><div class="stf-dw">'+stfGroups(C).map((G,gi)=>'<div class="stf-gl r'+(gi%2+1)+'" data-row="'+(gi+1)+'" style="'+stfGroupStyle(G)+'"><div class="stf-rm">'+(gi+1)+'</div>'+G.map(c=>'<div class="stf-hc" data-col="'+esc(c.id)+'">'+c.th+'</div>').join('')+'</div>').join('')+'</div></th></tr></thead>';return '<thead><tr>'+C.map(c=>'<th'+(c.id==='no'?' class="no"':'')+' data-col="'+esc(c.id)+'">'+c.th+'</th>').join('')+'</tr></thead>'}
 function stfRowHTML(it,no,C){if(C.stacked){const fixed=C.filter(c=>['no','ph','nm'].includes(c.id));
- const fields=stfGroups(C).map(G=>'<div class="stf-gl" style="'+stfGroupStyle(G)+'">'+G.map(c=>{const t=document.createElement('template');t.innerHTML='<table><tbody><tr>'+c.td(it,no)+'</tr></tbody></table>';const cell=t.content.querySelector('td');
- return '<div class="stf-det '+(cell?esc(cell.className):'')+'" data-col="'+esc(c.id)+'"><div class="stf-dv">'+(cell?cell.innerHTML:'')+'</div></div>'}).join('')+'</div>').join('');
- return '<tr data-stfrow="'+esc(it.id)+'">'+fixed.map(c=>c.td(it,no)).join('')+'<td class="stf-details">'+fields+'</td></tr>'}
+ const fields=stfGroups(C).map((G,gi)=>'<div class="stf-gl r'+(gi%2+1)+'" data-row="'+(gi+1)+'" style="'+stfGroupStyle(G)+'"><div class="stf-rm">'+(gi+1)+'</div>'+G.map(c=>{const t=document.createElement('template');t.innerHTML='<table><tbody><tr>'+c.td(it,no)+'</tr></tbody></table>';const cell=t.content.querySelector('td');
+ return '<div class="stf-det '+(cell?esc(cell.className):'')+'" data-col="'+esc(c.id)+'"><div class="stf-dl">'+esc(c.lb||'')+'</div><div class="stf-dv">'+(cell?cell.innerHTML:'')+'</div></div>'}).join('')+'</div>').join('');
+ return '<tr data-stfrow="'+esc(it.id)+'">'+fixed.map(c=>c.td(it,no)).join('')+'<td class="stf-details"><div class="stf-dw">'+fields+'</div></td></tr>'}
  return '<tr data-stfrow="'+esc(it.id)+'">'+C.map(c=>c.td(it,no)).join('')+'</tr>'}
 function stfTblOpen(C){return '<table class="stf-tbl'+(C.dense?' dense':'')+(C.stacked?' stacked':'')+'">'+stfColsHTML(C)+stfTheadHTML(C)}
 function stfSecHTML(c,i,count,cont){return '<div class="stf-sec" data-sec="'+c[0]+'"><span class="stf-sno">'+i+'</span><b>'+(c[0]==='perm'?'സ്ഥിര':c[0]==='temp'?'താൽക്കാലിക':c[1])+' ജീവനക്കാർ</b> <span class="en">('+c[2]+' staff)</span>'+(cont?' <i>(തുടർച്ച)</i>':'')+'<span class="stf-scnt">'+count+' പേർ</span></div>'}

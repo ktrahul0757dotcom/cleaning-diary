@@ -2932,3 +2932,38 @@ body.stfpf #printSheet.stfsheet img{max-height:none}
 .stf-a4 .stf-tbl td.ph{position:static;aspect-ratio:auto;border-radius:0;box-shadow:none;animation:none;overflow:visible;background:#fff}
 .stf-a4 .stf-tbl tbody tr:nth-child(even) td.ph{background:#f3f6fb}
 .stf-tbl.stacked th.no{padding-left:1px;padding-right:1px;font-size:10px}
+
+/* v122 (owner msg t455u): staff register print readable at a glance – row 1 headings and row 1 values share a navy tint, row 2 headings and
+   row 2 values share a sand tint, numbered colour strip on both, thick navy line between persons, clear column rules, small label above each value. */
+.stf-tbl td{border-color:#5d7598}
+.stf-tbl th{border-right-color:#8ea3c2}
+.stf-tbl.stacked tbody td{border-top:2px solid #1b365d;border-bottom:2px solid #1b365d}
+.stf-tbl.stacked tbody tr td.no,.stf-tbl.stacked tbody tr td.nm,.stf-a4 .stf-tbl.stacked tbody tr td.ph{background:#fff}
+.stf-tbl.stacked td.stf-details{background:#fff}
+.stf-gl{align-items:stretch}
+.stf-gl.r1{background:#e6ecf4}.stf-gl.r2{background:#f7eedb}
+.stf-tbl th .stf-gl.r1{background:#c3d1e6}.stf-tbl th .stf-gl.r2{background:#ead6a4}
+.stf-gl+.stf-gl,.stf-tbl th .stf-gl+.stf-gl{border-top:1px solid #5d7598}
+.stf-rm{display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:800;color:#fff;line-height:1;border-right:1px solid #5d7598}
+.stf-gl.r1>.stf-rm{background:#1b365d}.stf-gl.r2>.stf-rm{background:#8a5a12}
+.stf-hc,.stf-det{border-right:1px solid #5d7598}
+.stf-tbl th .stf-hc{color:#0b2440;font-weight:800}.stf-tbl th .stf-hc small{color:#33486a;font-weight:700}
+.stf-dl{font-size:8.6px;line-height:1.15;font-weight:700;color:#4a5f80;margin:0 0 1px;letter-spacing:0}
+.stf-det .stf-dv{color:#0b0f14}
+.stf-det.ins .stf-dv small{color:#1f2937}
+.stf-tbl:not(.stacked) tbody tr+tr td{border-top:2px solid #1b365d}
+/* v122: the shared print theme paints every table heading light and clears backgrounds inside headings – keep the staff register's own
+   heading colours (navy fixed headings, tinted ① ② rows, coloured markers) identical in native print, the PDF and A4 images */
+html body .pdfpage.pdfpage.pdfpage.pdfpage .stf-a4 table.stf-tbl th, html body.pf.pf #printSheet#printSheet#printSheet.stfsheet table.stf-tbl th{background:#1b365d!important;color:#fff!important;border-color:#1b365d!important;border-right-color:#8ea3c2!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage .stf-a4 table.stf-tbl th *, html body.pf.pf #printSheet#printSheet#printSheet.stfsheet table.stf-tbl th *{color:#fff!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage .stf-a4 table.stf-tbl th .stf-gl *, html body.pf.pf #printSheet#printSheet#printSheet.stfsheet table.stf-tbl th .stf-gl *{color:#0b2440!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage .stf-a4 table.stf-tbl th .stf-gl small, html body.pf.pf #printSheet#printSheet#printSheet.stfsheet table.stf-tbl th .stf-gl small{color:#33486a!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage .stf-a4 table.stf-tbl th .stf-gl.r1, html body.pf.pf #printSheet#printSheet#printSheet.stfsheet table.stf-tbl th .stf-gl.r1{background:#c3d1e6!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage .stf-a4 table.stf-tbl th .stf-gl.r2, html body.pf.pf #printSheet#printSheet#printSheet.stfsheet table.stf-tbl th .stf-gl.r2{background:#ead6a4!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage .stf-a4 table.stf-tbl th .stf-gl.r1>.stf-rm, html body.pf.pf #printSheet#printSheet#printSheet.stfsheet table.stf-tbl th .stf-gl.r1>.stf-rm{background:#1b365d!important;color:#fff!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage .stf-a4 table.stf-tbl th .stf-gl.r2>.stf-rm, html body.pf.pf #printSheet#printSheet#printSheet.stfsheet table.stf-tbl th .stf-gl.r2>.stf-rm{background:#8a5a12!important;color:#fff!important}
+html body .pdfpage.pdfpage.pdfpage.pdfpage .stf-a4 table.stf-tbl th .stf-hc, html body.pf.pf #printSheet#printSheet#printSheet.stfsheet table.stf-tbl th .stf-hc{background:transparent!important}
+/* v122: the two value rows always fill the whole person row (no blank strip when the name / photo cell is taller) */
+.stf-tbl.stacked th.stf-details,.stf-tbl.stacked td.stf-details{height:1px}
+.stf-dw{display:flex;flex-direction:column;height:100%;min-height:100%}
+.stf-dw>.stf-gl{flex:0 0 auto}.stf-dw>.stf-gl:last-child{flex:1 1 auto}
