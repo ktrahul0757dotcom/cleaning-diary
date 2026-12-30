@@ -137,6 +137,7 @@
     <button type="button" class="btn sa-open noprint" data-sa-open><svg class="ic"><use href="#i-bell"/></svg><span>🚨 തിരുവനന്തപുരം നഗരസഭ/ സർക്കിൾ / സ്ക്വാഡ് തല അധികാരികൾ – അലർട്ട് <small>Squad alert – WhatsApp</small></span></button>
     <button type="button" class="btn out lv-open noprint" data-lv-open><span>📝 ലീവ് അപേക്ഷ <small>Leave application – print / PDF</small></span></button>
     <button type="button" class="btn out seg-open noprint" data-seg-open><span>♻️ മാലിന്യ തരംതിരിവ് ചാർട്ട് <small>Segregation Chart – points, sacks, pickup, photos · print / PDF</small></span></button>
+    <button type="button" class="btn out stf-open noprint" data-stf-open><span>👥 ജീവനക്കാരുടെ വിവരങ്ങൾ <small>Staff details – add / edit · category-wise print / PDF</small></span></button>
     <div class="v104-qrow noprint"><button type="button" class="btn out sm" id="dashCalBtn"><span>📅 മാസ കലണ്ടർ <small class="en">(Calendar)</small></span></button><button type="button" class="btn out sm" id="dashWcoBtn"><span>✏️ വർക്ക് കണക്ക് തിരുത്താൻ <small class="en">(Edit counts)</small></span></button></div>
     <div id="wcDashWrap" class="noprint"></div>
     <div class="card filters noprint">
@@ -535,6 +536,52 @@
     <div class="row noprint"><button type="button" class="btn out" id="segBack"><svg class="ic"><use href="#i-left"/></svg>തിരികെ <span class="en">(Back)</span></button></div>
   </section>
 
+  <section id="v-stf" class="view">
+    <div class="pagehead noprint"><div><div class="eyebrow">ജീവനക്കാർ · Staff</div><h2 class="ph-title">👥 ജീവനക്കാരുടെ വിവരങ്ങൾ <span class="en">Staff Details Register</span></h2></div></div>
+    <p class="hint stf-intro noprint">സ്ഥിരം, താൽക്കാലികം, തുമ്പൂർമൂഴി, കുടുംബശ്രീ, ആന്റി മൊസ്ക്വിറ്റോ ജീവനക്കാരുടെ വിവരങ്ങൾ ഇവിടെ സൂക്ഷിക്കാം; ആവശ്യമുള്ളപ്പോൾ വിഭാഗം തിരിച്ച് പ്രിന്റ് ചെയ്യുകയോ PDF ആയി അയയ്ക്കുകയോ ചെയ്യാം. 🔒 ഈ വിവരങ്ങൾ ഈ ഫോണിൽ മാത്രമേ സൂക്ഷിക്കൂ – ഓൺലൈനിൽ എവിടെയും അയയ്ക്കില്ല; ബാക്കപ്പിൽ ഉൾപ്പെടും. <span class="en">(Stored only on this phone · included in Backup)</span></p>
+    <div class="stf-storewarn noprint" id="stfStoreWarn" hidden>⚠️ ഫോൺ സ്റ്റോറേജിൽ സേവ് ചെയ്യാനായില്ല. ബാക്കപ്പ് എടുക്കുക. <span class="en">(Could not save – please take a backup)</span></div>
+    <div id="stfListWrap" class="noprint">
+      <div class="stf-kpis" id="stfKpis"></div>
+      <div class="card stf-acts">
+        <button type="button" class="btn big" id="stfAdd"><span>➕ പുതിയ ജീവനക്കാരെ ചേർക്കുക <small>Add staff</small></span></button>
+        <button type="button" class="btn big out" id="stfPrintBtn"><span>🖨️ പ്രിന്റ് / PDF – വിഭാഗം തിരിച്ച് <small>Print · Share PDF · A4 images (category-wise)</small></span></button>
+        <button type="button" class="btn out" id="stfFieldsBtn"><span>➕ പുതിയ വിവരം/കോളം ചേർക്കുക <small>Add / rename / reorder / hide your own fields</small></span></button>
+        <input type="search" id="stfQ" lang="ml" maxlength="60" placeholder="🔍 പേര്, തസ്തിക, ID, മൊബൈൽ... തിരയുക (Search)" aria-label="തിരയുക (Search)">
+      </div>
+      <div id="stfList" class="stf-list"></div>
+      <details class="card more stf-fields" id="stfFieldsWrap"><summary>⚙️ നിങ്ങൾ ചേർത്ത വിവരങ്ങൾ / കോളങ്ങൾ <span class="en">(Your own fields)</span></summary>
+        <p class="hint">ഓർമ്മ വരുന്ന പുതിയ വിവരങ്ങൾ (ഉദാ: രക്തഗ്രൂപ്പ്, ബാങ്ക് അക്കൗണ്ട്) ഇവിടെ ചേർക്കാം. എല്ലാ ജീവനക്കാരുടെയും ഫോമിലും പ്രിന്റിലും പുതിയ കോളമായി വരും. പേര് മാറ്റാം, ക്രമം മാറ്റാം; ഒഴിവാക്കിയാൽ മറയ്ക്കുക മാത്രം ചെയ്യും – വിവരങ്ങൾ നഷ്ടപ്പെടില്ല. <span class="en">(Hiding never deletes data.)</span></p>
+        <div class="seg-add stf-fadd"><input type="text" id="stfNewField" lang="ml" maxlength="60" placeholder="ഉദാ: രക്തഗ്രൂപ്പ് (Blood group)" aria-label="പുതിയ വിവരത്തിന്റെ പേര്"><button type="button" class="btn" id="stfFieldAddBtn">➕ ചേർക്കുക</button></div>
+        <div id="stfFieldList" class="stf-flist"></div>
+      </details>
+    </div>
+    <div class="card stf-form noprint" id="stfForm" hidden>
+      <h3 class="stf-h" id="stfFormTitle">➕ പുതിയ ജീവനക്കാരെ ചേർക്കുക (Add staff)</h3>
+      <label class="f" for="stfName">പേര് <span class="en">(Name) *</span></label><input type="text" id="stfName" lang="ml" maxlength="80" autocomplete="off">
+      <label class="f" for="stfPost">തസ്തിക <span class="en">(Post / Designation)</span></label><input type="text" id="stfPost" lang="ml" maxlength="80" list="desigList2" autocomplete="off">
+      <label class="f" for="stfCat">വിഭാഗം <span class="en">(Category) *</span></label><select id="stfCat"><option value="perm">സ്ഥിരം (Permanent)</option><option value="temp">താൽക്കാലികം (Temporary)</option><option value="thum">തുമ്പൂർമൂഴി (Thumboormuzhi)</option><option value="kdm">കുടുംബശ്രീ (Kudumbashree)</option><option value="amq">ആന്റി മൊസ്ക്വിറ്റോ (Anti-Mosquito)</option></select>
+      <div class="stf-phbox" id="stfPhBox"></div>
+      <label class="f" for="stfEmp">Employer ID നമ്പർ <span class="en">(Employer ID number)</span></label><input type="text" id="stfEmp" maxlength="40" autocomplete="off">
+      <div class="row stf-dates">
+        <div><label class="f" for="stfDob">ജനന തീയതി <span class="en">(DOB)</span></label><input type="date" id="stfDob"></div>
+        <div><label class="f" for="stfDoj">ജോലിയിൽ ചേർന്ന തീയതി <span class="en">(DOJ)</span></label><input type="date" id="stfDoj"><p class="stf-w" id="stfW_doj" hidden></p></div>
+        <div><label class="f" for="stfDor">വിരമിക്കൽ തീയതി <span class="en">(Date of Retirement)</span></label><input type="date" id="stfDor"><p class="stf-w" id="stfW_dor" hidden></p></div>
+      </div>
+      <label class="f" for="stfAad">ആധാർ നമ്പർ <span class="en">(Aadhaar – 12 digits)</span></label><input type="text" id="stfAad" inputmode="numeric" maxlength="20" autocomplete="off"><p class="stf-w" id="stfW_aad" hidden></p>
+      <label class="f" for="stfPan">പാൻ നമ്പർ <span class="en">(PAN – e.g. ABCDE1234F)</span></label><input type="text" id="stfPan" maxlength="12" autocomplete="off" autocapitalize="characters"><p class="stf-w" id="stfW_pan" hidden></p>
+      <label class="f" for="stfMed">മെഡിസെപ് / ഹെൽത്ത് ഇൻഷുറൻസ് നമ്പർ <span class="en">(MEDISEP / Health insurance no.)</span></label><input type="text" id="stfMed" maxlength="40" autocomplete="off">
+      <div class="stf-insbox"><div class="f">ഇൻഷുറൻസ് നമ്പറുകൾ <span class="en">(Insurance numbers – add as many as needed)</span></div><div id="stfIns"></div>
+        <button type="button" class="btn out sm" id="stfInsAdd">➕ ഇൻഷുറൻസ് കൂടി ചേർക്കുക <small class="en">(Add insurance)</small></button></div>
+      <label class="f" for="stfPf">PF നമ്പർ <span class="en">(PF number)</span></label><input type="text" id="stfPf" maxlength="40" autocomplete="off">
+      <label class="f" for="stfPran">PRAN നമ്പർ <span class="en">(PRAN number)</span></label><input type="text" id="stfPran" inputmode="numeric" maxlength="20" autocomplete="off">
+      <label class="f" for="stfMob">മൊബൈൽ നമ്പർ <span class="en">(Mobile – 10 digits)</span></label><input type="tel" id="stfMob" inputmode="tel" maxlength="20" autocomplete="off"><p class="stf-w" id="stfW_mob" hidden></p>
+      <label class="f" for="stfAddr">വിലാസം <span class="en">(Address)</span></label><textarea id="stfAddr" lang="ml" maxlength="300" rows="3"></textarea>
+      <div id="stfCf" class="stf-cfbox"></div>
+      <label class="f" for="stfNote">കുറിപ്പ് <span class="en">(Note – optional)</span></label><textarea id="stfNote" lang="ml" maxlength="200" rows="2"></textarea>
+      <p class="hint">പേരും വിഭാഗവും മാത്രം നിർബന്ധം. ⚠️ മുന്നറിയിപ്പുകൾ ഉണ്ടെങ്കിലും സേവ് ചെയ്യാം. <span class="en">(Only name and category are required; warnings never block saving.)</span></p>
+      <div class="stf-fbtn"><button type="button" class="btn big" id="stfFormSave"><span>💾 സേവ് ചെയ്യുക <small>Save</small></span></button><button type="button" class="btn big out" id="stfFormCancel"><span>✕ റദ്ദാക്കുക <small>Cancel</small></span></button></div>
+    </div>
+  </section>
   <section id="v-route" class="view">
     <div class="pagehead"><div><div class="eyebrow">ക്രമീകരണം · Settings</div><h2 class="ph-title">സ്ഥിരം റൂട്ടുകൾ <span class="en">(My fixed routes)</span></h2></div><button class="btn sec sm" type="button" id="rtBack" style="flex:0 0 auto">← തിരികെ <span class="en">(Back)</span></button></div>
     <p class="hint" id="rtSync" style="margin:0 2px 8px"></p>
@@ -832,6 +879,27 @@
     <button type="button" class="btn out sm" id="segImg"><svg class="ic sm"><use href="#i-image"/></svg>A4 ചിത്രങ്ങൾ <span class="en">(A4 images)</span></button>
   </div>
   <div class="seg-prev" id="segPrev"></div>
+</div></div>
+<div class="modal v104-modal" id="stfModal"><div class="box v104-mbox stf-mbox">
+  <div class="v104-mhd noprint"><h3>👥 ജീവനക്കാരുടെ വിവരങ്ങൾ <span class="en" id="stfMTitle"></span></h3><button type="button" class="btn out sm" id="stfClose">✕</button></div>
+  <div class="stf-opts noprint" id="stfOpts">
+    <div class="stf-oh">പ്രിന്റിൽ ഉൾപ്പെടുത്തേണ്ട വിഭാഗങ്ങൾ <span class="en">(Categories to include)</span></div>
+    <div class="stf-ocats" id="stfOptCats"></div>
+    <div class="stf-otg">
+      <label class="stf-och"><input type="checkbox" id="stfOptPh"><span>📷 ഫോട്ടോ കാണിക്കുക <small class="en">(Show photos)</small></span></label>
+      <label class="stf-och"><input type="checkbox" id="stfOptSig"><span>✍️ ഒപ്പിനുള്ള ഭാഗം <small class="en">(Signature / attestation lines)</small></span></label>
+    </div>
+    <div class="stf-oh">പ്രിന്റിൽ ഉൾപ്പെടുത്തേണ്ട കോളങ്ങൾ <span class="en">(Columns to print – Name and Sl. No. always print)</span></div>
+    <div class="stf-ocats stf-ocols" id="stfOptCols"></div>
+    <label class="f" for="stfOptCircle">സർക്കിൾ <span class="en">(Circle on the letterhead)</span></label><input type="text" id="stfOptCircle" lang="ml" maxlength="80" list="circleList" autocomplete="off">
+  </div>
+  <div class="seg-mbtns noprint">
+    <button type="button" class="btn sm" id="stfPrint"><svg class="ic sm"><use href="#i-print"/></svg>പ്രിൻ്റ് <span class="en">(Print A4)</span></button>
+    <button type="button" class="btn sec sm" id="stfPdf"><svg class="ic sm"><use href="#i-share"/></svg>PDF ഷെയർ <span class="en">(Share PDF)</span></button>
+    <button type="button" class="btn out sm" id="stfPdfSave"><svg class="ic sm"><use href="#i-download"/></svg>PDF സേവ് <span class="en">(Save PDF)</span></button>
+    <button type="button" class="btn out sm" id="stfImg"><svg class="ic sm"><use href="#i-image"/></svg>A4 ചിത്രങ്ങൾ <span class="en">(A4 images)</span></button>
+  </div>
+  <div class="stf-prev" id="stfPrev"></div>
 </div></div>
 <script src="qrcode.js"></script>
 <script src="firebase-config.js"></script>

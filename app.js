@@ -1,4 +1,4 @@
-const APP_VER='v119';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v120';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4833,11 +4833,12 @@ async function msBuildPdf(){
 }
 
 /* ---- 5. One-Click Backup & Restore (Settings) ---- */
-const BK_PREFIXES=['rt.','lva.','bhWcl.','bhWco.','bhJd','wk.','rg.','sa.','bhSig','bhPhCaps','bhSeg.','bhOfName','bhWph.'];
+const BK_PREFIXES=['rt.','lva.','bhWcl.','bhWco.','bhJd','wk.','rg.','sa.','bhSig','bhPhCaps','bhSeg.','bhOfName','bhWph.','bhStaff.'];
 function bkCollectKeys(){const out={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k)continue;if(k.startsWith('bhSeg.__t.'))continue;if(BK_PREFIXES.some(p=>k===p||k.startsWith(p)))out[k]=localStorage.getItem(k)}
   try{if(typeof segMem!=='undefined')for(const [k,v] of Object.entries(segMem))if(k.startsWith('bhSeg.')&&!k.startsWith('bhSeg.__t.')&&typeof v==='string')out[k]=v}catch(_){}/* v114: include chart data + photos kept in IndexedDB when localStorage was full */
   try{for(const [k,v] of Object.entries(wcDur.mem))if(wcDurOwns(k)&&typeof v==='string')out[k]=v}catch(_){}
   try{if(typeof wphMem!=='undefined')for(const [k,o] of Object.entries(wphMem))if(o&&o.d)out['bhWph.'+k]=JSON.stringify(o)}catch(_){}/* v119: worker passport photos (IndexedDB) */
+  try{if(typeof stfItems!=='undefined'&&stfLoaded&&stfItems.length)out[STF_KEY]=stfPayload()}catch(_){}/* v120: staff register (IndexedDB) */
   return out}
 function bkRefreshMeta(){
   const box=$('#bkMeta');if(!box)return;
@@ -4847,7 +4848,7 @@ function bkRefreshMeta(){
   try{const h=JSON.parse(localStorage.getItem('bhSeg.hist')||'[]');const c=JSON.parse(localStorage.getItem('bhSeg.cur')||'null');box.innerHTML+='<span class="bk-chip">♻️ തരംതിരിവ് ചാർട്ട്: <b>'+((c&&c.points?c.points.length:0))+'</b> പോയിന്റ് · <b>'+(Array.isArray(h)?h.length:0)+'</b> സേവ്</span>'}catch(_){}/* v113 */
 }
 function bkBuildPayload(){return {app:'bhadram-ee-bhoomi',schema:1,ver:APP_VER,exportedAt:new Date().toISOString(),uid:wclUid(),data:bkCollectKeys()}}
-async function bkBuildPayloadReady(){try{await segReady();await segFlush()}catch(_){}try{await wphReady()}catch(_){}await wcDurReady();await wcDurFlush();if(wcDur.loadFail)throw new Error('Work count storage could not be read');return bkBuildPayload()}/* v114: wait for the IndexedDB chart copies + photos */
+async function bkBuildPayloadReady(){try{await segReady();await segFlush()}catch(_){}try{await wphReady()}catch(_){}try{await stfReady();await stfSaveP}catch(_){}await wcDurReady();await wcDurFlush();if(wcDur.loadFail)throw new Error('Work count storage could not be read');return bkBuildPayload()}/* v114: wait for the IndexedDB chart copies + photos */
 async function bkExport(){
   const payload=await bkBuildPayloadReady();
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
@@ -4858,7 +4859,7 @@ async function bkExport(){
   return payload;
 }
 /* v114: restore writes; bhSeg.* also goes to the IndexedDB copy so a full localStorage cannot lose restored charts / photos */
-function bkSet(k,v){if(typeof k==='string'&&k.startsWith('bhWph.')){try{const o=JSON.parse(v);if(o&&typeof o.d==='string'&&/^data:image\//.test(o.d)){void wphPut(k.slice(6),{n:String(o.n||'').slice(0,80),d:o.d,t:o.t||Date.now()})}}catch(_){}return}if(wcDurOwns(k)){wcDurSet(k,v);return}if(typeof k==='string'&&k.startsWith('bhSeg.')&&typeof segRawSet==='function'){void segRawSet(k,v);return}localStorage.setItem(k,v)}
+function bkSet(k,v){if(k==='bhStaff.list'){void stfRestoreMerge(v);return}/* v120: merge staff by id, never drop staff kept on this phone */if(typeof k==='string'&&k.startsWith('bhWph.')){try{const o=JSON.parse(v);if(o&&typeof o.d==='string'&&/^data:image\//.test(o.d)){void wphPut(k.slice(6),{n:String(o.n||'').slice(0,80),d:o.d,t:o.t||Date.now()})}}catch(_){}return}if(wcDurOwns(k)){wcDurSet(k,v);return}if(typeof k==='string'&&k.startsWith('bhSeg.')&&typeof segRawSet==='function'){void segRawSet(k,v);return}localStorage.setItem(k,v)}
 function bkSegGet(k){try{const v=segRawGet(k);if(v!=null)return v}catch(_){}return localStorage.getItem(k)}
 function bkRestoreFromObject(obj){
   if(!obj||typeof obj!=='object'||obj.app!=='bhadram-ee-bhoomi'||!obj.data||typeof obj.data!=='object'){
@@ -5707,3 +5708,246 @@ function initWphUi(){if(initWphUi.ok)return;initWphUi.ok=1;const a=document.getE
 try{initWphUi()}catch(_){}
 void wphReady();
 Object.assign(window.__app,{wphReady,wphGet,wphImg,wphPut,wphMem:()=>wphMem,wphCrop,wphSetFile,wphRemove,wphCandidates,renderWphCard,renderWphSelf,wphIsSelf,wphKeyOf,entryHTML,dailyEntryHTML});/* v119 */
+
+/* ===== v120 (owner msg t448u): ജീവനക്കാരുടെ വിവരങ്ങൾ (Staff Details Register) – all staff (സ്ഥിരം / താൽക്കാലികം / തുമ്പൂർമൂഴി /
+   കുടുംബശ്രീ / ആന്റി മൊസ്ക്വിറ്റോ) with IDs, dates, Aadhaar, PAN, insurance numbers, PF, PRAN, mobile, address. Kept ONLY on this phone
+   (IndexedDB 'bhadram-ee-bhoomi'/kv key bhStaff.list, small localStorage mirror when room) – never sent to the cloud. Included in Backup & Restore.
+   v120 also (owner msg t451u): a dedicated MEDISEP / health-insurance number, and custom fields Rahul adds himself (rename, reorder, hide – never loses data).
+   Print / PDF / A4 images: A4 landscape pages packed here so no row is ever cut, table header repeated on every page. ===== */
+const STF_KEY='bhStaff.list',STF_MAX=500,STF_INS_MAX=12;
+const STF_CATS=[['perm','സ്ഥിരം','Permanent'],['temp','താൽക്കാലികം','Temporary'],['thum','തുമ്പൂർമൂഴി','Thumboormuzhi'],['kdm','കുടുംബശ്രീ','Kudumbashree'],['amq','ആന്റി മൊസ്ക്വിറ്റോ','Anti-Mosquito']];
+const STF_TITLE='ജീവനക്കാരുടെ വിവരങ്ങൾ';
+var stfItems=[],stfT=0,stfLoaded=false,stfReadyP=null,stfSaveP=Promise.resolve(true),stfEditId='',stfPrevPages=null,stfBusy=false,stfOpt=null,stfStoreFail=false,stfFields=[],stfPrHide=[],stfFEdit='';
+const stfClean=(s,m=120)=>String(s==null?'':s).replace(/\s+/g,' ').trim().slice(0,m);
+const stfMl=(s,m=400)=>String(s==null?'':s).replace(/\r/g,'').split('\n').map(x=>x.replace(/[ \t]+/g,' ').trim()).filter(Boolean).join('\n').slice(0,m);
+const stfIso=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')?s:'';
+const stfDmy=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');return m?m[3]+'/'+m[2]+'/'+m[1]:''};
+const stfCatOf=id=>STF_CATS.find(c=>c[0]===id)||STF_CATS[0];
+function stfNorm(o){if(!o||typeof o!=='object')return null;const name=stfClean(o.name,80);if(!name)return null;
+  return {id:String(o.id||('s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6))).slice(0,40),name,post:stfClean(o.post,80),cat:STF_CATS.some(c=>c[0]===o.cat)?o.cat:'perm',
+    emp:stfClean(o.emp,40),dob:stfIso(o.dob),doj:stfIso(o.doj),dor:stfIso(o.dor),aad:stfClean(o.aad,20),pan:stfClean(o.pan,12).toUpperCase(),
+    ins:(Array.isArray(o.ins)?o.ins:[]).map(x=>({no:stfClean(x&&x.no,40),sc:stfClean(x&&x.sc,60)})).filter(x=>x.no||x.sc).slice(0,STF_INS_MAX),
+    med:stfClean(o.med,40),cf:stfCfNorm(o.cf),pf:stfClean(o.pf,40),pran:stfClean(o.pran,20),mob:stfClean(o.mob,20),addr:stfMl(o.addr,300),note:stfMl(o.note,200),c:+o.c||Date.now(),u:+o.u||+o.c||Date.now()}}
+function stfCfNorm(o){const r={};if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){const t=stfMl(v,200);if(k&&t)r[String(k).slice(0,40)]=t}return r}
+function stfFieldsNorm(a){const out=[],seen=new Set();for(const f of (Array.isArray(a)?a:[])){if(!f||!f.id||seen.has(String(f.id)))continue;const label=stfClean(f.label,60);if(!label)continue;seen.add(String(f.id));out.push({id:String(f.id).slice(0,40),label,hidden:!!f.hidden,c:+f.c||Date.now()})}return out.slice(0,40)}
+function stfLsRead(){try{const v=localStorage.getItem(STF_KEY);return v?JSON.parse(v):null}catch(_){return null}}
+function stfIdbGet(){return segDbOpen().then(db=>new Promise(res=>{try{const tx=db.transaction(DRAFT_STORE,'readonly');const rq=tx.objectStore(DRAFT_STORE).get(STF_KEY);tx.oncomplete=()=>res(rq.result);tx.onerror=tx.onabort=()=>res(null)}catch(_){res(null)}})).catch(()=>null)}
+function stfIdbPut(s){return segDbOpen().then(db=>new Promise(res=>{try{const tx=db.transaction(DRAFT_STORE,'readwrite');tx.objectStore(DRAFT_STORE).put(s,STF_KEY);tx.oncomplete=()=>res(true);tx.onerror=tx.onabort=()=>res(false)}catch(_){res(false)}})).catch(()=>false)}
+function stfReady(){if(stfReadyP)return stfReadyP;stfReadyP=stfIdbGet().then(v=>{let a=null;try{a=typeof v==='string'?JSON.parse(v):v}catch(_){}const b=stfLsRead();
+  const pick=[a,b].filter(x=>x&&Array.isArray(x.items)).sort((x,y)=>(+y.t||0)-(+x.t||0))[0];
+  if(pick){const m=new Map(stfItems.map(x=>[x.id,x]));for(const x of pick.items.map(stfNorm).filter(Boolean))if(!m.has(x.id))m.set(x.id,x);stfItems=[...m.values()];stfT=+pick.t||0;if(Array.isArray(pick.fields))stfFields=stfFieldsNorm(pick.fields);if(Array.isArray(pick.prHide))stfPrHide=pick.prHide.filter(x=>typeof x==='string').slice(0,80)}
+  stfLoaded=true}).catch(()=>{stfLoaded=true});return stfReadyP}
+function stfPayload(){return JSON.stringify({v:1,t:stfT||Date.now(),items:stfItems,fields:stfFields,prHide:stfPrHide})}
+/* save: IndexedDB first (survives a full localStorage); small mirror in localStorage when there is room */
+function stfSave(){stfT=Date.now();const s=stfPayload();
+  stfSaveP=stfSaveP.catch(()=>{}).then(async()=>{const okI=await stfIdbPut(s);let okL=false;try{localStorage.setItem(STF_KEY,s);okL=true}catch(_){try{localStorage.removeItem(STF_KEY)}catch(__){}}
+    stfStoreFail=!okI&&!okL;const w=document.getElementById('stfStoreWarn');if(w)w.hidden=!stfStoreFail;if(stfStoreFail)toast('⚠️ ഫോൺ സ്റ്റോറേജിൽ സേവ് ചെയ്യാനായില്ല – ബാക്കപ്പ് എടുക്കുക (Could not save – take a backup)',6000);return okI||okL});return stfSaveP}
+function stfAll(){return stfItems.slice()}
+function stfGet(id){return stfItems.find(x=>x.id===id)}
+async function stfUpsert(o){await stfReady();const old=stfGet(o&&o.id);if(old&&o&&o.cf)o=Object.assign({},o,{cf:Object.assign({},old.cf,o.cf)});/* hidden custom fields keep their values */const n=stfNorm(Object.assign({},old||{},o,{u:Date.now()}));if(!n)return null;const i=stfItems.findIndex(x=>x.id===n.id);
+  if(i>=0)stfItems[i]=n;else{if(stfItems.length>=STF_MAX){toast('⚠️ പരമാവധി '+STF_MAX+' പേർ');return null}stfItems.push(n)}const ok=await stfSave();return ok?n:null}
+async function stfDel(id){await stfReady();const before=stfItems.length;stfItems=stfItems.filter(x=>x.id!==id);if(stfItems.length===before)return false;return stfSave()}
+function stfMove(id,d){const L=stfItems,i=L.findIndex(x=>x.id===id);if(i<0)return;const cat=L[i].cat;let j=i+d;while(j>=0&&j<L.length&&L[j].cat!==cat)j+=d;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];void stfSave();stfRender()}
+/* backup restore: merge by id (newer edit wins), never drop staff kept on this phone */
+async function stfRestoreMerge(v){let inc=null;try{inc=JSON.parse(v)}catch(_){return}const arr=Array.isArray(inc)?inc:(inc&&Array.isArray(inc.items)?inc.items:null);if(!arr)return;
+  await stfReady();const m=new Map(stfItems.map(x=>[x.id,x]));for(const x of arr.map(stfNorm).filter(Boolean)){const c=m.get(x.id);if(!c||(x.u||0)>(c.u||0))m.set(x.id,x)}
+  stfItems=[...m.values()];if(inc&&Array.isArray(inc.fields)){const fm=new Map(stfFields.map(f=>[f.id,f]));for(const f of stfFieldsNorm(inc.fields))if(!fm.has(f.id))fm.set(f.id,f);stfFields=[...fm.values()]}
+  try{stfRenderFields()}catch(_){}await stfSave();try{if(document.getElementById('v-stf')?.classList.contains('active'))stfRender()}catch(_){}}
+/* validation hints (warnings only – never blocks saving) */
+const stfDig=s=>String(s||'').replace(/\D/g,'');
+function stfWarns(o){const w={};const a=stfDig(o.aad);if(o.aad&&a.length!==12)w.aad='ആധാർ നമ്പറിൽ 12 അക്കം വേണം (Aadhaar should have 12 digits) – ഇപ്പോൾ '+a.length;
+  if(o.pan&&!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(String(o.pan).toUpperCase().replace(/\s/g,'')))w.pan='പാൻ നമ്പർ ഉദാ: ABCDE1234F എന്ന രൂപത്തിലാണ് (PAN format: 5 letters, 4 digits, 1 letter)';
+  let m=stfDig(o.mob);if(m.length===12&&m.startsWith('91'))m=m.slice(2);if(o.mob&&m.length!==10)w.mob='മൊബൈൽ നമ്പറിൽ 10 അക്കം വേണം (Mobile should have 10 digits)';
+  if(o.dob&&o.doj&&o.doj<o.dob)w.doj='ജോലിയിൽ ചേർന്ന തീയതി ജനന തീയതിക്ക് മുമ്പാണ് (DOJ is before DOB)';
+  if(o.doj&&o.dor&&o.dor<o.doj)w.dor='വിരമിക്കൽ തീയതി ജോലിയിൽ ചേർന്ന തീയതിക്ക് മുമ്പാണ് (Retirement is before DOJ)';return w}
+function stfAadFmt(s,mask){const d=stfDig(s);if(d.length!==12)return mask&&d.length>4?'XXXX '+d.slice(-4):String(s||'');return mask?'XXXX XXXX '+d.slice(8):d.slice(0,4)+' '+d.slice(4,8)+' '+d.slice(8)}
+function stfPhKey(name){try{if(wphIsSelf(name,null))return 'self'}catch(_){}return wphKeyOf(name)}
+function stfPhoto(it){try{return wphGet(it.name,null)}catch(_){return null}}
+
+/* ---------- editor (mobile) ---------- */
+function stfInsRowHTML(x){return '<div class="stf-insr"><input type="text" data-insno maxlength="40" inputmode="text" placeholder="ഇൻഷുറൻസ് നമ്പർ (Policy no.)" value="'+esc(x.no||'')+'" aria-label="ഇൻഷുറൻസ് നമ്പർ"><input type="text" data-inssc lang="ml" maxlength="60" placeholder="പദ്ധതി / കമ്പനി (Scheme – optional)" value="'+esc(x.sc||'')+'" aria-label="ഇൻഷുറൻസ് പദ്ധതി / കമ്പനി"><button type="button" class="stf-x" data-insdel aria-label="ഈ ഇൻഷുറൻസ് നീക്കുക (Remove)">✕</button></div>'}
+function stfFormRead(){const v=id=>($('#'+id)||{}).value||'';return {id:stfEditId||undefined,name:v('stfName'),post:v('stfPost'),cat:v('stfCat'),emp:v('stfEmp'),dob:v('stfDob'),doj:v('stfDoj'),dor:v('stfDor'),aad:v('stfAad'),pan:v('stfPan'),
+  ins:$$('#stfIns .stf-insr').map(r=>({no:r.querySelector('[data-insno]').value,sc:r.querySelector('[data-inssc]').value})),med:v('stfMed'),cf:Object.fromEntries($$('#stfCf [data-cf]').map(e=>[e.dataset.cf,e.value])),pf:v('stfPf'),pran:v('stfPran'),mob:v('stfMob'),addr:v('stfAddr'),note:v('stfNote')}}
+function stfFormWarn(){const w=stfWarns(stfFormRead());for(const k of ['aad','pan','mob','doj','dor']){const e=$('#stfW_'+k);if(e){e.textContent=w[k]?'⚠️ '+w[k]:'';e.hidden=!w[k]}}}
+function stfFormPhoto(){const box=$('#stfPhBox');if(!box)return;const name=stfClean(($('#stfName')||{}).value,80);const o=name?stfPhoto({name}):null;
+  box.innerHTML='<div class="stf-phv">'+(o?'<img src="'+o.d+'" alt="" width="70" height="90">':'<span>ഫോട്ടോ ഇല്ല<br><small class="en">No photo</small></span>')+'</div><div class="stf-phb">'
+    +'<button type="button" class="btn out sm" data-stfph="cam"'+(name?'':' disabled')+'>📷 ക്യാമറ</button><button type="button" class="btn out sm" data-stfph="gal"'+(name?'':' disabled')+'>🖼️ ഗാലറി</button>'
+    +(o?'<button type="button" class="btn out sm" data-stfph="del">🗑️ നീക്കുക</button>':'')+'<p class="hint">ഓപ്ഷണൽ. പാസ്പോർട്ട് വലിപ്പത്തിൽ മുറിച്ചെടുക്കും; പേരിലൂടെ റിപ്പോർട്ടുകളിലെ ഫോട്ടോയുമായി ബന്ധിപ്പിക്കും. <span class="en">(Optional – passport size, shared with the worker photos by name)</span></p></div>'}
+function stfOpenForm(id){stfEditId=id||'';const it=id?stfGet(id):null;const o=it||{cat:($('#stfFormCatDef')||{}).value||'perm',ins:[]};
+  const set=(k,v)=>{const e=$('#'+k);if(e)e.value=v||''};set('stfName',o.name);set('stfPost',o.post);set('stfCat',o.cat||'perm');set('stfEmp',o.emp);set('stfDob',o.dob);set('stfDoj',o.doj);set('stfDor',o.dor);
+  set('stfAad',o.aad);set('stfMed',o.med);const cfb=$('#stfCf');if(cfb)cfb.innerHTML=stfFields.filter(f=>!f.hidden).map(f=>'<label class="f" for="stfCf_'+esc(f.id)+'">'+esc(f.label)+' <span class="en">(നിങ്ങൾ ചേർത്ത വിവരം)</span></label><textarea rows="1" lang="ml" maxlength="200" id="stfCf_'+esc(f.id)+'" data-cf="'+esc(f.id)+'">'+esc((o.cf||{})[f.id]||'')+'</textarea>').join('');set('stfPan',o.pan);set('stfPf',o.pf);set('stfPran',o.pran);set('stfMob',o.mob);set('stfAddr',o.addr);set('stfNote',o.note);
+  $('#stfIns').innerHTML=(o.ins&&o.ins.length?o.ins:[{no:'',sc:''}]).map(stfInsRowHTML).join('');
+  $('#stfFormTitle').textContent=it?'✏️ വിവരങ്ങൾ തിരുത്തുക (Edit staff)':'➕ പുതിയ ജീവനക്കാരെ ചേർക്കുക (Add staff)';
+  $('#stfForm').hidden=false;$('#stfListWrap').hidden=true;stfFormWarn();stfFormPhoto();window.scrollTo(0,0);setTimeout(()=>{try{$('#stfName').focus()}catch(_){}},50)}
+function stfCloseForm(){stfEditId='';$('#stfForm').hidden=true;$('#stfListWrap').hidden=false;stfRender()}
+async function stfFormSave(){const o=stfFormRead();if(!stfClean(o.name)){toast('⚠️ പേര് എഴുതുക (Enter the name)');try{$('#stfName').focus()}catch(_){}return null}
+  const r=await stfUpsert(o);if(!r)return null;const w=Object.keys(stfWarns(r)).length;toast('✅ സേവ് ചെയ്തു (Saved) – '+r.name+(w?' · ⚠️ ചില നമ്പറുകൾ പരിശോധിക്കുക':''),3200);stfCloseForm();return r}
+function stfMatch(it,q){if(!q)return true;q=q.toLowerCase();return [it.med,...Object.values(it.cf||{}),it.name,it.post,it.emp,it.mob,it.aad,it.pan,it.pf,it.pran,it.addr,stfCatOf(it.cat)[1],stfCatOf(it.cat)[2],...it.ins.map(x=>x.no+' '+x.sc)].some(s=>String(s||'').toLowerCase().includes(q))}
+function stfCardHTML(it,i,n){const o=stfPhoto(it);const w=Object.keys(stfWarns(it)).length;
+  const kv=(l,v)=>v?'<span><small>'+l+'</small> '+esc(v)+'</span>':'';
+  return '<div class="stf-card" data-stf="'+esc(it.id)+'"><div class="stf-cph">'+(o?'<img src="'+o.d+'" alt="" width="42" height="54">':'<span>'+esc(it.name.slice(0,1))+'</span>')+'</div>'
+    +'<div class="stf-cb"><b class="stf-cn">'+esc(it.name)+'</b>'+(it.post?'<div class="stf-cp">'+esc(it.post)+'</div>':'')
+    +'<div class="stf-ck">'+kv('ID',it.emp)+kv('📱',it.mob)+kv('ആധാർ',it.aad?stfAadFmt(it.aad,false):'')+kv('മെഡിസെപ്',it.med)+kv('ഇൻഷുറൻസ്',it.ins.length?it.ins.length+'':'')+stfFields.filter(f=>!f.hidden&&it.cf[f.id]).map(f=>kv(esc(f.label),it.cf[f.id])).join('')+'</div>'+(w?'<div class="stf-cw">⚠️ ചില നമ്പറുകൾ പരിശോധിക്കുക (check numbers)</div>':'')+'</div>'
+    +'<div class="stf-ct"><button type="button" data-stfup aria-label="മുകളിലേക്ക്"'+(i?'':' disabled')+'>▲</button><button type="button" data-stfdn aria-label="താഴേക്ക്"'+(i<n-1?'':' disabled')+'>▼</button><button type="button" data-stfed aria-label="തിരുത്തുക (Edit)">✏️</button><button type="button" class="del" data-stfdel aria-label="നീക്കം ചെയ്യുക (Delete)">🗑</button></div></div>'}
+function stfRender(){const L=$('#stfList');if(!L)return;const q=stfClean(($('#stfQ')||{}).value,60);
+  const k=$('#stfKpis');if(k)k.innerHTML=STF_CATS.map(c=>'<div class="stf-kpi"><b>'+stfItems.filter(x=>x.cat===c[0]).length+'</b><span>'+c[1]+'</span></div>').join('')+'<div class="stf-kpi tot"><b>'+stfItems.length+'</b><span>ആകെ</span></div>';
+  if(!stfItems.length){L.innerHTML='<div class="stf-empty">ഇതുവരെ ആരെയും ചേർത്തിട്ടില്ല. <b>➕ പുതിയ ജീവനക്കാരെ ചേർക്കുക</b> അമർത്തുക.<br><span class="en">No staff yet – tap Add staff.</span></div>';return}
+  let html='',hits=0;for(const c of STF_CATS){const all=stfItems.filter(x=>x.cat===c[0]);const g=all.filter(x=>stfMatch(x,q));if(!g.length)continue;hits+=g.length;
+    html+='<div class="stf-grp" data-cat="'+c[0]+'"><div class="stf-gh"><b>'+c[1]+'</b> <span class="en">('+c[2]+')</span><span class="stf-gc">'+all.length+' പേർ</span></div>'+g.map(x=>stfCardHTML(x,all.indexOf(x),all.length)).join('')+'</div>'}
+  L.innerHTML=hits?html:'<div class="stf-empty">"'+esc(q)+'" – ആരെയും കണ്ടില്ല (No match)</div>'}
+async function stfOpen(){await stfReady();try{await wphReady()}catch(_){}stfCloseFormSilent();stfRender();stfRenderFields();show('v-stf');const w=$('#stfStoreWarn');if(w)w.hidden=!stfStoreFail}
+function stfCloseFormSilent(){stfEditId='';const f=$('#stfForm');if(f)f.hidden=true;const l=$('#stfListWrap');if(l)l.hidden=false}
+function stfPickPhoto(cam){const name=stfClean(($('#stfName')||{}).value,80);if(!name){toast('⚠️ ആദ്യം പേര് എഴുതുക (Enter the name first)');return}
+  const i=document.createElement('input');i.type='file';i.accept='image/*';if(cam)i.setAttribute('capture','user');i.style.display='none';i.id='stfPhIn';
+  i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(f){await wphSetFile(stfPhKey(name),name,f);stfFormPhoto()}};document.body.appendChild(i);i.click();
+  setTimeout(()=>{try{if(i.isConnected&&!(i.files&&i.files.length))i.remove()}catch(_){}},120000)}
+
+/* ---------- Rahul's own fields (t451u): add, rename, reorder, hide (never deletes data) ---------- */
+function stfFieldUsed(id){return stfItems.filter(x=>x.cf&&x.cf[id]).length}
+async function stfFieldAdd(label){await stfReady();label=stfClean(label,60);if(!label){toast('⚠️ വിവരത്തിന്റെ പേര് എഴുതുക (Enter a field name)');return null}
+  const ex=stfFields.find(f=>f.label.toLowerCase()===label.toLowerCase());if(ex){if(ex.hidden){ex.hidden=false;await stfSave();stfRenderFields();toast('↩️ "'+label+'" തിരികെ കൊണ്ടുവന്നു (Restored)');return ex}toast('⚠️ "'+label+'" ഇതിനകം ഉണ്ട് (Already exists)');return null}
+  if(stfFields.length>=40){toast('⚠️ പരമാവധി 40');return null}const f={id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),label,hidden:false,c:Date.now()};stfFields.push(f);await stfSave();stfRenderFields();toast('✅ പുതിയ വിവരം ചേർത്തു: '+label);return f}
+async function stfFieldRename(id,label){const f=stfFields.find(x=>x.id===id);label=stfClean(label,60);if(!f||!label)return false;f.label=label;await stfSave();stfRenderFields();return true}
+function stfFieldMove(id,d){const L=stfFields.filter(f=>!f.hidden),i=L.findIndex(f=>f.id===id),j=i+d;if(i<0||j<0||j>=L.length)return;const a=stfFields.indexOf(L[i]),b=stfFields.indexOf(L[j]);[stfFields[a],stfFields[b]]=[stfFields[b],stfFields[a]];void stfSave();stfRenderFields()}
+async function stfFieldHide(id,noAsk){const f=stfFields.find(x=>x.id===id);if(!f)return false;const n=stfFieldUsed(id);
+  if(!noAsk&&!await ask('"'+f.label+'" – ഈ വിവരം / കോളം ഒഴിവാക്കണോ?\nഇത് ഫോമിൽ നിന്നും പ്രിന്റിൽ നിന്നും മറയ്ക്കും മാത്രം. '+n+' പേരുടെ ഈ വിവരം നഷ്ടപ്പെടില്ല – "↩️ തിരികെ" അമർത്തിയാൽ വീണ്ടും കാണാം.\n(This only hides the field; data is kept and can be restored.)',{yes:'മറയ്ക്കുക'}))return false;
+  f.hidden=true;await stfSave();stfRenderFields();toast('🙈 മറച്ചു (Hidden) – '+f.label+' · വിവരങ്ങൾ സുരക്ഷിതം');return true}
+async function stfFieldUnhide(id){const f=stfFields.find(x=>x.id===id);if(!f)return false;f.hidden=false;await stfSave();stfRenderFields();return true}
+/* permanent removal only for a hidden field that no staff has any value for */
+async function stfFieldPurge(id){const f=stfFields.find(x=>x.id===id);if(!f||!f.hidden||stfFieldUsed(id))return false;if(!await ask('"'+f.label+'" – സ്ഥിരമായി നീക്കം ചെയ്യണോ? (ആരുടെയും വിവരം ഇതിൽ ഇല്ല)',{yes:'നീക്കം ചെയ്യുക',danger:true}))return false;
+  stfFields=stfFields.filter(x=>x.id!==id);stfPrHide=stfPrHide.filter(x=>x!=='cf:'+id);await stfSave();stfRenderFields();return true}
+function stfRenderFields(){const L=$('#stfFieldList');if(!L)return;const vis=stfFields.filter(f=>!f.hidden),hid=stfFields.filter(f=>f.hidden);
+  L.innerHTML=(vis.length?vis.map((f,i)=>'<div class="stf-fr" data-fid="'+esc(f.id)+'">'+(stfFEdit===f.id?'<input type="text" lang="ml" maxlength="60" data-fren value="'+esc(f.label)+'" aria-label="പുതിയ പേര്"><button type="button" class="btn sm" data-frensave>💾</button><button type="button" class="btn out sm" data-frencancel>✕</button>'
+      :'<b>'+esc(f.label)+'</b><small>'+stfFieldUsed(f.id)+' പേർക്ക് വിവരം</small><span class="stf-ft"><button type="button" data-fup aria-label="മുകളിലേക്ക്"'+(i?'':' disabled')+'>▲</button><button type="button" data-fdn aria-label="താഴേക്ക്"'+(i<vis.length-1?'':' disabled')+'>▼</button><button type="button" data-fed aria-label="പേര് മാറ്റുക (Rename)">✏️</button><button type="button" data-fhide aria-label="ഒഴിവാക്കുക / മറയ്ക്കുക (Hide)">🙈</button></span>')+'</div>').join('')
+    :'<p class="hint">നിങ്ങൾ ചേർത്ത വിവരങ്ങൾ ഇവിടെ കാണാം. <span class="en">(Your own fields appear here.)</span></p>')
+    +(hid.length?'<div class="stf-fhh">🙈 മറച്ചവ <span class="en">(Hidden – data kept)</span></div>'+hid.map(f=>{const n=stfFieldUsed(f.id);return '<div class="stf-fr hid" data-fid="'+esc(f.id)+'"><b>'+esc(f.label)+'</b><small>'+n+' പേർക്ക് വിവരം</small><span class="stf-ft"><button type="button" class="btn out sm" data-funhide>↩️ തിരികെ</button>'+(n?'':'<button type="button" class="btn out sm" data-fpurge>🗑 നീക്കുക</button>')+'</span></div>'}).join(''):'')}
+
+/* ---------- A4 landscape register (print / PDF / images) ---------- */
+const STF_PW=1123,STF_PH=794,STF_BODY=706;
+function stfOptDefault(){const has=STF_CATS.filter(c=>stfItems.some(x=>x.cat===c[0])).map(c=>c[0]);return {cats:has.length?has:STF_CATS.map(c=>c[0]),photo:stfItems.some(x=>stfPhoto(x)),sig:true,circle:lvaCircleText(JDC.circle||''),hide:[]}}/* t452u: every field selected by default; numbers always printed in full */
+function stfOptRead(){const o=stfOpt||stfOptDefault();const m=$('#stfModal');if(!m)return o;
+  const cats=$$('#stfOptCats input[data-cat]').filter(x=>x.checked).map(x=>x.dataset.cat);return {cats,photo:!!($('#stfOptPh')||{}).checked,sig:!!($('#stfOptSig')||{}).checked,circle:stfClean(($('#stfOptCircle')||{}).value,80)||o.circle,hide:$$('#stfOptCols input[data-col]').length?$$('#stfOptCols input[data-col]').filter(x=>!x.checked).map(x=>x.dataset.col):(o.hide||[])}}
+const STF_COLS=[['emp','Employer ID','',72],['dob','ജനന തീയതി','DOB',64],['doj','ചേർന്ന തീയതി','DOJ',64],['dor','വിരമിക്കൽ തീയതി','Retirement',64],['aad','ആധാർ നമ്പർ','Aadhaar',102],['pan','പാൻ നമ്പർ','PAN',88],['med','മെഡിസെപ് / ഹെൽത്ത്','MEDISEP / Health ins.',88],['ins','ഇൻഷുറൻസ് നമ്പർ','Other insurance',112],['pf','PF നമ്പർ','',84],['pran','PRAN നമ്പർ','',92],['mob','മൊബൈൽ','Mobile',82],['addr','വിലാസം','Address',124]];
+const STF_AV=1067;
+/* print columns: fixed No. + Name; built-in columns can be left out of print; Rahul's own fields become extra columns. Widths always add up to the page width
+   (long text wraps inside its cell – nothing is ever cut). */
+function stfColumns(opt,ph){const hide=new Set(opt.hide||[]);const na='<span class="stf-na">–</span>',d=x=>x?esc(x):na,dd=iso=>{const t=stfDmy(iso);return t?esc(t).replace(/\//g,'/<wbr>'):na};
+  const C=[{id:'no',w:30,fx:1,th:'ക്രമ<br>നം.',td:(it,no)=>'<td class="no">'+no+'</td>'}];
+  if(ph)C.push({id:'ph',w:44,fx:1,th:'ഫോട്ടോ',td:it=>{const o=stfPhoto(it);return '<td class="ph">'+(o?'<img src="'+o.d+'" alt="" width="34" height="44">':'')+'</td>'}});
+  C.push({id:'nm',w:130,th:'പേര് / തസ്തിക<small>Name / Post</small>',td:it=>'<td class="nm"><b>'+esc(it.name)+'</b>'+(it.post?'<div class="pst">'+esc(it.post)+'</div>':'')+(it.note?'<div class="unote">കുറിപ്പ്: '+esc(it.note).replace(/\n/g,'<br>')+'</div>':'')+'</td>'});
+  const TD={emp:it=>'<td>'+d(it.emp)+'</td>',dob:it=>'<td class="dt">'+dd(it.dob)+'</td>',doj:it=>'<td class="dt">'+dd(it.doj)+'</td>',dor:it=>'<td class="dt">'+dd(it.dor)+'</td>',
+    aad:it=>'<td class="num">'+d(it.aad?stfAadFmt(it.aad,false):'')+'</td>',pan:it=>'<td class="num">'+d(it.pan)+'</td>',med:it=>'<td class="num">'+d(it.med)+'</td>',
+    ins:it=>'<td class="ins">'+(it.ins.length?it.ins.map(x=>'<div>'+esc(x.no||'—')+(x.sc?' <small>('+esc(x.sc)+')</small>':'')+'</div>').join(''):na)+'</td>',
+    pf:it=>'<td class="num">'+d(it.pf)+'</td>',pran:it=>'<td class="num">'+d(it.pran)+'</td>',mob:it=>'<td class="num">'+d(it.mob)+'</td>',
+    addr:it=>'<td class="ad">'+(it.addr?esc(it.addr).replace(/\n/g,'<br>'):na)+'</td>'};
+  for(const [id,ml,en,w] of STF_COLS)if(!hide.has(id))C.push({id,w,th:ml+(en?'<small>'+en+'</small>':''),td:TD[id]});
+  for(const f of stfFields)if(!f.hidden&&!hide.has('cf:'+f.id))C.push({id:'cf:'+f.id,w:96,th:esc(f.label),td:it=>'<td class="cf">'+(it.cf[f.id]?esc(it.cf[f.id]).replace(/\n/g,'<br>'):na)+'</td>'});
+  const fx=C.filter(c=>c.fx).reduce((a,c)=>a+c.w,0),fl=C.filter(c=>!c.fx).reduce((a,c)=>a+c.w,0)||1;const k=(STF_AV-fx)/fl;let used=0;
+  C.forEach(c=>{c.px=c.fx?c.w:Math.floor(c.w*k);used+=c.px});C[C.length-1].px+=STF_AV-used;C.dense=k<0.75;return C}
+function stfColsHTML(C){return '<colgroup>'+C.map(c=>'<col style="width:'+c.px+'px">').join('')+'</colgroup>'}
+function stfTheadHTML(C){return '<thead><tr>'+C.map(c=>'<th'+(c.id==='no'?' class="no"':'')+' data-col="'+esc(c.id)+'">'+c.th+'</th>').join('')+'</tr></thead>'}
+function stfRowHTML(it,no,C){return '<tr data-stfrow="'+esc(it.id)+'">'+C.map(c=>c.td(it,no)).join('')+'</tr>'}
+function stfTblOpen(C){return '<table class="stf-tbl'+(C.dense?' dense':'')+'">'+stfColsHTML(C)+stfTheadHTML(C)}
+function stfSecHTML(c,i,count,cont){return '<div class="stf-sec" data-sec="'+c[0]+'"><span class="stf-sno">'+i+'</span><b>'+c[1]+' ജീവനക്കാർ</b> <span class="en">('+c[2]+' staff)</span>'+(cont?' <i>(തുടർച്ച)</i>':'')+'<span class="stf-scnt">'+count+' പേർ</span></div>'}
+function stfHeadHTML(opt,secs){const tot=secs.reduce((s,x)=>s+x.items.length,0);
+  return '<div class="stf-lh"><div class="stf-corp">തിരുവനന്തപുരം നഗരസഭ</div><div class="stf-dept">പൊതുജനാരോഗ്യ വിഭാഗം · '+esc(opt.circle)+'</div><div class="stf-ttl">'+STF_TITLE+' <span>(Staff Details Register)</span></div></div>'
+    +'<table class="stf-meta"><tr><th>സർക്കിൾ</th><td>'+esc(opt.circle)+'</td><th>തയ്യാറാക്കിയ തീയതി</th><td>'+esc(stfDmy(today()))+'</td><th>ആകെ ജീവനക്കാർ</th><td><b>'+tot+'</b></td></tr>'
+    +'<tr><th>വിഭാഗങ്ങൾ</th><td colspan="5">'+secs.map((x,i)=>(i+1)+'. '+x.c[1]+' – <b>'+x.items.length+'</b>').join(' &nbsp;·&nbsp; ')+'</td></tr></table>'
+    +'<div class="stf-conf">ഔദ്യോഗിക ആവശ്യത്തിന് മാത്രം · For official use only</div>'}
+function stfSigHTML(opt){const p=(()=>{try{return lvaProfile()}catch(_){return {}}})();const nm=ofName()||p.name||'';
+  return '<div class="stf-sigs"><div><div class="ln"></div><b>സാക്ഷ്യപ്പെടുത്തിയത്</b><span>പബ്ലിക് ഹെൽത്ത് ഇൻസ്പെക്ടർ / സീനിയർ PHI</span><span>'+esc(opt.circle)+'</span></div>'
+    +'<div><div class="ln"></div><b>തയ്യാറാക്കിയത്: '+esc(nm)+'</b><span>'+esc(p.desig||'')+'</span><span>'+esc(opt.circle)+'</span></div></div>'}
+function stfRunHTML(opt){return '<div class="stf-run"><span>തിരുവനന്തപുരം നഗരസഭ · '+STF_TITLE+'</span><span>'+esc(opt.circle)+' · തീയതി: '+esc(stfDmy(today()))+'</span></div>'}
+function stfPageHTML(inner,i,n,gen){return '<div class="stf-a4"><div class="stf-body">'+inner+'</div><div class="stf-foot"><div class="stf-fl"><span>ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം · തയ്യാറാക്കിയത്: '+esc(gen)+'</span><span>STAFF-'+esc(today().replace(/-/g,''))+' · പേജ് '+i+' / '+n+'</span></div><div class="stf-diary">'+esc(DIARY_FOOT)+'</div></div></div>'}
+function stfSections(opt){return STF_CATS.filter(c=>opt.cats.includes(c[0])).map(c=>({c,items:stfItems.filter(x=>x.cat===c[0])}))}
+async function stfPaginate(opt){opt=Object.assign(stfOptDefault(),opt||{});try{if(document.fonts&&document.fonts.ready)await document.fonts.ready}catch(_){}
+  const secs=stfSections(opt);const ph=!!opt.photo&&secs.some(s=>s.items.some(x=>stfPhoto(x)));const C=stfColumns(opt,ph);
+  const host=document.createElement('div');host.className='stf-a4 stf-meas';host.innerHTML='<div class="stf-body"></div>';document.body.appendChild(host);const body=host.firstChild;
+  const meas=html=>{const d=document.createElement('div');d.style.display='flow-root';d.innerHTML=html;body.appendChild(d);const h=d.getBoundingClientRect().height;d.remove();return Math.ceil(h)};
+  let headH,runH,sigH,secH,thH,nilH;const rowH={};
+  try{headH=meas(stfHeadHTML(opt,secs));runH=meas(stfRunHTML(opt));sigH=opt.sig?meas(stfSigHTML(opt)):0;secH=meas(stfSecHTML(STF_CATS[0],1,99,true));nilH=meas('<div class="stf-nil">ഈ വിഭാഗത്തിൽ ആരെയും ചേർത്തിട്ടില്ല</div>');
+    const t=document.createElement('div');t.innerHTML=stfTblOpen(C)+'<tbody>'+secs.flatMap(s=>s.items).map((x,i)=>stfRowHTML(x,i+1,C)).join('')+'</tbody></table>';body.appendChild(t);
+    thH=Math.ceil(t.querySelector('thead').getBoundingClientRect().height)+2;t.querySelectorAll('tbody tr').forEach(tr=>{rowH[tr.dataset.stfrow]=Math.ceil(tr.getBoundingClientRect().height)+1});t.remove()}finally{host.remove()}
+  const GAP=10;const pages=[];let cur=[],avail=STF_BODY-headH-GAP,tbl=null;
+  const flush=()=>{pages.push(cur);cur=[];tbl=null;avail=STF_BODY-runH};
+  secs.forEach((s,si)=>{const no=si+1;
+    if(!s.items.length){if(cur.length&&secH+nilH+GAP>avail)flush();cur.push({html:stfSecHTML(s.c,no,0,false)+'<div class="stf-nil">ഈ വിഭാഗത്തിൽ ആരെയും ചേർത്തിട്ടില്ല</div>'});avail-=secH+nilH+GAP;return}
+    s.items.forEach((x,ri)=>{const h=rowH[x.id]||40;
+      if(!tbl){const need=secH+thH+h+GAP;if(cur.length&&need>avail)flush();tbl={sec:s.c,no,count:s.items.length,cont:ri>0,rows:[]};cur.push(tbl);avail-=secH+thH+GAP}
+      else if(h>avail){flush();tbl={sec:s.c,no,count:s.items.length,cont:true,rows:[]};cur.push(tbl);avail-=secH+thH+GAP}
+      tbl.rows.push(stfRowHTML(x,ri+1,C));avail-=h});
+    tbl=null});
+  if(opt.sig){if(cur.length&&sigH+GAP>avail)flush();cur.push({html:stfSigHTML(opt)});avail-=sigH}
+  if(cur.length||!pages.length)pages.push(cur);
+  const gen=fmtGen(new Date()),n=pages.length;
+  const out=pages.map((pg,i)=>stfPageHTML((i?stfRunHTML(opt):stfHeadHTML(opt,secs))+pg.map(b=>'<div class="stf-blk">'+(b.rows?stfSecHTML(b.sec,b.no,b.count,b.cont)+stfTblOpen(C)+'<tbody>'+b.rows.join('')+'</tbody></table>':b.html)+'</div>').join(''),i+1,n,gen));
+  out.__opt=opt;out.__cols=C.map(c=>c.id);return out}
+function stfScale(){const p=$('#stfPrev');if(!p)return;const w=Math.max(240,(p.clientWidth||340)-16);const sc=Math.min(1,w/STF_PW);
+  p.querySelectorAll('.stf-pgw').forEach(x=>{x.style.width=Math.ceil(STF_PW*sc)+'px';x.style.height=Math.ceil(STF_PH*sc)+'px';const a=x.firstChild;if(a)a.style.transform='scale('+sc+')'})}
+function stfOptPaint(){const o=stfOpt;const box=$('#stfOptCats');if(!box)return;
+  box.innerHTML=STF_CATS.map(c=>{const n=stfItems.filter(x=>x.cat===c[0]).length;return '<label class="stf-och"><input type="checkbox" data-cat="'+c[0]+'"'+(o.cats.includes(c[0])?' checked':'')+'><span>'+c[1]+' <small class="en">('+c[2]+')</small> <b>'+n+'</b></span></label>'}).join('');
+  const cb=$('#stfOptCols');if(cb){const hs=new Set(o.hide||[]);cb.innerHTML=STF_COLS.map(c=>[c[0],c[1]]).concat(stfFields.filter(f=>!f.hidden).map(f=>['cf:'+f.id,esc(f.label)+' ✦'])).map(([id,l])=>'<label class="stf-och"><input type="checkbox" data-col="'+esc(id)+'"'+(hs.has(id)?'':' checked')+'><span>'+l+'</span></label>').join('')}
+  $('#stfOptPh').checked=!!o.photo;$('#stfOptSig').checked=!!o.sig;$('#stfOptCircle').value=o.circle}
+async function stfRefreshPrev(){stfOpt=stfOptRead();const pv=$('#stfPrev');if(!stfOpt.cats.length){stfPrevPages=null;pv.innerHTML='<p class="hint" style="padding:20px">⚠️ ഒരു വിഭാഗമെങ്കിലും തിരഞ്ഞെടുക്കുക (Select at least one category)</p>';return null}
+  pv.innerHTML='<p class="hint" style="padding:20px">⏳ തയ്യാറാക്കുന്നു...</p>';const pages=await stfPaginate(stfOpt);stfPrevPages=pages;pv.innerHTML=pages.map(h=>'<div class="stf-pgw">'+h+'</div>').join('');
+  const ti=$('#stfMTitle');if(ti)ti.textContent=pages.length+' പേജ്';setTimeout(stfScale,30);return pages}
+async function stfOpenPrint(opt){await stfReady();try{await wphReady()}catch(_){}await stfSaveP;stfOpt=Object.assign(stfOptDefault(),opt||{});const m=$('#stfModal');if(!m)return;m.classList.add('show');stfOptPaint();return stfRefreshPrev()}
+async function stfPages(){if(!stfPrevPages)await stfRefreshPrev();if(!stfPrevPages)throw new Error('no category');return stfPrevPages}
+function stfEndPrint(){document.body.classList.remove('pf','stfpf');const st=$('#stfPageCss');if(st)st.remove();const ps=$('#printSheet');if(ps&&ps.classList.contains('stfsheet')){ps.innerHTML='';ps.className=''}}
+async function stfPrint(){let pages;try{pages=await stfPages()}catch(_){toast('⚠️ ഒരു വിഭാഗമെങ്കിലും തിരഞ്ഞെടുക്കുക');return null}let ps=$('#printSheet');if(!ps){ps=document.createElement('div');ps.id='printSheet';document.body.appendChild(ps)}
+  ps.className='stfsheet';ps.innerHTML=pages.join('');document.body.classList.add('pf','stfpf');
+  let st=$('#stfPageCss');if(!st){st=document.createElement('style');st.id='stfPageCss';document.head.appendChild(st)}
+  st.textContent='@media print{@page{size:A4 landscape;margin:0;@top-left{content:none}@top-center{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}}}';
+  if(window.__pdfSilent)return pages;
+  const done=()=>{stfEndPrint();window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);print();return pages}
+async function stfRaster(pages,each){await Promise.all([loadScript('vendor/html2canvas.min.js'),loadScript('vendor/jspdf.umd.min.js')]);
+  const box=document.createElement('div');box.className='stf-pdfbox';document.body.appendChild(box);
+  try{for(let i=0;i<pages.length;i++){box.innerHTML=pages[i];try{if(document.fonts&&document.fonts.ready)await document.fonts.ready}catch(_){}
+      await Promise.all([...box.querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):0));
+      const cv=await window.html2canvas(box.firstChild,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false,width:STF_PW,height:STF_PH,windowWidth:1280});
+      await each(cv,i,pages.length);cv.width=cv.height=0}}
+  finally{box.remove()}}
+function stfBase(){return 'Staff-Details-'+today()}
+async function stfBuildPdf(){const pages=await stfPages();let pdf=null;
+  await stfRaster(pages,async cv=>{if(!pdf){const {jsPDF}=window.jspdf;pdf=new jsPDF({orientation:'l',unit:'mm',format:'a4',compress:true})}else pdf.addPage('a4','l');pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',0,0,297,210)});
+  const name=stfBase()+'.pdf';const blob=pdf.output('blob');return {file:new File([blob],name,{type:'application/pdf'}),blob,name,title:STF_TITLE+' '+stfDmy(today()),pages:pdf.getNumberOfPages(),pdf}}
+async function stfBuildImages(){const pages=await stfPages();const out=[];const base=stfBase();
+  await stfRaster(pages,async(cv,i,n)=>{const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.92));out.push(new File([blob],base+'-page-'+pad(i+1)+'-of-'+pad(n)+'.jpg',{type:'image/jpeg'}))});window.__lastStfImgs=out;return out}
+async function stfAct(kind,btn){if(stfBusy)return;stfBusy=true;if(btn)btn.disabled=true;
+  try{if(kind==='img'){const f=await stfBuildImages();await shareImages(f,btn,STF_TITLE);return f}
+    const r=await stfBuildPdf();window.__lastStfPdf=r;if(window.__pdfSilent)return r;if(kind==='save')downloadPdf(r);else await sharePdf(r,'#'+(btn&&btn.id||'stfPdf'),STF_TITLE);return r}
+  catch(e){toast('⚠️ '+(String(e&&e.message)==='no category'?'ഒരു വിഭാഗമെങ്കിലും തിരഞ്ഞെടുക്കുക':'PDF തയ്യാറാക്കാനായില്ല (Could not build)'));return null}
+  finally{stfBusy=false;if(btn)btn.disabled=false}}
+function stfBind(){const v=$('#v-stf');if(!v||stfBind.ok)return;stfBind.ok=1;
+  document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('[data-stf-open]')){ev.preventDefault();void stfOpen()}});
+  $('#stfAdd').onclick=()=>stfOpenForm('');$('#stfPrintBtn').onclick=()=>void stfOpenPrint();
+  $('#stfQ').addEventListener('input',()=>stfRender());
+  $('#stfFieldsBtn').onclick=()=>{const d=$('#stfFieldsWrap');d.open=true;try{d.scrollIntoView({block:'start'})}catch(_){}setTimeout(()=>{try{$('#stfNewField').focus()}catch(_){}},60)};
+  $('#stfFieldAddBtn').onclick=async()=>{const i=$('#stfNewField');if(await stfFieldAdd(i.value))i.value=''};
+  $('#stfNewField').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('#stfFieldAddBtn').click()}});
+  $('#stfFieldList').addEventListener('click',async ev=>{const r=ev.target.closest('[data-fid]');if(!r)return;const id=r.dataset.fid;
+    if(ev.target.closest('[data-fup]'))return stfFieldMove(id,-1);if(ev.target.closest('[data-fdn]'))return stfFieldMove(id,1);
+    if(ev.target.closest('[data-fed]')){stfFEdit=id;stfRenderFields();setTimeout(()=>{try{$('#stfFieldList [data-fren]').focus()}catch(_){}},30);return}
+    if(ev.target.closest('[data-frencancel]')){stfFEdit='';stfRenderFields();return}
+    if(ev.target.closest('[data-frensave]')){const v=r.querySelector('[data-fren]').value;stfFEdit='';if(!await stfFieldRename(id,v))stfRenderFields();return}
+    if(ev.target.closest('[data-fhide]'))return void stfFieldHide(id);if(ev.target.closest('[data-funhide]'))return void stfFieldUnhide(id);if(ev.target.closest('[data-fpurge]'))return void stfFieldPurge(id)});
+  $('#stfFormSave').onclick=()=>void stfFormSave();$('#stfFormCancel').onclick=()=>stfCloseForm();
+  $('#stfInsAdd').onclick=()=>{const b=$('#stfIns');if(b.children.length>=STF_INS_MAX){toast('⚠️ പരമാവധി '+STF_INS_MAX);return}b.insertAdjacentHTML('beforeend',stfInsRowHTML({}));const l=b.lastElementChild;try{l.querySelector('input').focus()}catch(_){}};
+  $('#stfIns').addEventListener('click',ev=>{const d=ev.target.closest('[data-insdel]');if(!d)return;const r=d.closest('.stf-insr');const b=$('#stfIns');if(b.children.length>1)r.remove();else r.querySelectorAll('input').forEach(i=>i.value='')});
+  $('#stfForm').addEventListener('input',ev=>{if(ev.target.id==='stfPan'){const p=ev.target.selectionStart;ev.target.value=ev.target.value.toUpperCase();try{ev.target.setSelectionRange(p,p)}catch(_){}}stfFormWarn();if(ev.target.id==='stfName'){clearTimeout(stfBind.t);stfBind.t=setTimeout(stfFormPhoto,300)}});
+  $('#stfForm').addEventListener('change',()=>stfFormWarn());
+  $('#stfPhBox').addEventListener('click',async ev=>{const b=ev.target.closest('[data-stfph]');if(!b)return;const k=b.dataset.stfph;const name=stfClean($('#stfName').value,80);
+    if(k==='del'){await wphRemove(stfPhKey(name),name);stfFormPhoto();return}stfPickPhoto(k==='cam')});
+  $('#stfList').addEventListener('click',async ev=>{const c=ev.target.closest('[data-stf]');if(!c)return;const id=c.dataset.stf,it=stfGet(id);if(!it)return;
+    if(ev.target.closest('[data-stfed]')){stfOpenForm(id);return}
+    if(ev.target.closest('[data-stfup]')){stfMove(id,-1);return}if(ev.target.closest('[data-stfdn]')){stfMove(id,1);return}
+    if(ev.target.closest('[data-stfdel]')){if(!await ask('"'+it.name+'" – ഈ ജീവനക്കാരന്റെ വിവരങ്ങൾ നീക്കം ചെയ്യണോ?\n(Delete this staff record? This cannot be undone unless you have a backup.)',{yes:'നീക്കം ചെയ്യുക',danger:true}))return;
+      await stfDel(id);toast('🗑️ നീക്കം ചെയ്തു (Deleted) – '+it.name);stfRender()}});
+  const m=$('#stfModal');if(m){$('#stfClose').onclick=()=>{m.classList.remove('show');stfPrevPages=null};
+    $('#stfOpts').addEventListener('change',()=>{clearTimeout(stfBind.p);stfBind.p=setTimeout(()=>void stfRefreshPrev(),150)});
+    $('#stfPrint').onclick=()=>void stfPrint();$('#stfPdf').onclick=ev=>void stfAct('share',ev.currentTarget);$('#stfPdfSave').onclick=ev=>void stfAct('save',ev.currentTarget);$('#stfImg').onclick=ev=>void stfAct('img',ev.currentTarget)}
+  window.addEventListener('resize',()=>{if($('#stfModal')?.classList.contains('show'))stfScale()})}
+stfBind();
+void stfReady();
+Object.assign(window.__app,{STF_CATS,STF_KEY,stfReady,stfAll,stfGet,stfUpsert,stfDel,stfMove,stfSave,stfWarns,stfAadFmt,stfOpen,stfOpenForm,stfFormSave,stfRender,stfOpenPrint,stfRefreshPrev,stfPaginate,stfPrint,stfEndPrint,stfBuildPdf,stfBuildImages,stfAct,stfRestoreMerge,stfDmy,stfPayload,stfPhKey,stfColumns,stfFieldAdd,stfFieldRename,stfFieldMove,stfFieldHide,stfFieldUnhide,stfFieldPurge,stfRenderFields,stfFields:()=>stfFields,stfPrHide:()=>stfPrHide});
+Object.defineProperty(window.__app,'stfSaveP',{get(){return stfSaveP},configurable:true});
