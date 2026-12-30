@@ -2926,7 +2926,7 @@ body.stfpf #printSheet.stfsheet img{max-height:none}
 .stf-hc,.stf-det{min-width:0;padding:3px 5px;border-right:1px solid #c3d1e6;overflow-wrap:anywhere;word-break:normal}
 .stf-hc{display:flex;flex-direction:column;justify-content:center;text-align:center;border-right-color:#5d7598;font-size:10.5px;line-height:1.2}
 .stf-hc:last-child,.stf-det:last-child{border-right:0}
-.stf-dv{font-size:11.5px;line-height:1.3;color:#0b0f14;font-variant-numeric:tabular-nums}
+.stf-dv{font-size:11.5px;line-height:1.3;color:#0b0f14;font-variant-numeric:normal}/* v123: html2canvas draws tabular digits with gaps around "/" and "-" in the two-line register – natural digit spacing (owner msg t455u) */
 .stf-det.ins .stf-dv>div+div{border-top:1px dotted #9fb2cc;margin-top:1px;padding-top:1px}
 .stf-det.ins small{font-size:10.5px;color:#1f2937}
 .stf-a4 .stf-tbl td.ph{position:static;aspect-ratio:auto;border-radius:0;box-shadow:none;animation:none;overflow:visible;background:#fff}
