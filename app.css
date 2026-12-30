@@ -2910,3 +2910,25 @@ body.stfpf #printSheet.stfsheet img{max-height:none}
 .stf-tbl td.num{font-size:9.8px;letter-spacing:0}
 .stf-dates{display:grid!important;grid-template-columns:1fr 1fr!important;gap:0 10px}
 .stf-dates>div{min-width:0}.stf-dates input{width:100%;box-sizing:border-box}
+
+/* Staff print: many selected fields are shown in aligned groups under repeated column headings. */
+.stf-tbl.stacked{font-size:11.5px;line-height:1.3}
+.stf-tbl.stacked th{font-size:11px;padding:4px 4px;overflow-wrap:break-word;word-break:normal}
+.stf-tbl.stacked th small{font-size:9.5px}
+.stf-tbl.stacked td{padding:5px 6px;font-size:11.5px;vertical-align:middle}
+.stf-tbl.stacked td.no{padding:5px 2px}
+.stf-tbl.stacked td.nm b{font-size:12px}
+.stf-tbl.stacked td .pst{font-size:11px}
+.stf-tbl.stacked th.stf-details,.stf-tbl.stacked td.stf-details{padding:0;vertical-align:top}
+.stf-gl{display:grid;width:100%}
+.stf-gl+.stf-gl{border-top:1px solid #c3d1e6}
+.stf-tbl th .stf-gl+.stf-gl{border-top-color:#5d7598}
+.stf-hc,.stf-det{min-width:0;padding:3px 5px;border-right:1px solid #c3d1e6;overflow-wrap:anywhere;word-break:normal}
+.stf-hc{display:flex;flex-direction:column;justify-content:center;text-align:center;border-right-color:#5d7598;font-size:10.5px;line-height:1.2}
+.stf-hc:last-child,.stf-det:last-child{border-right:0}
+.stf-dv{font-size:11.5px;line-height:1.3;color:#0b0f14;font-variant-numeric:tabular-nums}
+.stf-det.ins .stf-dv>div+div{border-top:1px dotted #9fb2cc;margin-top:1px;padding-top:1px}
+.stf-det.ins small{font-size:10.5px;color:#1f2937}
+.stf-a4 .stf-tbl td.ph{position:static;aspect-ratio:auto;border-radius:0;box-shadow:none;animation:none;overflow:visible;background:#fff}
+.stf-a4 .stf-tbl tbody tr:nth-child(even) td.ph{background:#f3f6fb}
+.stf-tbl.stacked th.no{padding-left:1px;padding-right:1px;font-size:10px}

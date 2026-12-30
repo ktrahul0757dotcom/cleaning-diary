@@ -1,4 +1,4 @@
-const APP_VER='v120';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v121';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -5717,7 +5717,7 @@ Object.assign(window.__app,{wphReady,wphGet,wphImg,wphPut,wphMem:()=>wphMem,wphC
 const STF_KEY='bhStaff.list',STF_MAX=500,STF_INS_MAX=12;
 const STF_CATS=[['perm','സ്ഥിരം','Permanent'],['temp','താൽക്കാലികം','Temporary'],['thum','തുമ്പൂർമൂഴി','Thumboormuzhi'],['kdm','കുടുംബശ്രീ','Kudumbashree'],['amq','ആന്റി മൊസ്ക്വിറ്റോ','Anti-Mosquito']];
 const STF_TITLE='ജീവനക്കാരുടെ വിവരങ്ങൾ';
-var stfItems=[],stfT=0,stfLoaded=false,stfReadyP=null,stfSaveP=Promise.resolve(true),stfEditId='',stfPrevPages=null,stfBusy=false,stfOpt=null,stfStoreFail=false,stfFields=[],stfPrHide=[],stfFEdit='';
+var stfItems=[],stfT=0,stfLoaded=false,stfReadyP=null,stfSaveP=Promise.resolve(true),stfEditId='',stfPrevPages=null,stfBusy=false,stfOpt=null,stfStoreFail=false,stfFields=[],stfPrHide=[],stfFEdit='',stfPrCircle='';
 const stfClean=(s,m=120)=>String(s==null?'':s).replace(/\s+/g,' ').trim().slice(0,m);
 const stfMl=(s,m=400)=>String(s==null?'':s).replace(/\r/g,'').split('\n').map(x=>x.replace(/[ \t]+/g,' ').trim()).filter(Boolean).join('\n').slice(0,m);
 const stfIso=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')?s:'';
@@ -5735,9 +5735,9 @@ function stfIdbGet(){return segDbOpen().then(db=>new Promise(res=>{try{const tx=
 function stfIdbPut(s){return segDbOpen().then(db=>new Promise(res=>{try{const tx=db.transaction(DRAFT_STORE,'readwrite');tx.objectStore(DRAFT_STORE).put(s,STF_KEY);tx.oncomplete=()=>res(true);tx.onerror=tx.onabort=()=>res(false)}catch(_){res(false)}})).catch(()=>false)}
 function stfReady(){if(stfReadyP)return stfReadyP;stfReadyP=stfIdbGet().then(v=>{let a=null;try{a=typeof v==='string'?JSON.parse(v):v}catch(_){}const b=stfLsRead();
   const pick=[a,b].filter(x=>x&&Array.isArray(x.items)).sort((x,y)=>(+y.t||0)-(+x.t||0))[0];
-  if(pick){const m=new Map(stfItems.map(x=>[x.id,x]));for(const x of pick.items.map(stfNorm).filter(Boolean))if(!m.has(x.id))m.set(x.id,x);stfItems=[...m.values()];stfT=+pick.t||0;if(Array.isArray(pick.fields))stfFields=stfFieldsNorm(pick.fields);if(Array.isArray(pick.prHide))stfPrHide=pick.prHide.filter(x=>typeof x==='string').slice(0,80)}
+  if(pick){const m=new Map(stfItems.map(x=>[x.id,x]));for(const x of pick.items.map(stfNorm).filter(Boolean))if(!m.has(x.id))m.set(x.id,x);stfItems=[...m.values()];stfT=+pick.t||0;if(Array.isArray(pick.fields))stfFields=stfFieldsNorm(pick.fields);if(Array.isArray(pick.prHide))stfPrHide=pick.prHide.filter(x=>typeof x==='string').slice(0,80);if(typeof pick.prCircle==='string')stfPrCircle=stfClean(pick.prCircle,80)}
   stfLoaded=true}).catch(()=>{stfLoaded=true});return stfReadyP}
-function stfPayload(){return JSON.stringify({v:1,t:stfT||Date.now(),items:stfItems,fields:stfFields,prHide:stfPrHide})}
+function stfPayload(){return JSON.stringify({v:1,t:stfT||Date.now(),items:stfItems,fields:stfFields,prHide:stfPrHide,prCircle:stfPrCircle})}
 /* save: IndexedDB first (survives a full localStorage); small mirror in localStorage when there is room */
 function stfSave(){stfT=Date.now();const s=stfPayload();
   stfSaveP=stfSaveP.catch(()=>{}).then(async()=>{const okI=await stfIdbPut(s);let okL=false;try{localStorage.setItem(STF_KEY,s);okL=true}catch(_){try{localStorage.removeItem(STF_KEY)}catch(__){}}
@@ -5769,19 +5769,37 @@ function stfInsRowHTML(x){return '<div class="stf-insr"><input type="text" data-
 function stfFormRead(){const v=id=>($('#'+id)||{}).value||'';return {id:stfEditId||undefined,name:v('stfName'),post:v('stfPost'),cat:v('stfCat'),emp:v('stfEmp'),dob:v('stfDob'),doj:v('stfDoj'),dor:v('stfDor'),aad:v('stfAad'),pan:v('stfPan'),
   ins:$$('#stfIns .stf-insr').map(r=>({no:r.querySelector('[data-insno]').value,sc:r.querySelector('[data-inssc]').value})),med:v('stfMed'),cf:Object.fromEntries($$('#stfCf [data-cf]').map(e=>[e.dataset.cf,e.value])),pf:v('stfPf'),pran:v('stfPran'),mob:v('stfMob'),addr:v('stfAddr'),note:v('stfNote')}}
 function stfFormWarn(){const w=stfWarns(stfFormRead());for(const k of ['aad','pan','mob','doj','dor']){const e=$('#stfW_'+k);if(e){e.textContent=w[k]?'⚠️ '+w[k]:'';e.hidden=!w[k]}}}
-function stfFormPhoto(){const box=$('#stfPhBox');if(!box)return;const name=stfClean(($('#stfName')||{}).value,80);const o=name?stfPhoto({name}):null;
+/* Carry a passport photo to a corrected name without deleting the original or replacing another person's photo. */
+var stfCarryPh=null,stfSavingForm=false;
+function stfCarryKey(name){try{if(wphIsSelf(name,null))return 'self'}catch(_){}return wphKeyOf(String(name||'').split(' — ')[0].trim())}
+function stfCarryRecord(name){const o=stfPhoto({name});return o?{d:o.d,self:stfCarryKey(name)==='self',from:name}:null}
+function stfCanCarry(name,id){if(!name||!stfCarryPh||stfPhoto({name}))return false;const k=stfCarryKey(name);
+  if(k===stfCarryKey(stfCarryPh.from))return false;
+  if(k==='self'&&!stfCarryPh.self)return false;
+  if(wphMem[k])return false;
+  if(stfItems.some(x=>x.id!==id&&stfCarryKey(x.name)===k))return false;
+  return true}
+function stfFormPhoto(){const box=$('#stfPhBox');if(!box)return;const name=stfClean(($('#stfName')||{}).value,80);const carry=stfCanCarry(name,stfEditId);const o=name?(stfPhoto({name})||(carry?stfCarryPh:null)):null;
   box.innerHTML='<div class="stf-phv">'+(o?'<img src="'+o.d+'" alt="" width="70" height="90">':'<span>ഫോട്ടോ ഇല്ല<br><small class="en">No photo</small></span>')+'</div><div class="stf-phb">'
     +'<button type="button" class="btn out sm" data-stfph="cam"'+(name?'':' disabled')+'>📷 ക്യാമറ</button><button type="button" class="btn out sm" data-stfph="gal"'+(name?'':' disabled')+'>🖼️ ഗാലറി</button>'
     +(o?'<button type="button" class="btn out sm" data-stfph="del">🗑️ നീക്കുക</button>':'')+'<p class="hint">ഓപ്ഷണൽ. പാസ്പോർട്ട് വലിപ്പത്തിൽ മുറിച്ചെടുക്കും; പേരിലൂടെ റിപ്പോർട്ടുകളിലെ ഫോട്ടോയുമായി ബന്ധിപ്പിക്കും. <span class="en">(Optional – passport size, shared with the worker photos by name)</span></p></div>'}
-function stfOpenForm(id){stfEditId=id||'';const it=id?stfGet(id):null;const o=it||{cat:($('#stfFormCatDef')||{}).value||'perm',ins:[]};
+function stfOpenForm(id){stfEditId=id||'';const it=id?stfGet(id):null;stfCarryPh=it?stfCarryRecord(it.name):null;const o=it||{cat:($('#stfFormCatDef')||{}).value||'perm',ins:[]};
   const set=(k,v)=>{const e=$('#'+k);if(e)e.value=v||''};set('stfName',o.name);set('stfPost',o.post);set('stfCat',o.cat||'perm');set('stfEmp',o.emp);set('stfDob',o.dob);set('stfDoj',o.doj);set('stfDor',o.dor);
   set('stfAad',o.aad);set('stfMed',o.med);const cfb=$('#stfCf');if(cfb)cfb.innerHTML=stfFields.filter(f=>!f.hidden).map(f=>'<label class="f" for="stfCf_'+esc(f.id)+'">'+esc(f.label)+' <span class="en">(നിങ്ങൾ ചേർത്ത വിവരം)</span></label><textarea rows="1" lang="ml" maxlength="200" id="stfCf_'+esc(f.id)+'" data-cf="'+esc(f.id)+'">'+esc((o.cf||{})[f.id]||'')+'</textarea>').join('');set('stfPan',o.pan);set('stfPf',o.pf);set('stfPran',o.pran);set('stfMob',o.mob);set('stfAddr',o.addr);set('stfNote',o.note);
   $('#stfIns').innerHTML=(o.ins&&o.ins.length?o.ins:[{no:'',sc:''}]).map(stfInsRowHTML).join('');
   $('#stfFormTitle').textContent=it?'✏️ വിവരങ്ങൾ തിരുത്തുക (Edit staff)':'➕ പുതിയ ജീവനക്കാരെ ചേർക്കുക (Add staff)';
   $('#stfForm').hidden=false;$('#stfListWrap').hidden=true;stfFormWarn();stfFormPhoto();window.scrollTo(0,0);setTimeout(()=>{try{$('#stfName').focus()}catch(_){}},50)}
-function stfCloseForm(){stfEditId='';$('#stfForm').hidden=true;$('#stfListWrap').hidden=false;stfRender()}
-async function stfFormSave(){const o=stfFormRead();if(!stfClean(o.name)){toast('⚠️ പേര് എഴുതുക (Enter the name)');try{$('#stfName').focus()}catch(_){}return null}
-  const r=await stfUpsert(o);if(!r)return null;const w=Object.keys(stfWarns(r)).length;toast('✅ സേവ് ചെയ്തു (Saved) – '+r.name+(w?' · ⚠️ ചില നമ്പറുകൾ പരിശോധിക്കുക':''),3200);stfCloseForm();return r}
+function stfCloseForm(){stfEditId='';stfCarryPh=null;$('#stfForm').hidden=true;$('#stfListWrap').hidden=false;stfRender()}
+async function stfFormSave(){if(stfSavingForm)return null;const o=stfFormRead();if(!stfClean(o.name)){toast('⚠️ പേര് എഴുതുക (Enter the name)');try{$('#stfName').focus()}catch(_){}return null}
+  stfSavingForm=true;
+  try{await wphReady();const name=stfClean(o.name,80),carry=stfCanCarry(name,stfEditId)?stfCarryPh:null;
+    const r=await stfUpsert(o);if(!r)return null;let photoFail=false;
+    if(carry&&!stfPhoto(r)){const k=stfCarryKey(r.name);if(!wphMem[k]){const copied={n:r.name,d:carry.d,t:Date.now()};const ok=await wphPut(k,copied);
+      if(!ok){photoFail=true;if(wphMem[k]===copied)delete wphMem[k]}try{wphRefresh()}catch(_){}}}
+    const w=Object.keys(stfWarns(r)).length;
+    if(photoFail)toast('⚠️ വിവരങ്ങൾ സേവ് ചെയ്തു, ഫോട്ടോ പുതിയ പേരിലേക്ക് ചേർക്കാനായില്ല. പഴയ ഫോട്ടോ നിലനിൽക്കുന്നു. (Saved; photo could not be copied)',6000);
+    else toast('✅ സേവ് ചെയ്തു (Saved) – '+r.name+(w?' · ⚠️ ചില നമ്പറുകൾ പരിശോധിക്കുക':''),3200);
+    stfCloseForm();return r}finally{stfSavingForm=false}}
 function stfMatch(it,q){if(!q)return true;q=q.toLowerCase();return [it.med,...Object.values(it.cf||{}),it.name,it.post,it.emp,it.mob,it.aad,it.pan,it.pf,it.pran,it.addr,stfCatOf(it.cat)[1],stfCatOf(it.cat)[2],...it.ins.map(x=>x.no+' '+x.sc)].some(s=>String(s||'').toLowerCase().includes(q))}
 function stfCardHTML(it,i,n){const o=stfPhoto(it);const w=Object.keys(stfWarns(it)).length;
   const kv=(l,v)=>v?'<span><small>'+l+'</small> '+esc(v)+'</span>':'';
@@ -5796,10 +5814,10 @@ function stfRender(){const L=$('#stfList');if(!L)return;const q=stfClean(($('#st
     html+='<div class="stf-grp" data-cat="'+c[0]+'"><div class="stf-gh"><b>'+c[1]+'</b> <span class="en">('+c[2]+')</span><span class="stf-gc">'+all.length+' പേർ</span></div>'+g.map(x=>stfCardHTML(x,all.indexOf(x),all.length)).join('')+'</div>'}
   L.innerHTML=hits?html:'<div class="stf-empty">"'+esc(q)+'" – ആരെയും കണ്ടില്ല (No match)</div>'}
 async function stfOpen(){await stfReady();try{await wphReady()}catch(_){}stfCloseFormSilent();stfRender();stfRenderFields();show('v-stf');const w=$('#stfStoreWarn');if(w)w.hidden=!stfStoreFail}
-function stfCloseFormSilent(){stfEditId='';const f=$('#stfForm');if(f)f.hidden=true;const l=$('#stfListWrap');if(l)l.hidden=false}
+function stfCloseFormSilent(){stfEditId='';stfCarryPh=null;const f=$('#stfForm');if(f)f.hidden=true;const l=$('#stfListWrap');if(l)l.hidden=false}
 function stfPickPhoto(cam){const name=stfClean(($('#stfName')||{}).value,80);if(!name){toast('⚠️ ആദ്യം പേര് എഴുതുക (Enter the name first)');return}
   const i=document.createElement('input');i.type='file';i.accept='image/*';if(cam)i.setAttribute('capture','user');i.style.display='none';i.id='stfPhIn';
-  i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(f){await wphSetFile(stfPhKey(name),name,f);stfFormPhoto()}};document.body.appendChild(i);i.click();
+  i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(f){const saved=await wphSetFile(stfPhKey(name),name,f);if(saved)stfCarryPh=stfCarryRecord(name);stfFormPhoto()}};document.body.appendChild(i);i.click();
   setTimeout(()=>{try{if(i.isConnected&&!(i.files&&i.files.length))i.remove()}catch(_){}},120000)}
 
 /* ---------- Rahul's own fields (t451u): add, rename, reorder, hide (never deletes data) ---------- */
@@ -5824,9 +5842,9 @@ function stfRenderFields(){const L=$('#stfFieldList');if(!L)return;const vis=stf
 
 /* ---------- A4 landscape register (print / PDF / images) ---------- */
 const STF_PW=1123,STF_PH=794,STF_BODY=706;
-function stfOptDefault(){const has=STF_CATS.filter(c=>stfItems.some(x=>x.cat===c[0])).map(c=>c[0]);return {cats:has.length?has:STF_CATS.map(c=>c[0]),photo:stfItems.some(x=>stfPhoto(x)),sig:true,circle:lvaCircleText(JDC.circle||''),hide:[]}}/* t452u: every field selected by default; numbers always printed in full */
+function stfOptDefault(){const has=STF_CATS.filter(c=>stfItems.some(x=>x.cat===c[0])).map(c=>c[0]);return {cats:has.length?has:STF_CATS.map(c=>c[0]),photo:stfItems.some(x=>stfPhoto(x)),sig:true,circle:stfPrCircle||lvaCircleText(JDC.circle||''),hide:[]}}/* v121: circle typed for the staff register is remembered *//* t452u: every field selected by default; numbers always printed in full */
 function stfOptRead(){const o=stfOpt||stfOptDefault();const m=$('#stfModal');if(!m)return o;
-  const cats=$$('#stfOptCats input[data-cat]').filter(x=>x.checked).map(x=>x.dataset.cat);return {cats,photo:!!($('#stfOptPh')||{}).checked,sig:!!($('#stfOptSig')||{}).checked,circle:stfClean(($('#stfOptCircle')||{}).value,80)||o.circle,hide:$$('#stfOptCols input[data-col]').length?$$('#stfOptCols input[data-col]').filter(x=>!x.checked).map(x=>x.dataset.col):(o.hide||[])}}
+  const cats=$$('#stfOptCats input[data-cat]').filter(x=>x.checked).map(x=>x.dataset.cat);return {cats,photo:!!($('#stfOptPh')||{}).checked,sig:!!($('#stfOptSig')||{}).checked,circle:stfClean(($('#stfOptCircle')||{}).value,80)||stfPrCircle||lvaCircleText(JDC.circle||'')||o.circle,hide:$$('#stfOptCols input[data-col]').length?$$('#stfOptCols input[data-col]').filter(x=>!x.checked).map(x=>x.dataset.col):(o.hide||[])}}
 const STF_COLS=[['emp','Employer ID','',72],['dob','ജനന തീയതി','DOB',64],['doj','ചേർന്ന തീയതി','DOJ',64],['dor','വിരമിക്കൽ തീയതി','Retirement',64],['aad','ആധാർ നമ്പർ','Aadhaar',102],['pan','പാൻ നമ്പർ','PAN',88],['med','മെഡിസെപ് / ഹെൽത്ത്','MEDISEP / Health ins.',88],['ins','ഇൻഷുറൻസ് നമ്പർ','Other insurance',112],['pf','PF നമ്പർ','',84],['pran','PRAN നമ്പർ','',92],['mob','മൊബൈൽ','Mobile',82],['addr','വിലാസം','Address',124]];
 const STF_AV=1067;
 /* print columns: fixed No. + Name; built-in columns can be left out of print; Rahul's own fields become extra columns. Widths always add up to the page width
@@ -5843,12 +5861,21 @@ function stfColumns(opt,ph){const hide=new Set(opt.hide||[]);const na='<span cla
   for(const [id,ml,en,w] of STF_COLS)if(!hide.has(id))C.push({id,w,th:ml+(en?'<small>'+en+'</small>':''),td:TD[id]});
   for(const f of stfFields)if(!f.hidden&&!hide.has('cf:'+f.id))C.push({id:'cf:'+f.id,w:96,th:esc(f.label),td:it=>'<td class="cf">'+(it.cf[f.id]?esc(it.cf[f.id]).replace(/\n/g,'<br>'):na)+'</td>'});
   const fx=C.filter(c=>c.fx).reduce((a,c)=>a+c.w,0),fl=C.filter(c=>!c.fx).reduce((a,c)=>a+c.w,0)||1;const k=(STF_AV-fx)/fl;let used=0;
-  C.forEach(c=>{c.px=c.fx?c.w:Math.floor(c.w*k);used+=c.px});C[C.length-1].px+=STF_AV-used;C.dense=k<0.75;return C}
-function stfColsHTML(C){return '<colgroup>'+C.map(c=>'<col style="width:'+c.px+'px">').join('')+'</colgroup>'}
-function stfTheadHTML(C){return '<thead><tr>'+C.map(c=>'<th'+(c.id==='no'?' class="no"':'')+' data-col="'+esc(c.id)+'">'+c.th+'</th>').join('')+'</tr></thead>'}
-function stfRowHTML(it,no,C){return '<tr data-stfrow="'+esc(it.id)+'">'+C.map(c=>c.td(it,no)).join('')+'</tr>'}
-function stfTblOpen(C){return '<table class="stf-tbl'+(C.dense?' dense':'')+'">'+stfColsHTML(C)+stfTheadHTML(C)}
-function stfSecHTML(c,i,count,cont){return '<div class="stf-sec" data-sec="'+c[0]+'"><span class="stf-sno">'+i+'</span><b>'+c[1]+' ജീവനക്കാർ</b> <span class="en">('+c[2]+' staff)</span>'+(cont?' <i>(തുടർച്ച)</i>':'')+'<span class="stf-scnt">'+count+' പേർ</span></div>'}
+  C.forEach(c=>{c.px=c.fx?c.w:Math.floor(c.w*k);used+=c.px});C[C.length-1].px+=STF_AV-used;C.dense=k<0.75;
+  C.stacked=C.filter(c=>!['no','ph','nm'].includes(c.id)).length>=8;return C}
+function stfGroups(C){if(C.groups)return C.groups;const D=C.filter(c=>!['no','ph','nm'].includes(c.id));const n=Math.ceil(D.length/7);const G=[];let at=0;
+ for(let i=0;i<n;i++){const size=Math.floor(D.length/n)+(i<D.length%n?1:0);G.push(D.slice(at,at+size));at+=size}C.groups=G;return G}
+function stfGroupStyle(G){const W={emp:108,dob:88,doj:88,dor:92,aad:126,pan:108,med:132,ins:145,pf:225,pran:116,mob:112,addr:155};
+ return 'grid-template-columns:'+G.map(c=>'minmax(0,'+(W[c.id]||112)+'fr)').join(' ')}
+function stfColsHTML(C){if(C.stacked){const ph=C.some(c=>c.id==='ph');return '<colgroup><col style="width:54px">'+(ph?'<col style="width:58px">':'')+'<col style="width:150px"><col style="width:'+(STF_AV-204-(ph?58:0))+'px"></colgroup>'}return '<colgroup>'+C.map(c=>'<col style="width:'+c.px+'px">').join('')+'</colgroup>'}
+function stfTheadHTML(C){if(C.stacked)return '<thead><tr>'+C.filter(c=>['no','ph','nm'].includes(c.id)).map(c=>'<th'+(c.id==='no'?' class="no"':'')+' data-col="'+esc(c.id)+'">'+c.th+'</th>').join('')+'<th class="stf-details" data-col="details">'+stfGroups(C).map(G=>'<div class="stf-gl" style="'+stfGroupStyle(G)+'">'+G.map(c=>'<div class="stf-hc" data-col="'+esc(c.id)+'">'+c.th+'</div>').join('')+'</div>').join('')+'</th></tr></thead>';return '<thead><tr>'+C.map(c=>'<th'+(c.id==='no'?' class="no"':'')+' data-col="'+esc(c.id)+'">'+c.th+'</th>').join('')+'</tr></thead>'}
+function stfRowHTML(it,no,C){if(C.stacked){const fixed=C.filter(c=>['no','ph','nm'].includes(c.id));
+ const fields=stfGroups(C).map(G=>'<div class="stf-gl" style="'+stfGroupStyle(G)+'">'+G.map(c=>{const t=document.createElement('template');t.innerHTML='<table><tbody><tr>'+c.td(it,no)+'</tr></tbody></table>';const cell=t.content.querySelector('td');
+ return '<div class="stf-det '+(cell?esc(cell.className):'')+'" data-col="'+esc(c.id)+'"><div class="stf-dv">'+(cell?cell.innerHTML:'')+'</div></div>'}).join('')+'</div>').join('');
+ return '<tr data-stfrow="'+esc(it.id)+'">'+fixed.map(c=>c.td(it,no)).join('')+'<td class="stf-details">'+fields+'</td></tr>'}
+ return '<tr data-stfrow="'+esc(it.id)+'">'+C.map(c=>c.td(it,no)).join('')+'</tr>'}
+function stfTblOpen(C){return '<table class="stf-tbl'+(C.dense?' dense':'')+(C.stacked?' stacked':'')+'">'+stfColsHTML(C)+stfTheadHTML(C)}
+function stfSecHTML(c,i,count,cont){return '<div class="stf-sec" data-sec="'+c[0]+'"><span class="stf-sno">'+i+'</span><b>'+(c[0]==='perm'?'സ്ഥിര':c[0]==='temp'?'താൽക്കാലിക':c[1])+' ജീവനക്കാർ</b> <span class="en">('+c[2]+' staff)</span>'+(cont?' <i>(തുടർച്ച)</i>':'')+'<span class="stf-scnt">'+count+' പേർ</span></div>'}
 function stfHeadHTML(opt,secs){const tot=secs.reduce((s,x)=>s+x.items.length,0);
   return '<div class="stf-lh"><div class="stf-corp">തിരുവനന്തപുരം നഗരസഭ</div><div class="stf-dept">പൊതുജനാരോഗ്യ വിഭാഗം · '+esc(opt.circle)+'</div><div class="stf-ttl">'+STF_TITLE+' <span>(Staff Details Register)</span></div></div>'
     +'<table class="stf-meta"><tr><th>സർക്കിൾ</th><td>'+esc(opt.circle)+'</td><th>തയ്യാറാക്കിയ തീയതി</th><td>'+esc(stfDmy(today()))+'</td><th>ആകെ ജീവനക്കാർ</th><td><b>'+tot+'</b></td></tr>'
@@ -5937,14 +5964,15 @@ function stfBind(){const v=$('#v-stf');if(!v||stfBind.ok)return;stfBind.ok=1;
   $('#stfForm').addEventListener('input',ev=>{if(ev.target.id==='stfPan'){const p=ev.target.selectionStart;ev.target.value=ev.target.value.toUpperCase();try{ev.target.setSelectionRange(p,p)}catch(_){}}stfFormWarn();if(ev.target.id==='stfName'){clearTimeout(stfBind.t);stfBind.t=setTimeout(stfFormPhoto,300)}});
   $('#stfForm').addEventListener('change',()=>stfFormWarn());
   $('#stfPhBox').addEventListener('click',async ev=>{const b=ev.target.closest('[data-stfph]');if(!b)return;const k=b.dataset.stfph;const name=stfClean($('#stfName').value,80);
-    if(k==='del'){await wphRemove(stfPhKey(name),name);stfFormPhoto();return}stfPickPhoto(k==='cam')});
+    if(k==='del'){if(stfCanCarry(name,stfEditId)){if(typeof ask==='function'&&!await ask(name+' – പുതിയ പേരിനൊപ്പം ഈ ഫോട്ടോ ഉപയോഗിക്കാതിരിക്കട്ടേ? പഴയ ഫോട്ടോ നിലനിൽക്കും. (Do not use this photo for the new name?)'))return;stfCarryPh=null;stfFormPhoto();return}
+      await wphRemove(stfPhKey(name),name);if(!stfPhoto({name}))stfCarryPh=null;stfFormPhoto();return}stfPickPhoto(k==='cam')});
   $('#stfList').addEventListener('click',async ev=>{const c=ev.target.closest('[data-stf]');if(!c)return;const id=c.dataset.stf,it=stfGet(id);if(!it)return;
     if(ev.target.closest('[data-stfed]')){stfOpenForm(id);return}
     if(ev.target.closest('[data-stfup]')){stfMove(id,-1);return}if(ev.target.closest('[data-stfdn]')){stfMove(id,1);return}
     if(ev.target.closest('[data-stfdel]')){if(!await ask('"'+it.name+'" – ഈ ജീവനക്കാരന്റെ വിവരങ്ങൾ നീക്കം ചെയ്യണോ?\n(Delete this staff record? This cannot be undone unless you have a backup.)',{yes:'നീക്കം ചെയ്യുക',danger:true}))return;
       await stfDel(id);toast('🗑️ നീക്കം ചെയ്തു (Deleted) – '+it.name);stfRender()}});
   const m=$('#stfModal');if(m){$('#stfClose').onclick=()=>{m.classList.remove('show');stfPrevPages=null};
-    $('#stfOpts').addEventListener('change',()=>{clearTimeout(stfBind.p);stfBind.p=setTimeout(()=>void stfRefreshPrev(),150)});
+    $('#stfOpts').addEventListener('change',()=>{const cv0=stfClean(($('#stfOptCircle')||{}).value,80),cv=cv0===lvaCircleText(JDC.circle||'')?'':cv0;if(!cv0){const ce=$('#stfOptCircle');if(ce)ce.value=lvaCircleText(JDC.circle||'')}if(cv!==stfPrCircle){stfPrCircle=cv;void stfSave()}clearTimeout(stfBind.p);stfBind.p=setTimeout(()=>void stfRefreshPrev(),150)});
     $('#stfPrint').onclick=()=>void stfPrint();$('#stfPdf').onclick=ev=>void stfAct('share',ev.currentTarget);$('#stfPdfSave').onclick=ev=>void stfAct('save',ev.currentTarget);$('#stfImg').onclick=ev=>void stfAct('img',ev.currentTarget)}
   window.addEventListener('resize',()=>{if($('#stfModal')?.classList.contains('show'))stfScale()})}
 stfBind();
