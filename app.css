@@ -2972,3 +2972,46 @@ html body .pdfpage.pdfpage.pdfpage.pdfpage .stf-a4 table.stf-tbl th .stf-hc, htm
 .rt-tmpchk{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:14px;line-height:1.35;cursor:pointer}.rt-tmpchk input{width:20px;height:20px;flex:none;margin-top:1px}
 .rt-tmpb{display:inline-block;margin:0 6px;padding:1px 7px;border-radius:10px;background:#fff4e0;color:#8a4b00;border:1px solid #e8b96a;font-size:11.5px;font-weight:700;white-space:nowrap;vertical-align:middle}
 .rt-main .rt-tmpb{display:table;margin:4px 0 3px;white-space:normal;text-align:left}
+
+/* v125: night places, dumping tag, PEMSR safety checklist */
+.np-box{margin:6px 0 2px;padding:6px 8px;border:1px solid #c3d1e6;border-radius:8px;background:#f6f8fc}
+.np-dump{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;font-weight:700;color:#0b2440;cursor:pointer;line-height:1.35}.np-dump input{width:20px;height:20px;flex:none;margin:0}
+.np-alert{margin:6px 0 2px}
+.np-fold{margin-top:6px}.np-fold>summary{cursor:pointer;font-size:13px;color:#0b2440;line-height:1.4}.np-cur{color:#0b3a8c}
+.np-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.np-chip{border:1px solid #9fb3d1;background:#fff;color:#0b2440;border-radius:16px;padding:5px 10px;font-size:13px;line-height:1.3;text-align:left}.np-chip.on{background:#1b365d;color:#fff;border-color:#1b365d}.np-chip small{font-size:11px;opacity:.8}
+.np-add{display:flex;gap:6px;flex-wrap:wrap}.np-add .np-in{flex:1 1 180px;min-width:0}.np-save{border:1px solid #1b365d;background:#fff;color:#1b365d;border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px}
+.np-man{margin-top:6px;font-size:12px;color:#44546a;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.np-it{display:inline-flex;align-items:center;gap:2px;border:1px dashed #c3d1e6;border-radius:6px;padding:1px 4px}.np-ren,.np-del{border:0;background:none;font-size:12px;padding:2px 4px;color:#1b365d}
+.np-cap{margin-top:3px;font-size:11.5px;line-height:1.3;color:#0b2440;text-align:left}.np-dtag{font-weight:800;color:#0b2440;border-left:3px solid #1b365d;padding-left:4px;margin-bottom:2px}.np-dtag i,.np-pl i{font-style:normal;font-weight:600;color:#44546a}.np-pl{font-weight:700;overflow-wrap:anywhere}
+.pm-form{margin:12px 0 4px;border:1px solid #c3d1e6;border-radius:10px;background:#fff}.pm-form>summary{cursor:pointer;padding:10px 12px;background:#e6ecf4;border-radius:10px;color:#0b2440;font-weight:800;font-size:14px;line-height:1.4}.pm-form[open]>summary{border-radius:10px 10px 0 0}
+.pm-cnt{display:block;font-weight:700;font-size:12.5px;color:#0b3a8c;margin-top:2px}
+.pm-hint,.pm-ref-f{margin:8px 12px 0!important}.pm-ref-f{color:#0b3a8c;font-weight:600}
+.pm-acts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 12px}
+.pm-list{padding:0 8px 10px}
+.pm-row{display:flex;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid #e3e9f2;flex-wrap:wrap}.pm-row.pm-rs-y{background:#eef4ec}.pm-row.pm-rs-n{background:#f7f2e8}
+.pm-n{width:24px;flex:none;text-align:right;font-weight:700;color:#0b2440;font-size:13px}
+.pm-t{flex:1 1 160px;font-size:13.5px;line-height:1.3;color:#0b2440}.pm-t small{display:block;font-size:11.5px;color:#5a6b80}
+.pm-bt{display:flex;gap:6px;flex:none}
+.pm-b{border:1px solid #9fb3d1;background:#fff;color:#0b2440;border-radius:8px;padding:5px 8px;font-size:12.5px;font-weight:700;line-height:1.2;text-align:center}.pm-b small{display:block;font-size:10px;font-weight:600;opacity:.8}
+.pm-by.on{background:#1b365d;color:#fff;border-color:#1b365d}.pm-bn.on{background:#6b4a16;color:#fff;border-color:#6b4a16}
+.pm-pdf{margin:12px 0 8px;break-inside:avoid;page-break-inside:avoid}
+.pm-h{background:#c3d1e6;color:#0b2440!important;padding:5px 8px;border-left:5px solid #1b365d;font-weight:800;font-size:14px!important;line-height:1.35;break-after:avoid;page-break-after:avoid}.pm-h i{font-style:normal;font-weight:600;font-size:12px;color:#33475f}
+.pm-sum{display:block;font-weight:600;font-size:12.5px;margin-top:2px}.pm-sum b{color:#0b2440}
+.pm-tbl{width:100%;border-collapse:collapse;font-size:10.5px;line-height:1.2;table-layout:fixed;margin-top:4px}
+.pm-tbl th,.pm-tbl td{border:1px solid #9fb3d1;padding:2px 4px;text-align:left;vertical-align:top}
+.pm-tbl th{background:#e6ecf4;color:#0b2440;font-size:10.5px}.pm-tbl th i,.pm-tbl td i{font-style:normal;color:#5a6b80;font-size:9.5px}
+.pm-tbl th:nth-child(3n+1),.pm-tbl td.pm-c-n{width:5%;text-align:center;padding-left:1px;padding-right:1px}.pm-tbl th:nth-child(3n),.pm-tbl td.pm-c-s{width:6.5%;text-align:center;white-space:nowrap;font-size:12px}
+.pm-tbl td.pm-c-t i{display:block;font-size:9px;line-height:1.15}.pm-leg{margin-top:4px;font-size:10.5px;color:#0b2440}.pm-leg i{font-style:normal;color:#5a6b80}
+.pm-tbl tr{break-inside:avoid;page-break-inside:avoid}.pm-tbl thead{break-after:avoid;page-break-after:avoid}
+.pm-y{color:#0b2440;font-weight:700}.pm-no{color:#6b4a16;font-weight:700}.pm-u{color:#8593a6}
+.pm-ref{margin-top:5px;font-size:11px;color:#0b3a8c;line-height:1.4}
+body.pf #printSheet .pm-pdf,body.pf #printSheet .pm-tbl tr{break-inside:avoid;page-break-inside:avoid}
+.pdfpage .ba-ph figcaption .np-cap,.fsheet .ba-ph figcaption .np-cap,body.pf #printSheet .ba-ph figcaption .np-cap,#reportOut .np-cap,.rp-ph .np-cap{font-size:11px!important;line-height:1.3!important;font-weight:700!important;text-align:left}
+.pdfpage .np-cap *,.fsheet .np-cap *,body.pf #printSheet .np-cap *{font-size:11px!important;line-height:1.3!important}
+.pdfpage .np-cap i,.fsheet .np-cap i,body.pf #printSheet .np-cap i{font-size:10px!important;font-weight:600!important}
+.fsheet .pm-tbl th,.fsheet .pm-tbl td,.pdfpage .pm-tbl th,.pdfpage .pm-tbl td,body.pf #printSheet .pm-tbl th,body.pf #printSheet .pm-tbl td,#reportOut .pm-tbl td,#reportOut .pm-tbl th{font-size:11px!important;padding:2px 4px!important;line-height:1.22!important}
+.fsheet .pm-tbl td i,.pdfpage .pm-tbl td i,body.pf #printSheet .pm-tbl td i,.fsheet .pm-tbl th i,.pdfpage .pm-tbl th i,body.pf #printSheet .pm-tbl th i{font-size:9.5px!important;line-height:1.15!important;font-weight:500!important}
+.fsheet .pm-tbl td.pm-c-s,.pdfpage .pm-tbl td.pm-c-s,body.pf #printSheet .pm-tbl td.pm-c-s{font-size:13px!important}
+.fsheet .pm-sum,.pdfpage .pm-sum,body.pf #printSheet .pm-sum{font-size:12px!important}.fsheet .pm-leg,.pdfpage .pm-leg,body.pf #printSheet .pm-leg,.fsheet .pm-ref,.pdfpage .pm-ref,body.pf #printSheet .pm-ref{font-size:11px!important;line-height:1.35!important}
+.np-ba{font-weight:800;color:#0b2440;border:1px solid #1b365d;border-radius:3px;display:inline-block;padding:0 5px;margin:1px 0 2px}.np-ba i{font-style:normal;font-weight:600;color:#44546a}
+.pdfpage .np-ba,.fsheet .np-ba,body.pf #printSheet .np-ba{font-weight:800!important}

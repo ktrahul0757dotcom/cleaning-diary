@@ -1,4 +1,4 @@
-const APP_VER='v124';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v125';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1991,7 +1991,7 @@ function renderWorkPhSections(){const box=$('#fWorkPh');if(!box)return;
   let html=cats.map(k=>{const v=KIND[k];return `<div class="phcat" data-cat="${esc(k)}"><div class="phlabel phcat-h"><span class="phtxt">${v?esc(v[0])+' ':''}${v?esc(v[1]):esc(k)} <span class="en">(${v?esc(v[2]):''})</span></span>${isGroupCat(k)?'':wkSumPill(wkPhotosOfCat(k),'cat:'+k)}</div>${PH_ORDER.map(kind=>formPhSlotHTML(k,kind)).join('')}</div>`}).join('');
   if(uncatN&&!infer)html+=`<div class="phcat phcat-uncat"><div class="phlabel phcat-h"><span class="phtxt">ഫോട്ടോകൾ <span class="en">(Photos – no category recorded)</span></span></div>${PH_ORDER.map(k=>{if(k!=='present')return pcLegacySlotHTML('',k,true);const t=['📷','ഫോട്ടോ','Photo'];return `<div class="phgroup"><div class="phlabel"><span class="dot ${esc(k)}"></span><span class="phtxt">${esc(t[1])} <span class="en">(${esc(t[2])})</span></span></div><div class="photos" id="ph-uncat-${esc(k)}"></div></div>`}).join('')}</div>`;
   box.innerHTML=html}
-function phItemHTML(p){return `<div class="phitem" data-phid="${p.id}"><div class="ph"><img src="${formPhotoSrc(p)}" alt="">${gpBadge(p)}<button type="button" data-id="${p.id}" aria-label="remove">×</button></div>${wkBadgeHTML(p)}${owTypeHTML(p)}${wkPickHTML(p)}${rpRowHTML(p)}${pcPhotoPickHTML(p)}${phNoteFieldHTML(p,'ഫോട്ടോയെക്കുറിച്ച് എഴുതുക (വേണമെങ്കിൽ)')}</div>`}
+function phItemHTML(p){return `<div class="phitem" data-phid="${p.id}"><div class="ph"><img src="${formPhotoSrc(p)}" alt="">${gpBadge(p)}<button type="button" data-id="${p.id}" aria-label="remove">×</button></div>${wkBadgeHTML(p)}${owTypeHTML(p)}${wkPickHTML(p)}${rpRowHTML(p)}${pcPhotoPickHTML(p)}${npPhotoHTML(p)}${phNoteFieldHTML(p,'ഫോട്ടോയെക്കുറിച്ച് എഴുതുക (വേണമെങ്കിൽ)')}</div>`}
 function renderFormPhotos(){renderWorkPhSections();
   for(const cat of PH_CAT_ORDER){for(const k of PH_ORDER){const box=$(`#ph-${cat}-${k}`);if(!box)continue;
     box.innerHTML=curPhotos.filter(p=>p.kind===k&&!p.removed&&phCatOf(p)===cat&&!isRouteKind(p.kind)&&!p.sw).map(phItemHTML).join('')}}
@@ -2724,7 +2724,7 @@ function layoutPrintRouteSummary(root,orient){if(!root)return;
 
 
 function formSnapshot(){return{at:Date.now(),date:$('#fDate')&&$('#fDate').value,time:$('#fTime')&&$('#fTime').value,place:$('#fPlace')&&$('#fPlace').value,notes:$('#fNotes')&&$('#fNotes').value,circle:$('#fCircle')&&$('#fCircle').value,teamMode,
-  photos:curPhotos.filter(p=>!p.removed).map(p=>({id:p.id,kind:p.kind,cat:phCatOf(p)||'',inline:p.inline||p.src,thumb:p.thumb||'',note:p.note||'',name:p.name||'',ts:p.ts,rp:p.rp||'',sw:p.sw||'',g:p.g||null,wk:wkClone(p.wk),...(p.wa?{wa:p.wa}:{}),...(owKey(p.ow)?{ow:p.ow,...(p.owo?{owo:p.owo}:{})}:{}),isNew:p.isNew!==false})),rsShow:!!($('#fRsShow')&&$('#fRsShow').checked),rgOn,rgSel,swItems:swSnapshotFromForm().swItems,wkLeave:lvNorm(wkLeave),wkObs:obsNorm(wkObs),rgMn:rgMissNorm(rgMissNotes),saM:saManual,saN:saNotes,saC:saCats,pcSel:{...pcSel}}}
+  photos:curPhotos.filter(p=>!p.removed).map(p=>({id:p.id,kind:p.kind,cat:phCatOf(p)||'',inline:p.inline||p.src,thumb:p.thumb||'',note:p.note||'',name:p.name||'',ts:p.ts,rp:p.rp||'',sw:p.sw||'',g:p.g||null,wk:wkClone(p.wk),...(p.wa?{wa:p.wa}:{}),...(owKey(p.ow)?{ow:p.ow,...(p.owo?{owo:p.owo}:{})}:{}),isNew:p.isNew!==false})),rsShow:!!($('#fRsShow')&&$('#fRsShow').checked),rgOn,rgSel,swItems:swSnapshotFromForm().swItems,wkLeave:lvNorm(wkLeave),wkObs:obsNorm(wkObs),rgMn:rgMissNorm(rgMissNotes),saM:saManual,saN:saNotes,saC:saCats,pcSel:{...pcSel},npS:{...npSel},ndS:{...ndSel},pmS:{...pmSel}}}
 function photoDraftSig(live){return live.map(p=>p.id+':'+(p.inline||p.src||'').length+':'+(p.thumb||'').length+':'+(p.isNew?1:0)).join('|')}
 function persistDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{void persistDraftNow()},700)}
 async function persistDraftNow(){if(typeof wkCommitPending==='function')wkCommitPending();const live=curPhotos.filter(p=>!p.removed);if(!live.length)return;const snap=formSnapshot();const sig=photoDraftSig(live);
@@ -2733,7 +2733,7 @@ async function persistDraftNow(){if(typeof wkCommitPending==='function')wkCommit
   else draftPhotoSig=sig;
   return draftPut(snap)}
 async function restoreDraft(){try{const d=await draftGet();if(!d||!Array.isArray(d.photos)||!d.photos.length)return false;if(Date.now()-(d.at||0)>3*864e5){await draftClear();return false}if(curPhotos.some(p=>!p.removed))return false;
-  if(d.pcSel&&typeof d.pcSel==='object')pcSel=pcNormMap(d.pcSel);if(d.date)$('#fDate').value=d.date;if(d.time)$('#fTime').value=d.time;if(d.place&&$('#fPlace'))$('#fPlace').value=d.place;if(d.notes)$('#fNotes').value=d.notes;if(d.circle&&$('#fCircle'))$('#fCircle').value=d.circle;if($('#fRsShow'))$('#fRsShow').checked=!!d.rsShow;rgOn=d.rgOn!==false;rgSel=Array.isArray(d.rgSel)?d.rgSel:null;if(Array.isArray(d.swItems))swLoadFromEntry({swItems:d.swItems});wkLeave=lvNorm(d.wkLeave);wkObs=obsNorm(d.wkObs);rgMissNotes=rgMissNorm(d.rgMn);saManual=Array.isArray(d.saM)?d.saM.map(saItemSnap).filter(x=>x.t&&x.m):[];saNotes=d.saN&&typeof d.saN==='object'?d.saN:{};saCats=d.saC&&typeof d.saC==='object'?d.saC:{};if($('#fSaList'))$('#fSaList').dataset.v99='';if(saManual.length&&$('#fSaShow')){$('#fSaShow').checked=true;$('#fSaShow').dataset.ready='1'}renderFormSa();if(typeof lvRender==='function')lvRender();
+  if(d.pcSel&&typeof d.pcSel==='object')pcSel=pcNormMap(d.pcSel);npRestore(d);if(d.date)$('#fDate').value=d.date;if(d.time)$('#fTime').value=d.time;if(d.place&&$('#fPlace'))$('#fPlace').value=d.place;if(d.notes)$('#fNotes').value=d.notes;if(d.circle&&$('#fCircle'))$('#fCircle').value=d.circle;if($('#fRsShow'))$('#fRsShow').checked=!!d.rsShow;rgOn=d.rgOn!==false;rgSel=Array.isArray(d.rgSel)?d.rgSel:null;if(Array.isArray(d.swItems))swLoadFromEntry({swItems:d.swItems});wkLeave=lvNorm(d.wkLeave);wkObs=obsNorm(d.wkObs);rgMissNotes=rgMissNorm(d.rgMn);saManual=Array.isArray(d.saM)?d.saM.map(saItemSnap).filter(x=>x.t&&x.m):[];saNotes=d.saN&&typeof d.saN==='object'?d.saN:{};saCats=d.saC&&typeof d.saC==='object'?d.saC:{};if($('#fSaList'))$('#fSaList').dataset.v99='';if(saManual.length&&$('#fSaShow')){$('#fSaShow').checked=true;$('#fSaShow').dataset.ready='1'}renderFormSa();if(typeof lvRender==='function')lvRender();
   curPhotos=d.photos.map(p=>{const inline=p.inline||p.src;return {...p,inline,thumb:p.thumb||'',src:p.thumb||inline,isNew:p.isNew!==false,removed:false,blob:undefined}});setTeamMode(d.teamMode||inferTeamMode(curPhotos));draftPhotoSig=photoDraftSig(curPhotos.filter(p=>!p.removed));renderFormPhotos();toast('💾 സേവ് ആകാത്ത ഫോട്ടോകൾ തിരിച്ചുവെച്ചു (Restored unsaved photos)',5000);return true}catch(e){console.warn('restoreDraft',e);return false}}
 function photoWriteData(p){const n=phNoteOf(p),nm=teamNameOf(p),w=wkNorm(p.wk);if(!p.url&&!p.inline)throw Object.assign(new Error('photo has no data'),{code:'failed-precondition'});
   return {kind:p.kind,ts:p.ts||Date.now(),by:me.uid,...(p.url?{url:p.url,path:p.path}:{data:p.inline}),...(n?{note:n}:{}),...(nm?{name:nm}:{}),...(w.length?{wk:w}:{}),...(phCatOf(p)?{cat:phCatOf(p)}:{}),...(p.sw?{sw:String(p.sw).slice(0,24)}:{}),...(p.g&&p.g.la!=null?{g:{la:+p.g.la,lo:+p.g.lo,...(p.g.ac?{ac:+p.g.ac}:{})}}:{})}}
@@ -2741,12 +2741,12 @@ function photoWriteData(p){const n=phNoteOf(p),nm=teamNameOf(p),w=wkNorm(p.wk);i
 /* v90: auto-tick the fixed-routes sub-option while the route grid is on, unless the user changed it by hand */
 function syncFixedRoute(){const f=$('#fFixedRoute');if(!f)return;const w=$('#fFixedWrap');if(w)w.style.display=($('#fDaily')&&!$('#fDaily').checked)?'none':'';if(f.dataset.manual==='1')return;f.checked=!!rgOn&&!($('#fDaily')&&!$('#fDaily').checked)}
 document.addEventListener('change',ev=>{const t=ev.target;if(!t)return;if(t.id==='fFixedRoute'){t.dataset.manual='1';return}if(t.id==='fRgShow'||t.id==='fDaily')syncFixedRoute()});
-function resetForm(){pcSel={};if($('#fFixedRoute')){$('#fFixedRoute').checked=true;$('#fFixedRoute').dataset.manual=''}editing=null;curPhotos=[];saManual=[];saNotes={};saCats={};saAddOpen='';saAddDraft={};if($('#fSaList'))$('#fSaList').dataset.v99='';rgOn=true;rgSel=null;rgMissNotes={};swItems=[];wkLeave=[];wkObs=[];if(typeof lvRender==='function')lvRender();draftPhotoSig='';gps=null;if($('#fRsShow'))$('#fRsShow').checked=false;if($('#fSaShow')){$('#fSaShow').checked=false;$('#fSaShow').dataset.ready=''}$('#fDate').value=today();$('#fTime').value=nowTime();if($('#fCircle'))$('#fCircle').value=JDC.circle;XC_KEYS.forEach(k=>{const u=XC_UI[k];if($(u.on))$(u.on).checked=false;if($(u.other)){$(u.other).value='';$(u.other).style.display='none'}$$(u.work+' input').forEach(i=>{i.checked=false;const l=i.closest('.chip');if(l)l.classList.remove('on')})});['#fWstVehicle','#fWstSacks','#fOthCircle','#fOthPlace'].forEach(x=>{if($(x))$(x).value=''});renderXcAll();{const ap=activePlaces();$('#fPlace').value=ap.length===1?ap[0].id:''}
+function resetForm(){pcSel={};npReset();if($('#fFixedRoute')){$('#fFixedRoute').checked=true;$('#fFixedRoute').dataset.manual=''}editing=null;curPhotos=[];saManual=[];saNotes={};saCats={};saAddOpen='';saAddDraft={};if($('#fSaList'))$('#fSaList').dataset.v99='';rgOn=true;rgSel=null;rgMissNotes={};swItems=[];wkLeave=[];wkObs=[];if(typeof lvRender==='function')lvRender();draftPhotoSig='';gps=null;if($('#fRsShow'))$('#fRsShow').checked=false;if($('#fSaShow')){$('#fSaShow').checked=false;$('#fSaShow').dataset.ready=''}$('#fDate').value=today();$('#fTime').value=nowTime();if($('#fCircle'))$('#fCircle').value=JDC.circle;XC_KEYS.forEach(k=>{const u=XC_UI[k];if($(u.on))$(u.on).checked=false;if($(u.other)){$(u.other).value='';$(u.other).style.display='none'}$$(u.work+' input').forEach(i=>{i.checked=false;const l=i.closest('.chip');if(l)l.classList.remove('on')})});['#fWstVehicle','#fWstSacks','#fOthCircle','#fOthPlace'].forEach(x=>{if($(x))$(x).value=''});renderXcAll();{const ap=activePlaces();$('#fPlace').value=ap.length===1?ap[0].id:''}
   $$('#fWork input').forEach(i=>{i.checked=false;i.closest('.chip').classList.remove('on')});$('#fWorkOther').value='';$('#fWorkOther').style.display='none';renderDailyChips();
   ['#fWorkers','#fWaste','#fNotes','#fMassOther','#fMassPlace','#fMassWard','#fMassArea','#fCrewOther','#fSpFrom','#fSpTo','#fSpCrewOther'].forEach(s=>{if($(s))$(s).value=''});$$('#fSpCrew input').forEach(i=>i.checked=false);$('#fWorkers').dataset.manual='';$$('#fCrew input').forEach(i=>i.checked=false);renderCrewChips();$('#fDaily').checked=true;$('#fMass').checked=false;$('#fSpecial').checked=false;if($('#fNight'))$('#fNight').checked=false;if($('#fNightOther')){$('#fNightOther').value='';$('#fNightOther').style.display='none'}if($('#fNightWork')){$$('#fNightWork input').forEach(i=>{i.checked=false;const l=i.closest('.chip');if(l)l.classList.remove('on')});renderNightChips();}$('#fType').value='';$$('#fMassWork input').forEach(i=>i.checked=false);renderMassChips();syncMassForm();$('#fWasteUnit').selectedIndex=0;setTeamMode('group');renderFormPhotos();renderGPS();clearNoForm();renderFormSa();refreshFormOrd();
   $('#formTitle').innerHTML='📝 പുതിയ ജോലി <span class="en">(New Work Entry)</span>';$('#cancelEdit').style.display='none';resetFormReview();renderCirclePickers()}
 $('#cancelEdit').onclick=()=>{resetForm();show('v-dash')};
-async function editEntry(e){resetForm();editing=e;pcSel=pcNormMap(e.phCap);if(e.placeId&&!isActivePlace(places.find(p=>p.id===e.placeId)))renderPlaces();$('#fDate').value=e.date;resetFormReview();$('#fTime').value=e.time||'';if($('#fCircle'))$('#fCircle').value=circleName(e.circle);$('#fPlace').value=e.placeId||'';
+async function editEntry(e){resetForm();editing=e;pcSel=pcNormMap(e.phCap);npLoad(e);if(e.placeId&&!isActivePlace(places.find(p=>p.id===e.placeId)))renderPlaces();$('#fDate').value=e.date;resetFormReview();$('#fTime').value=e.time||'';if($('#fCircle'))$('#fCircle').value=circleName(e.circle);$('#fPlace').value=e.placeId||'';
   renderDailyChips();$$('#fWork input').forEach(i=>{i.checked=(e.works||[]).includes(i.value);i.closest('.chip').classList.toggle('on',i.checked)});$('#fWorkOther').value=e.workOther||'';$('#fWorkOther').style.display=(e.works||[]).includes('other')?'block':'none';
   $('#fWorkers').value=e.workers??'';$('#fWaste').value=e.waste??'';if(e.wasteUnit)$('#fWasteUnit').value=e.wasteUnit;$('#fNotes').value=e.notes||'';gps=e.gps||null;renderGPS();
   {const g=e.routeGrid;rgOn=g?!!g.show:true;rgSel=g&&g.show&&Array.isArray(g.routes)?g.routes.map(r=>r.id):null;rgMissNotes=rgMissNorm(e.routeGrid&&e.routeGrid.mn);if($('#fFixedRoute')){$('#fFixedRoute').checked=fixedRouteOf(e);$('#fFixedRoute').dataset.manual=''}swLoadFromEntry(e);wkLeave=lvNorm(e.wkLeave);wkObs=obsNorm(e.wkObs);if(typeof lvRender==='function')lvRender()}
@@ -2785,7 +2785,7 @@ let saveBusy=false;$('#saveBtn').onclick=async()=>{if(saveBusy)return;if(typeof 
     else if(thumbP&&thumbP.id!==editing?.thumbId){try{thumb=(await toCanvasBlob(await loadImage(thumbP.src),240,0.6)).c.toDataURL('image/jpeg',0.6)}catch(e){}}
     const data={date:$('#fDate').value||today(),time:$('#fTime').value,placeId:pl.id,placeName:pl.name,area:pl.area||'',ward:pl.ward||'',circle:circleName($('#fCircle')&&$('#fCircle').value),works,workLabels:works.filter(w=>w!=='other').map(id=>dailyById(id)?.ml||id),workOther:daily?$('#fWorkOther').value.trim():'',fixedRoute:!!($('#fFixedRoute')&&$('#fFixedRoute').checked),cats:[...(daily?['daily']:[]),...(night?['night']:[]),...mKind,...xcSel],xcWorks:xcW,xcLabels:xcL,xcOther:xcO,wstVehicle:xcOn('wst')?$('#fWstVehicle').value.trim().slice(0,30):'',wstSacks:xcOn('wst')&&$('#fWstSacks').value!==''?+$('#fWstSacks').value:null,othCircle:xcOn('oth')?circleName($('#fOthCircle').value)===JDC.circle&&!$('#fOthCircle').value.trim()?'':$('#fOthCircle').value.trim().slice(0,80):'',othPlace:xcOn('oth')?$('#fOthPlace').value.trim().slice(0,160):'',...(spOn?{spFrom:$('#fSpFrom').value||'',spTo:$('#fSpTo').value||'',spCrew:spIds,spCrewNames:spIds.map(id=>crewById(id)?.name||id),spCrewOther:$('#fSpCrewOther').value.trim().slice(0,500)}:{}),mass,massWorks:mIds,massLabels:mIds.map(id=>massById(id)?.ml||id),massOther:mOther,oneOff,massKind:mKind,massPlace:mPlace,massWard:mWard,massArea:mArea,nightWorks:nWorks,nightLabels:nWorks.filter(w=>w!=='other').map(id=>nightById(id)?.ml||id),nightOther:nWorks.includes('other')||nOther?nOther:'',crew:cIds,crewNames:cIds.map((id,i)=>crewById(id)?.name||(editing?.crewNames||[])[(editing?.crew||[]).indexOf(id)]||id),crewOther:$('#fCrewOther').value.trim().slice(0,500),
       workers:$('#fWorkers').value===''?null:+$('#fWorkers').value,waste:$('#fWaste').value===''?null:+$('#fWaste').value,wasteUnit:$('#fWasteUnit').value,notes:$('#fNotes').value.trim(),gps:gps||null,
-      photoCount:workLive.length,hasBefore:workLive.some(p=>p.kind==='before'),hasAfter:workLive.some(p=>p.kind==='after'),hasPresent:workLive.some(p=>p.kind==='present'),hasRoute:workLive.some(p=>isRoutePhoto(p)&&!p.sw),hasSwPhoto:workLive.some(p=>!!p.sw),teamMode,teamPhotoCount:teamPhotosOf(live).length,thumb,thumbId:thumbP?.id||'',updatedAt:serverTimestamp(),date:entryDate,squadAlerts:saSnapshotFromForm(),...noSnapshotFromForm(),...rpSnapshotFromForm(entryDate) ,...rgSnapshotFromForm(),...swSnapshotFromForm(),...lvSnapshotFromForm(),...owSnapshotFromForm(),...pcSnapshotFromForm()};Object.assign(data,ordSnapshotFromForm(entryDate,data.cats||[]));
+      photoCount:workLive.length,hasBefore:workLive.some(p=>p.kind==='before'),hasAfter:workLive.some(p=>p.kind==='after'),hasPresent:workLive.some(p=>p.kind==='present'),hasRoute:workLive.some(p=>isRoutePhoto(p)&&!p.sw),hasSwPhoto:workLive.some(p=>!!p.sw),teamMode,teamPhotoCount:teamPhotosOf(live).length,thumb,thumbId:thumbP?.id||'',updatedAt:serverTimestamp(),date:entryDate,squadAlerts:saSnapshotFromForm(),...noSnapshotFromForm(),...rpSnapshotFromForm(entryDate) ,...rgSnapshotFromForm(),...swSnapshotFromForm(),...lvSnapshotFromForm(),...owSnapshotFromForm(),...pcSnapshotFromForm(),...npSnapshotFromForm()};Object.assign(data,ordSnapshotFromForm(entryDate,data.cats||[]));
     if(editing&&hasStoredType(editing)){data.placeType=editing.placeType||'';data.placeTypeOther=editing.placeTypeOther||''}
     ensureCircleInList(data.circle);if(data.othCircle)ensureCircleInList(data.othCircle);
     persistDraft();
@@ -2825,9 +2825,9 @@ function openDetail(id){detailId=id;detailUnsubs.forEach(u=>u());detPhotos=[];de
   $('#remarkForm').style.display=can.remark()?'block':'none';resetRemark();show('v-detail');setTimeout(()=>sig.size(),50)}
 function entryHTML(e,photos,remarks,withPhotos=true,pairPhotos=false){const rows=[['👷 തൊഴിലാളി (Worker)',workerLabel(ofWN(e))||ofWN(e)],['🕐 സമയം (Time)',e.time],['🏛️ അധികാര പരിധി (Jurisdiction)',jdLineE(e)],['📍 സ്ഥലം (Place)',placeDetailE(e)],['🏷️ തരം (Type)',''],['🗂️ വിഭാഗം (Category)',catMarks(e)],['🧹 ദൈനംദിന ജോലി (Daily work)',regWorksText(e)],['🌙 ശുചീകരണ പ്രവർത്തനങ്ങൾ (നൈറ്റ് ഡ്യൂട്ടി)',nightWorksText(e)],['👥 തൊഴിലാളികൾ (Workers)',workersOf(e)],['📝 തൊഴിലാളികളുടെ പേരുകൾ (Names)',crewOf(e).map(n=>workerLabel(ofDN(n,e))).join(', ')],['🗑️ മാലിന്യം (Waste)',e.waste!=null?e.waste+' '+(e.wasteUnit||''):''],['📋 നില (Status)',photoStatus(e,photos)],['📝 കുറിപ്പ് (Notes)',e.notes]].filter(x=>x[1]!==''&&x[1]!=null);
   const gpsRow=e.gps?`<tr><td>🛰️ GPS</td><td><a href="https://maps.google.com/?q=${e.gps.lat},${e.gps.lng}" target="_blank" rel="noopener">${e.gps.lat.toFixed(5)}, ${e.gps.lng.toFixed(5)}</a></td></tr>`:'';
-  const grid=k=>{const a=photos.filter(p=>p.kind===k&&!p.sw);const anyG=a.some(p=>grpPhoto(p,e)),pk=anyG?'':wkPackHTML(a,e);return a.length?`<div class="rp-sub">${phCap(k)}</div>${pk}<div class="rp-ph">${a.map(p=>`<figure><img data-ph="${esc(p.id||'')}" alt="" decoding="async" data-cap="${phCap(k)}">${rpCapHTML(p,e)}${pk?'':wkCapHTML(p,false,e)}${phNoteHTML(p)}</figure>`).join('')}</div>`:''};
+  const grid=k=>{const a=photos.filter(p=>p.kind===k&&!p.sw);const anyG=a.some(p=>grpPhoto(p,e)),pk=anyG?'':wkPackHTML(a,e);return a.length?`<div class="rp-sub">${phCap(k)}</div>${pk}<div class="rp-ph">${a.map(p=>`<figure><img data-ph="${esc(p.id||'')}" alt="" decoding="async" data-cap="${phCap(k)}">${rpCapHTML(p,e)}${npCapHTML(p,e)}${pk?'':wkCapHTML(p,false,e)}${phNoteHTML(p)}</figure>`).join('')}</div>`:''};
   return `<div class="rp-e card"><div class="rp-sub" style="font-size:16px">📅 ${fmtDate(e.date)} · ${esc(massTitleOf(e))} ${kindBadge(e)} ${e.score!=null?`<span class="badge" style="background:${scoreColor(e.score)};color:#fff">സ്കോർ ${e.score}</span>`:''}</div><table>${rows.map(x=>`<tr><td>${x[0]}</td><td>${x[0].startsWith('📝 കുറിപ്പ്')?unoteT(x[1]):x[0]==='👷 തൊഴിലാളി (Worker)'?wphWho(ofWN(e),esc(x[1]),e):esc(x[1])}</td></tr>`).join('')}${gpsRow}</table>${e.mass?massBlockHTML(e):''}
-    ${nightOfficersHTML(e)}${lvPDFHTML(e)}${withPhotos?(pairPhotos?photoFramesHTML(e,photos):teamBlockHTML(e,photos)+(photos.some(p=>!isTeamKind(p.kind)&&grpPhoto(p,e))?`<div class="rp-sub">${grpCapHTML(e)}</div>`:'')+PH_ORDER.map(grid).join('')+swViewHTML(e,photos)):''}${pairPhotos?'':rgStatusHTML(e,photos)+swStatusHTML(e,photos)}${routeSummaryHTML(e,photos)}${squadAlertsHTML(e)}${remarks?remarksHTML(remarks):''}</div>`}
+    ${nightOfficersHTML(e)}${lvPDFHTML(e)}${withPhotos?(pairPhotos?photoFramesHTML(e,photos):teamBlockHTML(e,photos)+(photos.some(p=>!isTeamKind(p.kind)&&grpPhoto(p,e))?`<div class="rp-sub">${grpCapHTML(e)}</div>`:'')+PH_ORDER.map(grid).join('')+swViewHTML(e,photos)):''}${pairPhotos?'':rgStatusHTML(e,photos)+swStatusHTML(e,photos)}${routeSummaryHTML(e,photos)}${pmHTML(e)}${squadAlertsHTML(e)}${remarks?remarksHTML(remarks):''}</div>`}
 async function loadFieldRemarks(opts={}){if(!can.remark())return [];
   try{const col=collection(db,'officerField');const jobs=[];
     if(opts.entryId)jobs.push(getDocs(query(col,where('entryId','==',opts.entryId))));
@@ -2960,7 +2960,7 @@ function dailyEntryHTML(e,photos,rs,withPh){const sc=e.score!=null?`<span class=
   ${withPh?photoFramesHTML(e,ph):''}
   ${withPh?rgMissOnlyHTML(e,ph):''}
   ${routeSummaryHTML(e,photos)}
-  ${squadAlertsHTML(e)}
+  ${pmHTML(e)}${squadAlertsHTML(e)}
   ${remarksHTML(rs)}</div>`}
 function dayFbHTML(list){if(!list.length)return '<p class="hint">ഈ ദിവസം സ്ഥലവാസികളുടെ അഭിപ്രായം ഇല്ല (No resident feedback this day)</p>';
   return list.map(f=>`<div class="dr-fb">${starsHTML(f.rating)} <b>${f.rating}/5</b> · <b>${esc(f.placeName||'')}</b>${f.ward?' · '+esc(f.ward):''} <span class="hint">${fbDate(f)?fbDate(f).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):''}${f.name?' · '+esc(f.name):''}</span>
@@ -3148,7 +3148,7 @@ function entryPdfHTML(e,photos,remarks,fieldRs){
   ${nightOfficersHTML(e)}
   ${photoFramesHTML(e,ph,{rg:true})}
   ${routeSummaryHTML(e,photos)}
-  ${squadAlertsHTML(e)}
+  ${pmHTML(e)}${squadAlertsHTML(e)}
   ${remarks&&remarks.length?remarksHTML(remarks):'<div class="rm-block"><div class="rp-sub">👮 ഉദ്യോഗസ്ഥരുടെ അഭിപ്രായം (Officer remarks)</div><p class="hint">ഇതുവരെ ഇല്ല (None yet)</p></div>'}${fieldRemarksHTML(fieldRs||[])}`+CREDIT()}
 let entryPdfBusy=false;const EPDF_LABEL='<svg class="ic"><use href="#i-share"/></svg><span>PDF അയയ്ക്കുക / WhatsApp <small class="en">(Share)</small></span>';
 function detProg(on,msg,frac){const w=$('#detPdfProg');if(!w)return;w.hidden=!on;if(msg!=null)$('#detPdfMsg').textContent=msg;if(frac!=null)w.querySelector('.bar i').style.width=Math.round(frac*100)+'%'}
@@ -3310,7 +3310,7 @@ function stampLine(e){const bits=[];if(e.date)bits.push(fmtDate(e.date));if(e.ti
   if(e.gps&&e.gps.lat!=null)bits.push(`${(+e.gps.lat).toFixed(5)}, ${(+e.gps.lng).toFixed(5)}${e.gps.acc?` ±${Math.round(e.gps.acc)} m`:''}`);return bits.join(' · ')}
 function baFrame(p,e,ml,en,hideWk,capOpts){if(!p)return `<figure class="ba-ph empty"><div class="ba-lbl">${esc(ml)}${en?` <i>${esc(en)}</i>`:''}</div><div class="ba-miss">ഫോട്ടോ ഇല്ല<br><i>No photo recorded</i></div></figure>`;
   const when=photoTakenLine(p)||[e.date?fmtDate(e.date):'',e.time].filter(Boolean).join(' · ');
-  return `<figure class="ba-ph"><div class="ba-lbl">${esc(ml)}${en?` <i>${esc(en)}</i>`:''}</div><img src="${p.url||p.data||p.src||''}" alt="${esc(ml)}"><figcaption>${esc(when)}${rpCapHTML(p,e,capOpts)}${wkCapHTML(p,hideWk,e)}${phNoteHTML(p)}</figcaption></figure>`}
+  return `<figure class="ba-ph"><div class="ba-lbl">${esc(ml)}${en?` <i>${esc(en)}</i>`:''}</div><img src="${p.url||p.data||p.src||''}" alt="${esc(ml)}"><figcaption>${esc(when)}${rpCapHTML(p,e,capOpts)}${npCapHTML(p,e)}${wkCapHTML(p,hideWk,e)}${phNoteHTML(p)}</figcaption></figure>`}
 function teamBlockHTML(e,photos){const tp=teamPhotosOf(photos);if(!tp.length)return '';
   const group=tp.filter(p=>isTeamGroupKind(p.kind)),singles=tp.filter(p=>p.kind==='team_single');
   const frame=(p,group)=>{const src=p.url||p.data||p.src||'';const when=photoTakenLine(p);const name=!group?teamNameOf(p):'';const note=phNoteOf(p);
@@ -3601,10 +3601,12 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
   hoistRsPdf(sheet);
   balanceRouteSummary(sheet,PAGE_H,W);
   // split blocks taller than a page: group their children into page-sized chunks, each wrapped in a shallow copy of the parent
-  const LIM=PAGE_H*0.98, FIT=0.92;
+  const LIM=PAGE_H*0.98, FIT=0.92, LIM0=LIM;
   const hd=c=>c.classList.contains('rp-sub')||c.classList.contains('ba-cat-h')||c.classList.contains('ewt-h')||c.classList.contains('rv-h')||c.classList.contains('rv-sub')||c.classList.contains('rs-note')||c.classList.contains('rg-head')||c.classList.contains('rg-sh')||c.classList.contains('sw-head')||c.classList.contains('wk-pack')||c.classList.contains('wk-crewbox')||c.classList.contains('rg-miss-h')||c.classList.contains('rg-banner')||/^H[1-4]$/.test(c.tagName);const isHead=el=>hd(el)||(el.children.length>0&&el.children.length<=2&&[...el.children].every(hd));
   const outerH=el=>{const cs=getComputedStyle(el);return el.getBoundingClientRect().height+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0)};
   const spanH=(a,b)=>!a||!b?0:(b.offsetTop+b.offsetHeight)-a.offsetTop;
+  /* v125: pages holding night-photo place/dumping/Before-After lines or the PEMSR table keep a safe margin (diary header + 24px) – older layouts unchanged */
+  const V125M=72,v125Has=kids=>(kids||[]).some(k=>k&&k.nodeType===1&&(k.matches('.np-cap,.pm-pdf')||!!k.querySelector('.np-cap,.pm-pdf'))),LIMP=kids=>v125Has(kids)?PAGE_H-V125M:PAGE_H;
   const splitTable=(table,lim)=>{lim=lim||LIM;if(table.offsetHeight<=lim||!table.rows||table.rows.length<3)return [table];
     const rows=[...table.rows];const headRows=[],bodyRows=[];
     rows.forEach((r,i)=>{if(r.parentElement&&r.parentElement.tagName==='THEAD'||i===0&&[...r.cells].every(c=>c.tagName==='TH'))headRows.push(r);else bodyRows.push(r)});
@@ -3616,7 +3618,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
     return chunks.map(ch=>{const w=table.cloneNode(false);
       if(headRows.length){const hdEl=document.createElement('thead');headRows.forEach(r=>hdEl.appendChild(r.cloneNode(true)));w.appendChild(hdEl)}
       const tb=document.createElement('tbody');ch.forEach(r=>tb.appendChild(r));w.appendChild(tb);return w})};
-  const split=(el,firstLim)=>{if(el.tagName==='TABLE')return splitTable(el);
+  const split=(el,firstLim)=>{const LIM=v125Has([el])?Math.min(LIM0,PAGE_H-V125M):LIM0;/* v125 safe margin */if(el.tagName==='TABLE')return splitTable(el);
     /* v92: with every category and many work items ticked the first-page core (heading, details, work lists) can be taller than a page:
        the work-list wrapper then leaves the core and is paginated block by block (a block is never cut). */
     if(el.classList&&el.classList.contains('p1core')&&el.offsetHeight>LIM){const w=el.querySelector(':scope>.ewt-wrap');
@@ -3649,10 +3651,10 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
     const items=[...sh.children];const pages=[];let cur=[],start=0;
     for(const it of items){const top=it.offsetTop,bot=top+it.offsetHeight;if(!cur.length){cur=[it];start=top;continue}
       if(it.classList&&it.classList.contains('rs-pdf')){pages.push(cur);cur=[it];start=top;continue}
-      const h=bot-start;
-      if(h>PAGE_H){
+      const h=bot-start,lp=LIMP([...cur,it]);
+      if(h>lp){
         /* allow a tiny overflow (later scaled to fit); never keep enough overflow to slice mid-content */
-        if(h<=PAGE_H*1.02){cur.push(it);continue}
+        if(lp===PAGE_H&&h<=PAGE_H*1.02){cur.push(it);continue}
         const carry=[];while(cur.length>1&&isHead(cur[cur.length-1]))carry.unshift(cur.pop());pages.push(cur);cur=[...carry,it];start=(carry[0]||it).offsetTop}else cur.push(it)}
     if(cur.length)pages.push(cur);return pages};
   /* officers' evaluation: own page when possible, immediately before the final QR+signature page.
@@ -3705,12 +3707,12 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
       if(el.classList&&el.classList.contains('rs-pdf')){packed.push([el]);continue}
       if(last.some(x=>x.classList&&x.classList.contains('rs-pdf'))){packed.push([el]);continue}
       if(isHead(el)&&i+1<flat.length){
-        if(hOf([...last,el,flat[i+1]])<=PAGE_H){last.push(el);continue}
+        if(hOf([...last,el,flat[i+1]])<=LIMP([...last,el,flat[i+1]])){last.push(el);continue}
         packed.push([el]);continue}
-      if(hOf([...last,el])<=PAGE_H){last.push(el);continue}
+      if(hOf([...last,el])<=LIMP([...last,el])){last.push(el);continue}
       if(el.classList&&el.classList.contains('ba-pack')){
         const kids=[...el.children];const moved=[];
-        for(const k of kids){if(sameSub(last,k))continue;if(hOf([...last,...moved,k])<=PAGE_H)moved.push(k);else break}
+        for(const k of kids){if(sameSub(last,k))continue;if(hOf([...last,...moved,k])<=LIMP([...last,...moved,k,el]))moved.push(k);else break}
         if(moved.some(n=>n.classList&&n.classList.contains('ba-row'))){
           const remain=kids.filter(k=>!moved.includes(k));
           const a=el.cloneNode(false);moved.forEach(n=>a.appendChild(n));last.push(a);
@@ -3730,7 +3732,7 @@ async function htmlToPdf(html,title,prog,meta){if(meta)html=formalHTML(html,meta
       const pack=next[0];
       if(!(pack.classList&&pack.classList.contains('ba-pack')))continue;
       const kids=[...pack.children];const moved=[];
-      for(const k of kids){if(sameSub(pages[i],k))continue;if(hOf([...pages[i],...moved,k])<=PAGE_H)moved.push(k);else break}
+      for(const k of kids){if(sameSub(pages[i],k))continue;if(hOf([...pages[i],...moved,k])<=LIMP([...pages[i],...moved,k,pack]))moved.push(k);else break}
       if(!moved.some(n=>n.classList&&n.classList.contains('ba-row'))){
         kids.forEach(n=>pack.appendChild(n));continue}
       const remain=kids.filter(k=>!moved.includes(k));
@@ -4840,7 +4842,7 @@ async function msBuildPdf(){
 }
 
 /* ---- 5. One-Click Backup & Restore (Settings) ---- */
-const BK_PREFIXES=['rt.','lva.','bhWcl.','bhWco.','bhJd','wk.','rg.','sa.','bhSig','bhPhCaps','bhSeg.','bhOfName','bhWph.','bhStaff.'];
+const BK_PREFIXES=['rt.','lva.','bhWcl.','bhWco.','bhJd','wk.','rg.','sa.','bhSig','bhPhCaps','bhSeg.','bhOfName','bhWph.','bhStaff.','bhNpl.','bhPem.'];
 function bkCollectKeys(){const out={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k)continue;if(k.startsWith('bhSeg.__t.'))continue;if(BK_PREFIXES.some(p=>k===p||k.startsWith(p)))out[k]=localStorage.getItem(k)}
   try{if(typeof segMem!=='undefined')for(const [k,v] of Object.entries(segMem))if(k.startsWith('bhSeg.')&&!k.startsWith('bhSeg.__t.')&&typeof v==='string')out[k]=v}catch(_){}/* v114: include chart data + photos kept in IndexedDB when localStorage was full */
   try{for(const [k,v] of Object.entries(wcDur.mem))if(wcDurOwns(k)&&typeof v==='string')out[k]=v}catch(_){}
@@ -4884,6 +4886,9 @@ function bkRestoreFromObject(obj){
         bkSet(k,JSON.stringify([...map.values()].slice(0,LVA_LIST_MAX)));keysRestored++;continue;
       }catch(_){}
     }
+    /* v125: saved night places – merge (union, keep order, no duplicates); last checklist – keep existing marks, add missing ones */
+    if(k==='bhNpl.list'){try{const cur=localStorage.getItem(k)==null?[]:npList();const inc=JSON.parse(v);const all=[...cur];(Array.isArray(inc)?inc:[]).map(npClean).filter(Boolean).forEach(x=>{if(!all.includes(x))all.push(x)});localStorage.setItem(k,JSON.stringify(all.slice(0,Math.max(NP_SAVED_MAX,all.length))));keysRestored++;continue}catch(_){}}
+    if(k==='bhPem.last'){try{const cur=pmLast(),inc=pmMap(JSON.parse(v));localStorage.setItem(k,JSON.stringify({...inc,...cur}));keysRestored++;continue}catch(_){}}
     if(k.startsWith('bhWcl.')){
       try{
         const incoming=JSON.parse(v);const cur=JSON.parse(wcDurGet(k)||'{"v":1,"items":{}}');
@@ -5242,7 +5247,7 @@ initV106Ui();
    Default 'പ്രവർത്തന പുരോഗതി (Work in progress)'. Built-in choices + the user's own saved captions (localStorage 'bhPhCaps').
    The chosen caption is kept per photo section (category) on the entry as phCap {section: caption}; entries without phCap print the new default.
    Before / After photo kinds and their upload slots are unchanged. */
-const PC_BUILTIN=[{ml:'പ്രവർത്തന പുരോഗതി',en:'Work in progress'},{ml:'ശുചീകരണ പ്രവർത്തനം',en:'Cleaning work'},{ml:'നടന്ന ശുചീകരണം',en:'Cleaning carried out'},{ml:'ശുചീകരണത്തിനു ശേഷം',en:'After cleaning'},{ml:'ശുചീകരണത്തിനു മുൻപ്',en:'Before cleaning'},{ml:'ഇപ്പോഴത്തെ അവസ്ഥ',en:'Present status'}];
+const PC_BUILTIN=[{ml:'പ്രവർത്തന പുരോഗതി',en:'Work in progress'},{ml:'മുമ്പ്',en:'Before'},{ml:'ശേഷം',en:'After'},{ml:'ശുചീകരണ പ്രവർത്തനം',en:'Cleaning work'},{ml:'നടന്ന ശുചീകരണം',en:'Cleaning carried out'},{ml:'ശുചീകരണത്തിനു ശേഷം',en:'After cleaning'},{ml:'ശുചീകരണത്തിനു മുൻപ്',en:'Before cleaning'},{ml:'ഇപ്പോഴത്തെ അവസ്ഥ',en:'Present status'}];
 const PC_DEF=PC_BUILTIN[0],PC_MAX=40,PC_SAVED_MAX=20;
 let pcSel={};
 const pcClean=s=>String(s||'').replace(/\s+/g,' ').trim().slice(0,PC_MAX);
@@ -5252,7 +5257,7 @@ function pcSaveList(l){try{localStorage.setItem('bhPhCaps',JSON.stringify(l.slic
 function pcEnOf(ml){const b=PC_BUILTIN.find(x=>x.ml===ml);return b?b.en:''}
 function pcCapOf(p,e){const m=pcNormMap(e&&e.phCap);if(!p||!Object.keys(m).length)return '';
   if(m[p.id])return m[p.id];if(isRouteKind(p.kind))return '';const c=workPhotoCat(p,e);if(c&&m[c])return m[c];if(!c&&m.uncat)return m.uncat;return ''}
-function pcPairFor(p,e,fb){const ml=pcCapOf(p,e);if(!ml)return fb;return {ml,en:pcEnOf(ml)}}
+function pcPairFor(p,e,fb){const ml=pcCapOf(p,e);if(!ml||((p&&p.kind==='present')&&(ml==='മുമ്പ്'||ml==='ശേഷം')))return fb;/* v125: Before / After print below the photo */return {ml,en:pcEnOf(ml)}}
 function pcFormSel(sec){return pcClean(pcSel[sec])||PC_DEF.ml}
 function pcPickerHTML(sec){const cur=pcFormSel(sec),saved=pcSaved();
   const chip=(ml,en,custom)=>'<button type="button" class="pc-chip'+(ml===cur?' on':'')+(custom?' pc-custom':'')+'" data-pcpick="'+esc(sec)+'" data-ml="'+esc(ml)+'" aria-pressed="'+(ml===cur)+'"><span>'+(ml===cur?'✓ ':'')+esc(ml)+'</span>'+(en?'<small class="en">'+esc(en)+'</small>':'')+'</button>';
@@ -5987,3 +5992,72 @@ stfBind();
 void stfReady();
 Object.assign(window.__app,{STF_CATS,STF_KEY,stfReady,stfAll,stfGet,stfUpsert,stfDel,stfMove,stfSave,stfWarns,stfAadFmt,stfOpen,stfOpenForm,stfFormSave,stfRender,stfOpenPrint,stfRefreshPrev,stfPaginate,stfPrint,stfEndPrint,stfBuildPdf,stfBuildImages,stfAct,stfRestoreMerge,stfDmy,stfPayload,stfPhKey,stfColumns,stfFieldAdd,stfFieldRename,stfFieldMove,stfFieldHide,stfFieldUnhide,stfFieldPurge,stfRenderFields,stfFields:()=>stfFields,stfPrHide:()=>stfPrHide});
 Object.defineProperty(window.__app,'stfSaveP',{get(){return stfSaveP},configurable:true});
+
+/* ===== v125 (t466u): night duty – place under each night photo, illegal dumping tag, PEMSR Rule 4 safety equipment checklist =====
+   Entry fields (entries allow any field; no rules change): npl {photoId: place text}, ndump {photoId: 1}, pemsr {s:{"1":"y"|"n",...}} (44 items, unmarked = not recorded).
+   On phone: bhNpl.list (saved night places, seeded with the Amayizhanchan trash boom), bhPem.last (last-used checklist, applied only on request to unmarked items). Both in the backup. */
+var npSel={},ndSel={},pmSel={};
+var NP_MAX=80,NP_SAVED_MAX=30,NP_SEED=['ആമയിഴഞ്ചാൻ തോട് – ട്രാഷ് ബൂം (Trash boom, Amayizhanchan canal)'];
+var PM_ITEMS=[{"ml":"ബ്ലോവറിനുള്ള എയർ കംപ്രസർ","en":"Air compressor for blower"},{"ml":"എയർ ലൈൻ ശ്വസന ഉപകരണം","en":"Air line breathing apparatus"},{"ml":"കൈകൊണ്ട് പ്രവർത്തിപ്പിക്കുന്ന എയർ ബ്ലോവറോടുകൂടിയ എയർ ലൈൻ റെസ്പിറേറ്റർ","en":"Air line respirator with manually operated air blower"},{"ml":"എയർ പ്യൂരിഫയർ ഗ്യാസ് മാസ്ക് / ചിൻ കോർട്ടേജ്","en":"Air Purifier Gas mask/chin cortege"},{"ml":"കൃത്രിമ ശ്വാസം നൽകാനുള്ള ഉപകരണം","en":"Artificial respiration/Reticulate"},{"ml":"മുന്നറിയിപ്പ് ബാരിയർ ടേപ്പ്","en":"Barrier caution tape"},{"ml":"ബാരിയർ ക്രീം (ചർമ്മ സംരക്ഷണം)","en":"Barrier cream"},{"ml":"ബാരിയർ കോൺ","en":"Barrier cone"},{"ml":"ബ്ലോവർ","en":"Blower"},{"ml":"ശ്വസന മാസ്ക്","en":"Breath mask"},{"ml":"ശ്വസന ഉപകരണം","en":"Breathing Apparatus"},{"ml":"മുന്നറിയിപ്പ് ബോർഡ്","en":"Caution board"},{"ml":"ക്ലോറിൻ മാസ്ക്","en":"Chlorine mask"},{"ml":"അടിയന്തര മെഡിക്കൽ ഓക്സിജൻ റെസസിറ്റേറ്റർ കിറ്റ്","en":"Emergency medical oxygen resuscitator Kit"},{"ml":"പ്രഥമ ശുശ്രൂഷ പെട്ടി","en":"First Aid Box"},{"ml":"ഫേസ് മാസ്ക്","en":"Face Mask"},{"ml":"ഗ്യാസ് മോണിറ്റർ (4 വാതകങ്ങൾ)","en":"Gas Monitor (4 gases)"},{"ml":"ഗൈഡ് പൈപ്പ് സെറ്റ്","en":"Guide Pipe Set"},{"ml":"ശരീരം മുഴുവൻ മൂടുന്ന വേഡർ സ്യൂട്ട്","en":"Full body wader suit"},{"ml":"ബൂട്ടുകളോടുകൂടിയ ഫിഷിംഗ് വേഡർ സ്യൂട്ട്","en":"Fishing wader suit attached with boots"},{"ml":"കൈയുറകൾ","en":"Hand gloves"},{"ml":"ഹെഡ് ലാമ്പ്","en":"Head Lamp"},{"ml":"ഹെൽമെറ്റ്","en":"Helmet"},{"ml":"ഡെമോളിഷിംഗ് ഹെൽമെറ്റ്","en":"Helmet demolishing"},{"ml":"ലെഡ് അസറ്റേറ്റ് പേപ്പർ","en":"Lead acetate paper"},{"ml":"ലൈഫ് ഗാർഡ് പാഡ്","en":"Life guard pad"},{"ml":"മോഡുലാർ എയർലൈൻ സപ്ലൈ ട്രോളി സംവിധാനം","en":"Modular Airlines Supply Trolley System"},{"ml":"സാധാരണ ഫേസ് മാസ്ക്","en":"Normal face mask"},{"ml":"നൈലോൺ കയർ ഏണി (5 മീറ്റർ)","en":"Nylon rope ladder 5 metres"},{"ml":"നൈലോൺ സുരക്ഷാ ബെൽറ്റ്","en":"Nylon safety belt"},{"ml":"പോക്കറ്റ് ബുക്ക്","en":"Pocket book"},{"ml":"പോർട്ട് ഓക്സി (കൊണ്ടുനടക്കാവുന്ന ഓക്സിജൻ)","en":"Port oxy"},{"ml":"റെയിൻകോട്ട്","en":"Raincoat"},{"ml":"റിഫ്ലക്ടിംഗ് ജാക്കറ്റ്","en":"Reflecting Jacket"},{"ml":"സുരക്ഷാ ബെൽറ്റ്","en":"Safety belt"},{"ml":"സുരക്ഷാ വസ്ത്രം","en":"Safety body clothing"},{"ml":"സുരക്ഷാ ബോഡി ഹാർനെസ്","en":"Safety body harness"},{"ml":"സുരക്ഷാ കണ്ണട","en":"Safety goggles"},{"ml":"സുരക്ഷാ ഗംബൂട്ട്","en":"Safety Gumboots"},{"ml":"സുരക്ഷാ ഹെൽമെറ്റ്","en":"Safety helmet"},{"ml":"സുരക്ഷാ ഷവർ","en":"Safety showers"},{"ml":"സുരക്ഷാ ടോർച്ച്","en":"Safety torch"},{"ml":"സുരക്ഷാ ട്രൈപോഡ് സെറ്റ്","en":"Safety Tripod Set"},{"ml":"സെർച്ച് ലൈറ്റ്","en":"Search light"}];
+var PM_REF='റഫറൻസ്: 1959-ലും 1982-ലും സംസ്ഥാന സർക്കാർ തോട്ടിപ്പണി നിരോധിച്ചിട്ടുണ്ട്. 2013-ലെ കേന്ദ്ര നിയമവും (PEMSR Act 2013) കേരളത്തിൽ കർശനമായി ബാധകമാണ്.';
+function npClean(s){return String(s||'').replace(/\s+/g,' ').trim().slice(0,NP_MAX)}
+function npMap(m){const o={};if(m&&typeof m==='object')for(const k in m){const v=npClean(m[k]);if(v&&/^[\w-]{1,60}$/.test(k))o[k]=v}return o}
+function ndMap(m){const o={};if(m&&typeof m==='object')for(const k in m)if(m[k]&&/^[\w-]{1,60}$/.test(k))o[k]=1;return o}
+function pmMap(m){const o={};if(m&&typeof m==='object')for(const k in m){const n=+k;if(n>=1&&n<=PM_ITEMS.length&&(m[k]==='y'||m[k]==='n'))o[String(n)]=m[k]}return o}
+function npList(){try{const raw=localStorage.getItem('bhNpl.list');if(raw==null)return NP_SEED.slice();const j=JSON.parse(raw);return Array.isArray(j)?[...new Set(j.map(npClean).filter(Boolean))].slice(0,200):NP_SEED.slice()}catch(e){return NP_SEED.slice()}}
+function npSaveList(l){try{localStorage.setItem('bhNpl.list',JSON.stringify([...new Set(l.map(npClean).filter(Boolean))].slice(0,200)))}catch(e){}}
+function npIsNight(p){if(!p||isTeamKind(p.kind)||isRouteKind(p.kind)||p.sw)return false;return phCatOf(p)==='night'||!!npSel[p.id]||!!ndSel[p.id]}
+function npPhotoHTML(p){if(!npIsNight(p))return '';const cur=npClean(npSel[p.id]),l=npList(),id=esc(p.id);
+  const chip=(v)=>'<button type="button" class="np-chip'+(v===cur?' on':'')+'" data-nppick="'+id+'" data-v="'+esc(v)+'" aria-pressed="'+(v===cur)+'">'+(v===cur?'✓ ':'')+esc(v)+'</button>';
+  return '<div class="np-box" data-npbox="'+id+'">'
+   +'<label class="np-dump"><input type="checkbox" data-npdump="'+id+'"'+(ndSel[p.id]?' checked':'')+'> <span>🚯 മാലിന്യം തള്ളിയത് കണ്ടെത്തി <span class="en">(Illegal dumping found)</span></span></label>'
+   +(ndSel[p.id]?'<button type="button" class="btn out sm np-alert" data-sa-open>🚨 അലർട്ട് അയയ്ക്കുക <small>(Squad alert)</small></button>':'')
+   +'<details class="np-fold"'+(cur?'':' open')+'><summary>📍 സ്ഥലം – ഫോട്ടോയ്ക്ക് താഴെ <span class="en">(Place under the photo)</span>: <b class="np-cur">'+(cur?esc(cur):'തിരഞ്ഞെടുത്തിട്ടില്ല')+'</b></summary>'
+   +'<div class="np-chips">'+l.map(chip).join('')+(cur&&!l.includes(cur)?chip(cur):'')+(cur?'<button type="button" class="np-chip np-none" data-nppick="'+id+'" data-v="">✕ സ്ഥലം വേണ്ട <small class="en">(No place)</small></button>':'')+'</div>'
+   +'<div class="np-add"><input type="text" class="np-in" lang="ml" maxlength="'+NP_MAX+'" data-npin="'+id+'" placeholder="സ്ഥലം എഴുതുക (Type the place)"><button type="button" class="np-save" data-npadd="'+id+'">＋ ചേർക്കുക <small class="en">(Use &amp; save to list)</small></button></div>'
+   +(l.length?'<div class="np-man"><span class="np-ml">ലിസ്റ്റ് തിരുത്താൻ <span class="en">(Edit the saved list)</span>:</span>'+l.map(v=>'<span class="np-it">'+esc(v)+' <button type="button" class="np-ren" data-npren="'+id+'" data-v="'+esc(v)+'" aria-label="rename">✏️</button><button type="button" class="np-del" data-npdel="'+esc(v)+'" aria-label="remove">✕</button></span>').join('')+'</div>':'')
+   +'</details></div>'}
+function npRefreshBox(pid){const b=document.querySelector('#v-new .np-box[data-npbox="'+CSS.escape(pid)+'"]');if(!b)return;const p=curPhotos.find(x=>x.id===pid&&!x.removed);b.outerHTML=p?npPhotoHTML(p):''}
+function npRefreshAll(){document.querySelectorAll('#v-new .np-box').forEach(b=>npRefreshBox(b.dataset.npbox))}
+function npCapHTML(p,e){if(!p||!p.id||!e)return '';const pl=npClean(e.npl&&e.npl[p.id]),d=!!(e.ndump&&e.ndump[p.id]);let ba='';try{const c=p.kind==='present'?pcCapOf(p,e):'';ba=c==='മുമ്പ്'?'മുമ്പ് <i>Before</i>':c==='ശേഷം'?'ശേഷം <i>After</i>':''}catch(_){}if(!pl&&!d&&!ba)return '';
+  return '<div class="np-cap">'+(ba?'<div class="np-ba">'+ba+'</div>':'')+(d?'<div class="np-dtag">🚯 മാലിന്യം തള്ളിയത് കണ്ടെത്തി <i>Illegal dumping found</i></div>':'')+(pl?'<div class="np-pl">📍 '+esc(pl)+'</div>':'')+'</div>'}
+function pmCounts(s){let y=0,n=0;for(const k in s){if(s[k]==='y')y++;else if(s[k]==='n')n++}return {y,n,u:PM_ITEMS.length-y-n}}
+function pmSumText(s){const c=pmCounts(s);return 'ലഭ്യമാക്കി '+c.y+' / '+PM_ITEMS.length+' · ഇല്ല '+c.n+' · രേഖപ്പെടുത്താത്തത് '+c.u}
+function pmRender(){const box=$('#fPmList');if(!box)return;
+  box.innerHTML=PM_ITEMS.map((it,i)=>{const k=String(i+1),v=pmSel[k]||'';return '<div class="pm-row'+(v?' pm-rs-'+v:'')+'" data-pmi="'+k+'"><span class="pm-n">'+k+'</span><span class="pm-t">'+esc(it.ml)+'<small class="en">'+esc(it.en)+'</small></span><span class="pm-bt"><button type="button" class="pm-b pm-by'+(v==='y'?' on':'')+'" data-pmset="'+k+'" data-v="y" aria-pressed="'+(v==='y')+'">✓ ലഭ്യമാക്കി<small class="en">Provided / used</small></button><button type="button" class="pm-b pm-bn'+(v==='n'?' on':'')+'" data-pmset="'+k+'" data-v="n" aria-pressed="'+(v==='n')+'">✗ ലഭ്യമാക്കിയില്ല<small class="en">Not provided</small></button></span></div>'}).join('');
+  pmSumUpdate()}
+function pmSumUpdate(){const c=$('#fPmCnt');if(c)c.textContent=pmSumText(pmSel)}
+function pmLast(){try{return pmMap(JSON.parse(localStorage.getItem('bhPem.last')||'{}'))}catch(e){return {}}}
+function npReset(){npSel={};ndSel={};pmSel={};pmRender()}
+function npLoad(e){npSel=npMap(e&&e.npl);ndSel=ndMap(e&&e.ndump);pmSel=pmMap(e&&e.pemsr&&e.pemsr.s);pmRender()}
+function npRestore(d){if(d.npS&&typeof d.npS==='object')npSel=npMap(d.npS);if(d.ndS&&typeof d.ndS==='object')ndSel=ndMap(d.ndS);if(d.pmS&&typeof d.pmS==='object'){pmSel=pmMap(d.pmS);pmRender()}}
+function npSnapshotFromForm(){const live=new Set(curPhotos.filter(p=>!p.removed).map(p=>p.id));const npl={},ndump={};
+  for(const k in npSel){const v=npClean(npSel[k]);if(v&&live.has(k))npl[k]=v}for(const k in ndSel)if(ndSel[k]&&live.has(k))ndump[k]=1;
+  const out={};if(Object.keys(npl).length)out.npl=npl;else if(editing&&editing.npl)out.npl={};if(Object.keys(ndump).length)out.ndump=ndump;else if(editing&&editing.ndump)out.ndump={};
+  const s=nightOn()?pmMap(pmSel):{};if(Object.keys(s).length){out.pemsr={s};try{localStorage.setItem('bhPem.last',JSON.stringify(s))}catch(e){}}else if(editing&&editing.pemsr)out.pemsr=null;
+  return out}
+function pmHTML(e){const s=pmMap(e&&e.pemsr&&e.pemsr.s);if(!Object.keys(s).length)return '';const c=pmCounts(s);
+  const mk=k=>s[k]==='y'?'<span class="pm-y">✓</span>':s[k]==='n'?'<span class="pm-no">✗</span>':'<span class="pm-u">–</span>';
+  const half=Math.ceil(PM_ITEMS.length/2);let rows='';
+  for(let i=0;i<half;i++){const a=i,b=i+half;const cell=j=>j<PM_ITEMS.length?'<td class="pm-c-n">'+(j+1)+'</td><td class="pm-c-t">'+esc(PM_ITEMS[j].ml)+'<i>'+esc(PM_ITEMS[j].en)+'</i></td><td class="pm-c-s">'+mk(String(j+1))+'</td>':'<td></td><td></td><td></td>';rows+='<tr>'+cell(a)+cell(b)+'</tr>'}
+  return '<div class="pm-pdf"><div class="rp-sub pm-h">സുരക്ഷാ ഉപകരണങ്ങൾ – PEMSR Act 2013, ചട്ടം 4 <i>Protective gear &amp; safety devices – PEMSR Rules 2013, Rule 4</i><span class="pm-sum">ലഭ്യമാക്കി / ഉപയോഗിച്ചു <i>Provided / used</i>: <b>'+c.y+' / '+PM_ITEMS.length+'</b> · ലഭ്യമാക്കിയില്ല <i>Not provided</i>: <b>'+c.n+'</b> · രേഖപ്പെടുത്തിയിട്ടില്ല <i>Not recorded</i>: <b>'+c.u+'</b></span></div>'
+   +'<table class="pm-tbl"><thead><tr><th>നം</th><th>ഉപകരണം <i>Item</i></th><th>നില</th><th>നം</th><th>ഉപകരണം <i>Item</i></th><th>നില</th></tr></thead><tbody>'+rows+'</tbody></table>'
+   +'<div class="pm-leg">✓ ലഭ്യമാക്കി / ഉപയോഗിച്ചു <i>Provided / used</i> · ✗ ലഭ്യമാക്കിയില്ല <i>Not provided</i> · – രേഖപ്പെടുത്തിയിട്ടില്ല <i>Not recorded</i></div><div class="pm-ref">'+esc(PM_REF)+'</div></div>'}
+function initV125Ui(){if(initV125Ui.ok)return;initV125Ui.ok=1;const vn=$('#v-new');if(!vn)return;
+  vn.addEventListener('click',async ev=>{const t=ev.target;if(!t||!t.closest)return;
+    const pk=t.closest('[data-nppick]');if(pk){ev.preventDefault();const pid=pk.dataset.nppick,v=npClean(pk.dataset.v);if(v)npSel[pid]=v;else delete npSel[pid];npRefreshBox(pid);persistDraft();return}
+    const ad=t.closest('[data-npadd]');if(ad){ev.preventDefault();const pid=ad.dataset.npadd,inp=document.querySelector('#v-new input.np-in[data-npin="'+CSS.escape(pid)+'"]'),v=npClean(inp&&inp.value);if(!v)return toast('⚠️ സ്ഥലം എഴുതുക (Type the place)');
+      const old=inp.dataset.ren||'';let l=npList();if(old){l=l.map(x=>x===old?v:x);for(const k in npSel)if(npSel[k]===old)npSel[k]=v}else if(!l.includes(v))l.push(v);npSaveList(l);npSel[pid]=v;npRefreshAll();persistDraft();toast(old?'✅ സ്ഥലത്തിന്റെ പേര് മാറ്റി (Renamed)':'✅ സ്ഥലം ചേർത്തു: '+v,2500);return}
+    const rn=t.closest('[data-npren]');if(rn){ev.preventDefault();const inp=document.querySelector('#v-new input.np-in[data-npin="'+CSS.escape(rn.dataset.npren)+'"]');if(inp){inp.value=rn.dataset.v;inp.dataset.ren=rn.dataset.v;inp.focus();toast('✏️ പേര് തിരുത്തി "＋ ചേർക്കുക" അമർത്തുക (Edit, then tap ＋)',3500)}return}
+    const dl=t.closest('[data-npdel]');if(dl){ev.preventDefault();npSaveList(npList().filter(x=>x!==dl.dataset.npdel));npRefreshAll();return}
+    const ps=t.closest('[data-pmset]');if(ps){ev.preventDefault();const k=ps.dataset.pmset,v=ps.dataset.v;if(pmSel[k]===v)delete pmSel[k];else pmSel[k]=v;
+      const row=ps.closest('.pm-row');if(row){row.classList.toggle('pm-rs-y',pmSel[k]==='y');row.classList.toggle('pm-rs-n',pmSel[k]==='n');row.querySelectorAll('[data-pmset]').forEach(b=>{const on=pmSel[k]===b.dataset.v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))})}pmSumUpdate();persistDraft();return}
+    if(t.closest('#fPmLast')){ev.preventDefault();const L=pmLast();let n=0;for(const k in L)if(!pmSel[k]){pmSel[k]=L[k];n++}pmRender();persistDraft();toast(n?'✅ കഴിഞ്ഞ തവണത്തേത് അടയാളമില്ലാത്തവയിൽ ചേർത്തു ('+n+')':'ചേർക്കാൻ ഒന്നുമില്ല (Nothing to add)',3000);return}
+    if(t.closest('#fPmRest')){ev.preventDefault();let n=0;PM_ITEMS.forEach((_,i)=>{const k=String(i+1);if(!pmSel[k]){pmSel[k]='n';n++}});pmRender();persistDraft();toast('✗ '+n+' എണ്ണം "ലഭ്യമാക്കിയില്ല"',2500);return}
+    if(t.closest('#fPmClear')){ev.preventDefault();if(!Object.keys(pmSel).length)return;if(!await ask('എല്ലാ അടയാളങ്ങളും മായ്ക്കട്ടെ? (Clear all marks?)',{yes:'മായ്ക്കുക',danger:true}))return;pmSel={};pmRender();persistDraft();return}});
+  vn.addEventListener('change',ev=>{const d=ev.target.closest&&ev.target.closest('input[data-npdump]');if(!d)return;const pid=d.dataset.npdump;if(d.checked)ndSel[pid]=1;else delete ndSel[pid];npRefreshBox(pid);persistDraft()});
+  vn.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;const i=ev.target.closest&&ev.target.closest('input.np-in');if(!i)return;ev.preventDefault();document.querySelector('#v-new [data-npadd="'+CSS.escape(i.dataset.npin)+'"]')?.click()});
+  pmRender()}
+initV125Ui();
+Object.assign(window.__app,{PM_ITEMS,PM_REF,npList,npSaveList,npPhotoHTML,npCapHTML,pmHTML,pmCounts,npSnapshotFromForm,npLoad,npReset,pmRender,pmLast,setNpSel:(m)=>{npSel=npMap(m)},setPmSel:(m)=>{pmSel=pmMap(m);pmRender()}});
+Object.defineProperties(window.__app,{npSel:{get(){return npSel},configurable:true},ndSel:{get(){return ndSel},configurable:true},pmSel:{get(){return pmSel},configurable:true}});
