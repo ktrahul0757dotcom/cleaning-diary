@@ -3015,3 +3015,12 @@ body.pf #printSheet .pm-pdf,body.pf #printSheet .pm-tbl tr{break-inside:avoid;pa
 .fsheet .pm-sum,.pdfpage .pm-sum,body.pf #printSheet .pm-sum{font-size:12px!important}.fsheet .pm-leg,.pdfpage .pm-leg,body.pf #printSheet .pm-leg,.fsheet .pm-ref,.pdfpage .pm-ref,body.pf #printSheet .pm-ref{font-size:11px!important;line-height:1.35!important}
 .np-ba{font-weight:800;color:#0b2440;border:1px solid #1b365d;border-radius:3px;display:inline-block;padding:0 5px;margin:1px 0 2px}.np-ba i{font-style:normal;font-weight:600;color:#44546a}
 .pdfpage .np-ba,.fsheet .np-ba,body.pf #printSheet .np-ba{font-weight:800!important}
+
+/* v126: editable PEMSR reference */
+.pm-ref-ed{margin:6px 12px 0}
+.pm-ref-ed>summary{cursor:pointer;color:#0b3a8c;font-weight:600;font-size:14px;padding:6px 0}
+.pm-ref-st{font-weight:400;color:#475569;margin-left:4px}
+.pm-ref-ed textarea{display:block;width:100%;box-sizing:border-box;min-height:160px;font-size:15px;line-height:1.5;padding:8px;border:1px solid #c3d1e6;border-radius:8px;color:#0b2440;background:#fff;resize:vertical}
+.pm-ref-ed .pm-acts{margin:8px 0 0}
+.pm-ref-note{margin:6px 0 0!important}
+.pm-ref,.pm-ref-f{white-space:pre-line}
