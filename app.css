@@ -3103,3 +3103,29 @@ html body .stf-a4 table.shd-tbl tbody tr.tot td{background:#e6ecf4!important;fon
 html body .stf-a4 table.shd-tbl tbody tr.tot1 td{border-top:2px solid #1b365d!important}
 html body .stf-a4 .shd-sigs{margin-top:12px}
 html body .stf-a4 table.shd-tbl tbody tr.tot td.d{white-space:normal;line-height:1.1!important}
+
+/* v129: full words in cells (ഉച്ചയ്ക്ക് ശേഷം / നൈറ്റ്), stacked when both */
+html body .stf-a4 table.shd-tbl tbody td{font-size:8px!important;line-height:1.1!important;padding:0 2px!important}
+html body .stf-a4 table.shd-tbl tbody td.d{font-size:9.5px!important}
+html body .stf-a4 table.shd-tbl tbody tr.tot td{font-size:9.5px!important}
+html body .stf-a4 table.shd-tbl tbody tr.tot td.d{font-size:8.5px!important}
+html body .stf-a4 table.shd-tbl .shd-2>span{display:block;line-height:1.0}
+html body .stf-a4 table.shd-tbl .shd-2>span+span{margin:0 auto;border-top:1px dotted #9fb0c8}
+html body .stf-a4 table.shd-tbl thead th{font-size:9px!important;line-height:1.1!important}
+.shd-grid td{font-size:11px;line-height:1.15}
+.shd-grid .shd-2>span{display:block}
+.shd-grid .shd-2>span+span{border-top:1px dotted #9fb0c8;margin-top:1px;padding-top:1px}
+.shd-dc small{font-size:10.5px;line-height:1.15}
+.shd-calkey{font-size:12px;color:#0b2440;font-weight:700;margin:2px 0 6px}
+html body .stf-a4.shd-a4 .stf-lh{padding-bottom:3px;margin-bottom:4px}
+html body .stf-a4.shd-a4 .stf-corp{font-size:17px}
+html body .stf-a4.shd-a4 .stf-dept{font-size:11.5px;margin-top:0}
+html body .stf-a4.shd-a4 .stf-ttl{font-size:13.5px;margin-top:2px;padding:1px 16px}
+html body .stf-a4.shd-a4 .stf-ttl span{font-size:11.5px}
+html body .stf-a4.shd-a4 .stf-meta{font-size:10.5px;margin:0 0 3px}
+html body .stf-a4.shd-a4 .stf-meta th,html body .stf-a4.shd-a4 .stf-meta td{padding:2px 6px}
+html body .stf-a4 .shd-leg{font-size:9.5px;margin:1px 0 3px;line-height:1.25}
+html body .stf-a4 table.shd-tbl .shd-w{white-space:nowrap;display:inline-block;max-width:100%}
+html body .stf-a4 table.shd-tbl .shd-2>.shd-w{display:block}
+.shd-grid .shd-w{white-space:nowrap}
+html body .stf-a4 table.shd-tbl thead th.shd-cth{word-break:normal;overflow-wrap:normal;font-size:8.5px!important;padding:2px 1px!important}

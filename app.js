@@ -1,4 +1,4 @@
-const APP_VER='v128';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v129';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -6136,26 +6136,28 @@ function shdCount(mos){const t={};for(const mo of mos)for(const r of Object.valu
 function shdTotals(ym){return shdCount([shdLoad().m[ym]||{}])}
 function shdYtd(ym){const y=ym.slice(0,4);return shdCount(Object.entries(shdLoad().m).filter(([k])=>k.slice(0,4)===y&&k<=ym).map(([,v])=>v))}
 function shdLastNight(id,upto){let best='';for(const [ym,mo] of Object.entries(shdLoad().m))for(const [d,r] of Object.entries(mo)){if(!r.n.includes(id))continue;const iso=ym+'-'+pad(+d);if(upto&&iso>upto)continue;if(iso>best)best=iso}return best}
-function shdCell(r,id){const a=r.a.includes(id),n=r.n.includes(id);return (a?'ഉ':'')+(a&&n?' ':'')+(n?'നൈ':'')}
+/* v129: full words (no one-letter marks); both on the same day are stacked */
+const SHD_WA='ഉച്ചയ്ക്ക് ശേഷം',SHD_WN='നൈറ്റ്';
+function shdCell(r,id){const a=r.a.includes(id),n=r.n.includes(id),A='<span class="shd-w">'+SHD_WA+'</span>',N='<span class="shd-w">'+SHD_WN+'</span>';return a&&n?'<span class="shd-2">'+A+N+'</span>':a?A:n?N:''}
 function shdEmptyHTML(){return '<div class="card shd-empty"><p>ആദ്യം രജിസ്റ്ററിലെ അംഗങ്ങളെ ചേർക്കുക. <span class="en">(Add members first.)</span></p><button type="button" class="btn" data-shdtab="mem">👥 അംഗങ്ങളെ ചേർക്കുക <small>Add members</small></button></div>'}
 function shdDayTabHTML(){const Dd=shdLoad(),ym=shdYM,dim=shdDim(ym);if(!Dd.mem.length)return shdEmptyHTML();if(shdDay>dim)shdDay=dim;if(shdDay<1)shdDay=1;
-  const first=shdWd(ym,1),td=today();let cal='<div class="shd-cal">'+['ഞാ','തി','ചൊ','ബു','വ്യാ','വെ','ശ'].map(w=>'<div class="shd-wd">'+w+'</div>').join('')+'<div class="shd-pad"></div>'.repeat(first);
-  for(let d=1;d<=dim;d++){const r=shdRec(ym,d),iso=ym+'-'+pad(d);cal+='<button type="button" class="shd-dc'+(d===shdDay?' on':'')+(iso===td?' today':'')+'" data-shdday="'+d+'" aria-pressed="'+(d===shdDay)+'" aria-label="'+d+'"><b>'+d+'</b><small>'+(r.a.length?'ഉ '+r.a.length:'')+(r.a.length&&r.n.length?'<br>':'')+(r.n.length?'നൈ '+r.n.length:'')+(r.t?' ✎':'')+'</small></button>'}
+  const first=shdWd(ym,1),td=today();let cal='<div class="shd-calkey">ദിവസത്തിന് താഴെയുള്ള എണ്ണം: ഉച്ചയ്ക്ക് ശേഷം / നൈറ്റ്</div><div class="shd-cal">'+['ഞാ','തി','ചൊ','ബു','വ്യാ','വെ','ശ'].map(w=>'<div class="shd-wd">'+w+'</div>').join('')+'<div class="shd-pad"></div>'.repeat(first);
+  for(let d=1;d<=dim;d++){const r=shdRec(ym,d),iso=ym+'-'+pad(d);cal+='<button type="button" class="shd-dc'+(d===shdDay?' on':'')+(iso===td?' today':'')+'" data-shdday="'+d+'" aria-pressed="'+(d===shdDay)+'" aria-label="'+d+' – '+SHD_WA+' '+r.a.length+', '+SHD_WN+' '+r.n.length+'" title="'+SHD_WA+' '+r.a.length+' · '+SHD_WN+' '+r.n.length+'"><b>'+d+'</b><small>'+(r.a.length||r.n.length?r.a.length+' / '+r.n.length:'')+(r.t?' ✎':'')+'</small></button>'}
   cal+='</div>';const r=shdRec(ym,shdDay),vis=Dd.mem.filter(x=>!x.hid);
   const chips=k=>{const L=vis.concat(Dd.mem.filter(x=>x.hid&&r[k].includes(x.id)));return L.map(x=>{const on=r[k].includes(x.id);return '<button type="button" class="shd-chip'+(on?' on':'')+'" data-shdk="'+k+'" data-id="'+esc(x.id)+'" aria-pressed="'+on+'">'+(on?'✓ ':'')+esc(x.name)+'</button>'}).join('')||'<p class="hint">അംഗങ്ങളില്ല (No members)</p>'};
   return cal+'<div class="card shd-day" id="shdDayPanel"><div class="shd-dh"><button type="button" class="btn out sm" id="shdDPrev" aria-label="Previous day">◀</button><b id="shdDayLbl">'+shdDay+' '+shdMonLbl(ym)+' · '+LVA_WD[shdWd(ym,shdDay)]+'</b><button type="button" class="btn out sm" id="shdDNext" aria-label="Next day">▶</button></div>'
-    +'<div class="shd-sec" data-shdsec="a"><div class="shd-st">ഉ · '+SHD_A+' <span class="en">(Afternoon 1 PM – 8 PM)</span> <b class="shd-cnt">'+r.a.length+'</b></div><div class="shd-chips">'+chips('a')+'</div></div>'
-    +'<div class="shd-sec" data-shdsec="n"><div class="shd-st">നൈ · '+SHD_N+' <span class="en">(Night 8 PM – 6 AM next day)</span> <b class="shd-cnt">'+r.n.length+'</b></div><div class="shd-chips">'+chips('n')+'</div></div>'
+    +'<div class="shd-sec" data-shdsec="a"><div class="shd-st">ഉച്ചയ്ക്ക് ശേഷം <span class="en">(1 PM – 8 PM)</span> <b class="shd-cnt">'+r.a.length+'</b></div><div class="shd-chips">'+chips('a')+'</div></div>'
+    +'<div class="shd-sec" data-shdsec="n"><div class="shd-st">നൈറ്റ് <span class="en">(8 PM – 6 AM)</span> <b class="shd-cnt">'+r.n.length+'</b></div><div class="shd-chips">'+chips('n')+'</div></div>'
     +'<label class="f" for="shdNote">കുറിപ്പ് <span class="en">(Note – optional)</span></label><input type="text" id="shdNote" maxlength="200" value="'+esc(r.t)+'">'
     +'<p class="hint">ടാപ്പ് ചെയ്യുമ്പോൾ തന്നെ ഈ ഫോണിൽ സേവ് ആകും. <span class="en">(Saved on this phone as you tap.)</span></p></div>'}
 function shdMonthTabHTML(){const ym=shdYM,dim=shdDim(ym),M=shdMonthMembers(ym),T=shdTotals(ym),td=today();if(!M.length)return shdEmptyHTML();let ta=0,tn=0;
-  let h='<div class="card"><h3 class="shd-h3">അംഗങ്ങളുടെ ആകെ – '+shdMonLbl(ym)+' <span class="en">(Monthly totals)</span></h3><div class="shd-scroll"><table class="shd-sum" id="shdSum"><thead><tr><th>നം</th><th>പേര് <span class="en">Name</span></th><th>ഉ <span class="en">A</span></th><th>നൈ <span class="en">N</span></th><th>ആകെ <span class="en">Total</span></th><th>അവസാന നൈറ്റ് <span class="en">Last night</span></th></tr></thead><tbody>';
+  let h='<div class="card"><h3 class="shd-h3">അംഗങ്ങളുടെ ആകെ – '+shdMonLbl(ym)+' <span class="en">(Monthly totals)</span></h3><div class="shd-scroll"><table class="shd-sum" id="shdSum"><thead><tr><th>നം</th><th>പേര് <span class="en">Name</span></th><th>ഉച്ചയ്ക്ക് ശേഷം <span class="en">Afternoon</span></th><th>നൈറ്റ് <span class="en">Night</span></th><th>ആകെ <span class="en">Total</span></th><th>അവസാന നൈറ്റ് <span class="en">Last night</span></th></tr></thead><tbody>';
   M.forEach((x,i)=>{const t=T[x.id]||{a:0,n:0};ta+=t.a;tn+=t.n;const ln=shdLastNight(x.id,td);h+='<tr data-mid="'+esc(x.id)+'"><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+t.a+'</td><td>'+t.n+'</td><td><b>'+(t.a+t.n)+'</b></td><td>'+(ln?stfDmy(ln):'–')+'</td></tr>'});
   h+='</tbody><tfoot><tr><th></th><th>ആകെ <span class="en">Total</span></th><th>'+ta+'</th><th>'+tn+'</th><th>'+(ta+tn)+'</th><th></th></tr></tfoot></table></div></div>';
-  h+='<div class="card"><h3 class="shd-h3">മാസ പട്ടിക <span class="en">(Month grid – tap a day to edit)</span></h3><div class="shd-scroll"><table class="shd-grid" id="shdGrid"><thead><tr><th class="shd-dcol">തീയതി</th>'+M.map(x=>'<th>'+esc(x.name)+'</th>').join('')+'<th>ഉ</th><th>നൈ</th></tr></thead><tbody>';
+  h+='<div class="card"><h3 class="shd-h3">മാസ പട്ടിക <span class="en">(Month grid – tap a day to edit)</span></h3><div class="shd-scroll"><table class="shd-grid" id="shdGrid"><thead><tr><th class="shd-dcol">തീയതി</th>'+M.map(x=>'<th>'+esc(x.name)+'</th>').join('')+'<th>ഉച്ചയ്ക്ക് ശേഷം</th><th>നൈറ്റ്</th></tr></thead><tbody>';
   for(let d=1;d<=dim;d++){const r=shdRec(ym,d);h+='<tr data-shdgo="'+d+'"><th class="shd-dcol">'+d+' <small>'+LVA_WD[shdWd(ym,d)]+'</small></th>'+M.map(x=>'<td>'+shdCell(r,x.id)+'</td>').join('')+'<td>'+(r.a.length||'')+'</td><td>'+(r.n.length||'')+'</td></tr>'}
   const tr=(l,f)=>'<tr><th class="shd-dcol">'+l+'</th>'+M.map(x=>'<td>'+f(T[x.id]||{a:0,n:0})+'</td>').join('');
-  h+='</tbody><tfoot>'+tr('ആകെ ഉ',t=>t.a)+'<td>'+ta+'</td><td></td></tr>'+tr('ആകെ നൈ',t=>t.n)+'<td></td><td>'+tn+'</td></tr>'+tr('ആകെ',t=>'<b>'+(t.a+t.n)+'</b>')+'<td colspan="2">'+(ta+tn)+'</td></tr></tfoot></table></div></div>';
+  h+='</tbody><tfoot>'+tr('ആകെ ഉച്ചയ്ക്ക് ശേഷം <span class="en">(Afternoon)</span>',t=>t.a)+'<td>'+ta+'</td><td></td></tr>'+tr('ആകെ നൈറ്റ് <span class="en">(Night)</span>',t=>t.n)+'<td></td><td>'+tn+'</td></tr>'+tr('ആകെ <span class="en">(Total)</span>',t=>'<b>'+(t.a+t.n)+'</b>')+'<td colspan="2">'+(ta+tn)+'</td></tr></tfoot></table></div></div>';
   return h}
 function shdMemTabHTML(){const Dd=shdLoad();let staff=[];try{staff=stfAll()||[]}catch(_){}const inR=new Set(Dd.mem.map(x=>x.sid).filter(Boolean));
   let h='<div class="card"><h3 class="shd-h3">രജിസ്റ്ററിലെ അംഗങ്ങൾ <span class="en">(Members – '+Dd.mem.length+')</span></h3>';
@@ -6181,18 +6183,18 @@ function shdRender(){const v=$('#v-shd');if(!v)return;shdLoad();if(!shdYmOk(shdY
 async function shdOpen(){try{await stfReady()}catch(_){}shdLoad();if(!shdYmOk(shdYM)){shdYM=today().slice(0,7);shdDay=+today().slice(8,10)}show('v-shd');shdRender()}
 /* ---------- A4 landscape register ---------- */
 function shdOptNow(o){const p=shdOptGet();return Object.assign({ym:shdYM||today().slice(0,7),circle:shdCircle(),ytd:p.ytd,sig:p.sig},o||{})}
-function shdLegHTML(){return '<div class="shd-leg"><b>ഉ</b> = ഉച്ചയ്ക്ക് ശേഷം (Afternoon) 1 മണി മുതൽ 8 മണി വരെ &nbsp;·&nbsp; <b>നൈ</b> = നൈറ്റ് (Night) രാത്രി 8 മണി മുതൽ പിറ്റേന്ന് രാവിലെ 6 മണി വരെ – തുടങ്ങുന്ന ദിവസത്തെ തീയതിയിൽ</div>'}
+function shdLegHTML(){return '<div class="shd-leg"><b>ഉച്ചയ്ക്ക് ശേഷം</b> = ഉച്ചയ്ക്ക് ശേഷമുള്ള ഡ്യൂട്ടി (1 മണി മുതൽ 8 മണി വരെ) &nbsp;·&nbsp; <b>നൈറ്റ്</b> = നൈറ്റ് ഡ്യൂട്ടി (രാത്രി 8 മണി മുതൽ പിറ്റേന്ന് രാവിലെ 6 മണി വരെ, തുടങ്ങുന്ന ദിവസത്തെ തീയതിയിൽ)</div>'}
 function shdLhHTML(o,M){return '<div class="stf-lh"><div class="stf-corp">തിരുവനന്തപുരം നഗരസഭ</div><div class="stf-dept">പൊതുജനാരോഗ്യ വിഭാഗം · '+esc(o.circle)+'</div><div class="stf-ttl">'+SHD_TITLE+' – ഉച്ചയ്ക്ക് ശേഷം / നൈറ്റ് <span>('+SHD_EN+')</span></div></div>'
   +'<table class="stf-meta"><tr><th>സർക്കിൾ</th><td>'+esc(o.circle)+'</td><th>മാസം</th><td><b>'+shdMonLbl(o.ym)+'</b></td><th>അംഗങ്ങൾ</th><td><b>'+M.length+'</b></td><th>തയ്യാറാക്കിയ തീയതി</th><td>'+esc(stfDmy(today()))+'</td></tr></table>'+shdLegHTML()}
-function shdRunHTML(o,part){return '<div class="stf-run"><span>തിരുവനന്തപുരം നഗരസഭ · '+SHD_TITLE+' · '+esc(o.circle)+'</span><span>'+shdMonLbl(o.ym)+(part?' · '+esc(part):'')+' · തുടർച്ച (contd.)</span></div><div class="shd-leg sm"><b>ഉ</b> = ഉച്ചയ്ക്ക് ശേഷം 1 PM – 8 PM · <b>നൈ</b> = നൈറ്റ് 8 PM – 6 AM (പിറ്റേന്ന്)</div>'}
+function shdRunHTML(o,part){return '<div class="stf-run"><span>തിരുവനന്തപുരം നഗരസഭ · '+SHD_TITLE+' · '+esc(o.circle)+'</span><span>'+shdMonLbl(o.ym)+(part?' · '+esc(part):'')+' · തുടർച്ച (contd.)</span></div><div class="shd-leg sm"><b>ഉച്ചയ്ക്ക് ശേഷം</b> = 1 PM – 8 PM · <b>നൈറ്റ്</b> = രാത്രി 8 PM – പിറ്റേന്ന് രാവിലെ 6 AM</div>'}
 function shdSigHTML(o){const p=(()=>{try{return lvaProfile()}catch(_){return {}}})();const nm=ofName()||p.name||'';
   return '<div class="stf-sigs shd-sigs"><div><div class="ln"></div><b>സാക്ഷ്യപ്പെടുത്തിയത്</b><span>പബ്ലിക് ഹെൽത്ത് ഇൻസ്പെക്ടർ / സീനിയർ PHI</span><span>'+esc(o.circle)+'</span></div><div><div class="ln"></div><b>തയ്യാറാക്കിയത്: '+esc(nm)+'</b><span>'+esc(p.desig||'')+'</span><span>'+esc(o.circle)+'</span></div></div>'}
-function shdTblOpen(G,notes){const fixed=88+2*34+(notes?150:0);const w=Math.max(40,Math.floor((STF_PW-56-fixed)/Math.max(1,G.length)));
-  return '<table class="shd-tbl"><colgroup><col style="width:88px">'+G.map(()=>'<col style="width:'+w+'px">').join('')+'<col style="width:34px"><col style="width:34px">'+(notes?'<col style="width:150px">':'')+'</colgroup><thead><tr><th>തീയതി <small>Date</small></th>'+G.map(x=>'<th>'+esc(x.name)+'</th>').join('')+'<th>ഉ</th><th>നൈ</th>'+(notes?'<th>കുറിപ്പ് <small>Note</small></th>':'')+'</tr></thead>'}
+function shdTblOpen(G,notes){const fixed=86+48+40+(notes?100:0);const w=Math.max(40,Math.floor((STF_PW-56-fixed)/Math.max(1,G.length)));
+  return '<table class="shd-tbl"><colgroup><col style="width:86px">'+G.map(()=>'<col style="width:'+w+'px">').join('')+'<col style="width:48px"><col style="width:40px">'+(notes?'<col style="width:100px">':'')+'</colgroup><thead><tr><th>തീയതി <small>Date</small></th>'+G.map(x=>'<th>'+esc(x.name)+'</th>').join('')+'<th class="shd-cth">ഉച്ചയ്ക്ക് ശേഷം</th><th class="shd-cth">നൈറ്റ്</th>'+(notes?'<th>കുറിപ്പ് <small>Note</small></th>':'')+'</tr></thead>'}
 function shdRowHTML(o,G,d,notes){const r=shdRec(o.ym,d);return '<tr data-shdrow="'+d+'"><td class="d">'+pad(d)+' <small>'+LVA_WD[shdWd(o.ym,d)]+'</small></td>'+G.map(x=>'<td>'+shdCell(r,x.id)+'</td>').join('')+'<td>'+(r.a.length||'')+'</td><td>'+(r.n.length||'')+'</td>'+(notes?'<td class="nt">'+esc(r.t)+'</td>':'')+'</tr>'}
 function shdTotHTML(o,G,T,Y,notes){let ta=0,tn=0;Object.values(T).forEach(t=>{ta+=t.a;tn+=t.n});const f=(cls,l,fn,ea,en)=>'<tr class="tot '+cls+'"><td class="d">'+l+'</td>'+G.map(x=>'<td>'+fn(T[x.id]||{a:0,n:0},x)+'</td>').join('')+'<td>'+ea+'</td><td>'+en+'</td>'+(notes?'<td></td>':'')+'</tr>';
-  let h=f('tot1','ആകെ ഉ <small>(A)</small>',t=>t.a,ta,'')+f('','ആകെ നൈ <small>(N)</small>',t=>t.n,'',tn)+f('','ആകെ <small>(Total)</small>',t=>'<b>'+(t.a+t.n)+'</b>',ta+tn,'');
-  if(Y){let ya=0,yn=0;Object.values(Y).forEach(t=>{ya+=t.a;yn+=t.n});h+='<tr class="tot ytd"><td class="d">ഈ വർഷം <small>ഉ / നൈ</small></td>'+G.map(x=>{const t=Y[x.id]||{a:0,n:0};return '<td>'+t.a+' / '+t.n+'</td>'}).join('')+'<td>'+ya+'</td><td>'+yn+'</td>'+(notes?'<td></td>':'')+'</tr>'}
+  let h=f('tot1','ആകെ ഉച്ചയ്ക്ക് ശേഷം <small>(Afternoon)</small>',t=>t.a,ta,'')+f('','ആകെ നൈറ്റ് <small>(Night)</small>',t=>t.n,'',tn)+f('','ആകെ <small>(Total)</small>',t=>'<b>'+(t.a+t.n)+'</b>',ta+tn,'');
+  if(Y){let ya=0,yn=0;Object.values(Y).forEach(t=>{ya+=t.a;yn+=t.n});h+='<tr class="tot ytd"><td class="d">ഈ വർഷം: <small>ഉച്ചയ്ക്ക് ശേഷം / നൈറ്റ്</small></td>'+G.map(x=>{const t=Y[x.id]||{a:0,n:0};return '<td>'+t.a+' / '+t.n+'</td>'}).join('')+'<td>'+ya+'</td><td>'+yn+'</td>'+(notes?'<td></td>':'')+'</tr>'}
   return h}
 function shdPageHTML(inner,i,n,gen,o){return '<div class="stf-a4 shd-a4"><div class="stf-body">'+inner+'</div><div class="stf-foot"><div class="stf-fl"><span>ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം · തയ്യാറാക്കിയത്: '+esc(gen)+'</span><span>DUTY-'+esc(o.ym.replace('-',''))+' · പേജ് '+i+' / '+n+'</span></div><div class="stf-diary">'+esc(DIARY_FOOT)+'</div></div></div>'}
 async function shdPages(o){o=shdOptNow(o);try{if(document.fonts&&document.fonts.ready)await document.fonts.ready}catch(_){}
@@ -6203,20 +6205,25 @@ async function shdPages(o){o=shdOptNow(o);try{if(document.fonts&&document.fonts.
   const pages=[];
   /* v128: heights are read from the real page layout (heading + table rendered together), so the space above the table and every row are exact; a small 6px reserve stays */
   const headTop=(hd,G)=>{const t=document.createElement('div');t.style.display='flow-root';t.innerHTML=hd+shdTblOpen(G,notes)+'<tbody></tbody></table>';body.appendChild(t);const h=t.querySelector('table').getBoundingClientRect().top-t.getBoundingClientRect().top;t.remove();return h};
-  try{const sigH=o.sig?meas(shdSigHTML(o))+4:0;let cur=null;
+  const pagesFor=LIM=>{pages.length=0;const sigH=o.sig?meas(shdSigHTML(o))+4:0;let cur=null;
     groups.forEach((G,gi)=>{const part=ng>1?'അംഗങ്ങൾ '+(M.indexOf(G[0])+1)+'–'+(M.indexOf(G[G.length-1])+1):'';const headH=headTop(shdLhHTML(o,M),G),runH=headTop(shdRunHTML(o,part),G);
       const rows=[];for(let d=1;d<=dim;d++)rows.push(shdRowHTML(o,G,d,notes));const tot=shdTotHTML(o,G,T,Y,notes);
       const t=document.createElement('div');t.innerHTML=shdTblOpen(G,notes)+'<tbody>'+rows.join('')+tot+'</tbody></table>';body.appendChild(t);
       const tb=t.querySelector('table').getBoundingClientRect(),thH=t.querySelector('thead').getBoundingClientRect().bottom-tb.top;const rh=[...t.querySelectorAll('tbody tr')].map(tr=>tr.getBoundingClientRect().height+0.5);t.remove();
       const totH=rh.slice(dim).reduce((a,b)=>a+b,0);
-      const newPage=first=>{cur={head:first?shdLhHTML(o,M):shdRunHTML(o,part),G,rows:[],tot:false,sig:false,tbl:true};pages.push(cur);return SHD_BODY-(first?headH:runH)-thH-6};
+      const newPage=first=>{cur={head:first?shdLhHTML(o,M):shdRunHTML(o,part),G,rows:[],tot:false,sig:false,tbl:true};pages.push(cur);return LIM-(first?headH:runH)-thH-6};
       let avail=newPage(gi===0);
       rows.forEach((rw,i)=>{if(rh[i]>avail&&cur.rows.length)avail=newPage(false);cur.rows.push(rw);avail-=rh[i]});
       if(totH>avail)avail=newPage(false);cur.tot=tot;avail-=totH;
-      if(gi===groups.length-1&&o.sig){if(sigH>avail){cur={head:shdRunHTML(o,''),G,rows:[],tot:false,sig:true,tbl:false};pages.push(cur)}else cur.sig=true}})}
+      if(gi===groups.length-1&&o.sig){if(sigH>avail){cur={head:shdRunHTML(o,''),G,rows:[],tot:false,sig:true,tbl:false};pages.push(cur)}else cur.sig=true}})};
+  const inner=p=>p.head+(p.tbl?shdTblOpen(p.G,notes)+'<tbody>'+p.rows.join('')+(p.tot||'')+'</tbody></table>':'')+(p.sig?shdSigHTML(o):'');
+  /* v129: check the finished pages in the real page layout; if anything comes within 20px of the footer, rebuild with a smaller body height */
+  const over=()=>{const w=document.createElement('div');w.style.cssText='position:absolute;left:-12000px;top:0;visibility:hidden';w.innerHTML=pages.map((p,i)=>shdPageHTML(inner(p),i+1,pages.length,'00/00/0000 00:00',o)).join('');document.body.appendChild(w);let mx=-1e9;
+    try{w.querySelectorAll('.stf-a4').forEach(a=>{const ft=a.querySelector('.stf-foot').getBoundingClientRect().top;let b=a.querySelector('.stf-body').getBoundingClientRect().top;a.querySelectorAll('.stf-body>*,.stf-body tr').forEach(e=>{b=Math.max(b,e.getBoundingClientRect().bottom)});mx=Math.max(mx,b-(ft-20))})}finally{w.remove()}return mx};
+  try{let lim=SHD_BODY;for(let k=0;k<6;k++){pagesFor(lim);const ov=over();if(ov<=0)break;lim-=Math.ceil(ov)+2}}
   finally{host.remove()}
   const gen=fmtGen(new Date()),n=pages.length;
-  return pages.map((p,i)=>shdPageHTML(p.head+(p.tbl?shdTblOpen(p.G,notes)+'<tbody>'+p.rows.join('')+(p.tot||'')+'</tbody></table>':'')+(p.sig?shdSigHTML(o):''),i+1,n,gen,o))}
+  return pages.map((p,i)=>shdPageHTML(inner(p),i+1,n,gen,o))}
 async function shdRefreshPrev(){const p=$('#shdPrev');if(!p)return null;let pages;try{pages=await shdPages()}catch(_){p.innerHTML='';return null}shdPrevPages=pages;
   p.innerHTML=pages.map(x=>'<div class="stf-pgw">'+x+'</div>').join('');const w=Math.max(240,(p.clientWidth||340)-16),sc=Math.min(1,w/STF_PW);
   p.querySelectorAll('.stf-pgw').forEach(x=>{x.style.width=Math.ceil(STF_PW*sc)+'px';x.style.height=Math.ceil(STF_PH*sc)+'px';const a=x.firstChild;if(a)a.style.transform='scale('+sc+')'});return pages}
