@@ -3032,3 +3032,74 @@ body.pf #printSheet .pm-pdf,body.pf #printSheet .pm-tbl tr{break-inside:avoid;pa
 #fPmWrap.pm-ref-off #fPmRefView,#fPmWrap.pm-hn-off #fPmHnView{opacity:.55}
 .pm-hn{margin-top:5px;font-size:11px;color:#0b3a8c;line-height:1.4;white-space:pre-line;border-top:1px solid #c3d1e6;padding-top:4px}
 .fsheet .pm-hn,.pdfpage .pm-hn,body.pf #printSheet .pm-hn{font-size:11px!important;line-height:1.35!important}
+
+/* v128: shift duty register (ഡ്യൂട്ടി വിതരണ രജിസ്റ്റർ) – neutral navy, no ranking colours */
+.shd-legend{margin:6px 0 10px}
+.shd-mbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 6px}
+.shd-mbar b{font-size:17px;color:#0b2440;text-align:center}
+.shd-mbar small{font-size:11px}
+.shd-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.shd-tabs button{border:1px solid #9fb3d1;background:#fff;color:#0b2440;border-radius:10px;padding:7px 2px;font-weight:700;font-size:13px;line-height:1.2}
+.shd-tabs button small{display:block;font-size:10px;font-weight:600;color:#475569}
+.shd-tabs button.on{background:#1b365d;color:#fff;border-color:#1b365d}
+.shd-tabs button.on small{color:#dbe4f0}
+.shd-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0}
+.shd-wd{text-align:center;font-size:12px;font-weight:700;color:#475569}
+.shd-dc{border:1px solid #c3d1e6;background:#fff;border-radius:8px;min-height:52px;padding:3px 1px;display:flex;flex-direction:column;align-items:center;gap:1px;color:#0b2440;min-width:0}
+.shd-dc b{font-size:15px}
+.shd-dc small{font-size:9.5px;line-height:1.15;color:#0b3a8c;font-weight:700;text-align:center}
+.shd-dc.today{border:2px solid #1b365d}
+.shd-dc.on{background:#1b365d;color:#fff;border-color:#1b365d}
+.shd-dc.on small{color:#fff}
+.shd-dh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.shd-dh b{font-size:16px;color:#0b2440;text-align:center}
+.shd-sec{margin:8px 0 12px}
+.shd-st{font-weight:800;color:#0b2440;font-size:14.5px;margin-bottom:6px}
+.shd-cnt{display:inline-block;min-width:24px;text-align:center;background:#c3d1e6;border-radius:10px;padding:0 6px;margin-left:4px;color:#0b2440}
+.shd-chips{display:flex;flex-wrap:wrap;gap:6px}
+.shd-chip{border:1px solid #9fb3d1;background:#fff;color:#0b2440;border-radius:18px;padding:8px 12px;font-size:14px;font-weight:600;min-height:40px}
+.shd-chip.on{background:#1b365d;color:#fff;border-color:#1b365d}
+.shd-h3{margin:0 0 8px;font-size:15px;color:#0b2440}
+.shd-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.shd-sum,.shd-grid{border-collapse:collapse;font-size:13px;min-width:100%}
+.shd-sum th,.shd-sum td,.shd-grid th,.shd-grid td{border:1px solid #9fb3d1;padding:4px 6px;text-align:center;color:#0b2440}
+.shd-sum thead th,.shd-grid thead th{background:#c3d1e6;font-weight:800}
+.shd-sum td:nth-child(2){text-align:left}
+.shd-sum tfoot th,.shd-grid tfoot th,.shd-grid tfoot td{background:#e6ecf4;font-weight:800}
+.shd-grid thead th{font-size:11.5px;min-width:54px}
+.shd-grid .shd-dcol{position:sticky;left:0;background:#e6ecf4;text-align:left;white-space:nowrap;font-size:12px;z-index:1}
+.shd-grid .shd-dcol small{font-weight:600;color:#475569}
+.shd-grid tbody tr{cursor:pointer}
+.shd-mrow{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #e2e8f0;flex-wrap:wrap}
+.shd-mrow.hid .shd-mn{opacity:.6}
+.shd-mno{width:22px;text-align:right;color:#475569;font-weight:700}
+.shd-mn{flex:1 1 140px;font-weight:700;color:#0b2440;min-width:0}
+.shd-tag{display:inline-block;font-size:10.5px;font-weight:600;color:#475569;border:1px solid #c3d1e6;border-radius:8px;padding:0 5px;margin-left:4px}
+.shd-upd{display:block;font-size:12px;color:#0b3a8c;font-weight:600;margin-top:3px}
+.shd-mb{display:flex;gap:4px;flex-wrap:wrap}
+.btn.shd-xs{padding:4px 8px;font-size:12.5px;min-height:32px}
+.shd-ren{flex:1 1 160px;min-width:0}
+.shd-pick{display:flex;flex-direction:column;gap:2px;max-height:340px;overflow:auto;margin-bottom:8px}
+.shd-pk{display:flex;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid #eef2f7;font-size:14px}
+.shd-pk input{width:20px;height:20px;flex:none;accent-color:#1b365d}
+.shd-pk small{color:#475569}
+.shd-addrow{display:flex;gap:6px}
+.shd-addrow input{flex:1;min-width:0}
+.shd-opt{display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:600;color:#0b2440}
+.shd-opt input{width:20px;height:20px;flex:none;accent-color:#1b365d}
+.shd-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.shd-prev{margin-top:10px}
+html body .stf-a4 .shd-leg{font-size:10.5px;color:#0b2440;margin:2px 0 5px;line-height:1.3}
+html body .stf-a4 .shd-leg.sm{font-size:9.5px;margin:-4px 0 4px}
+html body .stf-a4 table.shd-tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px;line-height:1.15;margin:0}
+html body .stf-a4 table.shd-tbl th,html body .stf-a4 table.shd-tbl td{border:1px solid #6f86a8!important;padding:0 3px!important;text-align:center!important;vertical-align:middle!important;color:#0b0f14!important;font-size:10px!important;line-height:1.2!important;overflow:hidden;word-break:break-word;background:#fff!important;height:auto!important}
+html body .stf-a4 table.shd-tbl thead th{background:#1b365d!important;color:#fff!important;font-weight:700!important;font-size:9.5px!important;padding:2px 2px!important;border-color:#1b365d!important;border-right-color:#8ea3c2!important}
+html body .stf-a4 table.shd-tbl thead th *{color:#fff!important}
+html body .stf-a4 table.shd-tbl td.d{text-align:left!important;white-space:nowrap;font-weight:700}
+html body .stf-a4 table.shd-tbl td.d small{font-weight:600;color:#374151;font-size:9px}
+html body .stf-a4 table.shd-tbl td.nt{text-align:left!important;font-size:9px!important}
+html body .stf-a4 table.shd-tbl tbody tr:nth-child(even) td{background:#f3f6fb!important}
+html body .stf-a4 table.shd-tbl tbody tr.tot td{background:#e6ecf4!important;font-weight:800}
+html body .stf-a4 table.shd-tbl tbody tr.tot1 td{border-top:2px solid #1b365d!important}
+html body .stf-a4 .shd-sigs{margin-top:12px}
+html body .stf-a4 table.shd-tbl tbody tr.tot td.d{white-space:normal;line-height:1.1!important}

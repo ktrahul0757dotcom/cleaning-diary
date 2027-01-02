@@ -138,6 +138,7 @@
     <button type="button" class="btn out lv-open noprint" data-lv-open><span>📝 ലീവ് അപേക്ഷ <small>Leave application – print / PDF</small></span></button>
     <button type="button" class="btn out seg-open noprint" data-seg-open><span>♻️ മാലിന്യ തരംതിരിവ് ചാർട്ട് <small>Segregation Chart – points, sacks, pickup, photos · print / PDF</small></span></button>
     <button type="button" class="btn out stf-open noprint" data-stf-open><span>👥 ജീവനക്കാരുടെ വിവരങ്ങൾ <small>Staff details – add / edit · category-wise print / PDF</small></span></button>
+    <button type="button" class="btn out shd-open noprint" data-shd-open><span>🗓️ ഉച്ചയ്ക്ക് ശേഷം / നൈറ്റ് ഡ്യൂട്ടി രജിസ്റ്റർ <small>Shift duty register – afternoon 1–8 PM · night 8 PM – 6 AM · month-wise print / PDF</small></span></button>
     <div class="v104-qrow noprint"><button type="button" class="btn out sm" id="dashCalBtn"><span>📅 മാസ കലണ്ടർ <small class="en">(Calendar)</small></span></button><button type="button" class="btn out sm" id="dashWcoBtn"><span>✏️ വർക്ക് കണക്ക് തിരുത്താൻ <small class="en">(Edit counts)</small></span></button></div>
     <div id="wcDashWrap" class="noprint"></div>
     <div class="card filters noprint">
@@ -601,6 +602,16 @@
       <p class="hint">പേരും വിഭാഗവും മാത്രം നിർബന്ധം. ⚠️ മുന്നറിയിപ്പുകൾ ഉണ്ടെങ്കിലും സേവ് ചെയ്യാം. <span class="en">(Only name and category are required; warnings never block saving.)</span></p>
       <div class="stf-fbtn"><button type="button" class="btn big" id="stfFormSave"><span>💾 സേവ് ചെയ്യുക <small>Save</small></span></button><button type="button" class="btn big out" id="stfFormCancel"><span>✕ റദ്ദാക്കുക <small>Cancel</small></span></button></div>
     </div>
+  </section>
+  <section id="v-shd" class="view">
+    <div class="pagehead noprint"><div><div class="eyebrow">ഡ്യൂട്ടി · Duty</div><h2 class="ph-title">🗓️ ഡ്യൂട്ടി വിതരണ രജിസ്റ്റർ <span class="en">Shift Duty Register</span></h2></div></div>
+    <p class="hint shd-legend noprint"><b>ഉ</b> = ഉച്ചയ്ക്ക് ശേഷം – 1 മണി മുതൽ 8 മണി വരെ · <b>നൈ</b> = നൈറ്റ് – രാത്രി 8 മണി മുതൽ പിറ്റേന്ന് രാവിലെ 6 മണി വരെ (തുടങ്ങുന്ന ദിവസത്തെ തീയതിയിൽ). <span class="en">(A = afternoon 1–8 PM · N = night 8 PM – 6 AM next day, dated by the day it starts. Kept only on this phone and included in Backup.)</span></p>
+    <div class="card shd-top noprint">
+      <label class="f" for="shdCircle">സർക്കിൾ <span class="en">(Circle)</span></label><input type="text" id="shdCircle" maxlength="80">
+      <div class="shd-mbar"><button type="button" class="btn out sm" id="shdMPrev" aria-label="Previous month">◀ <small>മുൻ മാസം</small></button><b id="shdMonthLbl"></b><button type="button" class="btn out sm" id="shdMNext" aria-label="Next month"><small>അടുത്ത മാസം</small> ▶</button></div>
+      <div class="shd-tabs" role="tablist"><button type="button" role="tab" data-shdtab="day">📅 ദിവസം <small>Day</small></button><button type="button" role="tab" data-shdtab="month">🗂️ മാസം <small>Month</small></button><button type="button" role="tab" data-shdtab="mem">👥 അംഗങ്ങൾ <small>Members</small></button><button type="button" role="tab" data-shdtab="print">🖨️ പ്രിന്റ് <small>Print / PDF</small></button></div>
+    </div>
+    <div id="shdBody" class="noprint"></div>
   </section>
   <section id="v-route" class="view">
     <div class="pagehead"><div><div class="eyebrow">ക്രമീകരണം · Settings</div><h2 class="ph-title">സ്ഥിരം റൂട്ടുകൾ <span class="en">(My fixed routes)</span></h2></div><button class="btn sec sm" type="button" id="rtBack" style="flex:0 0 auto">← തിരികെ <span class="en">(Back)</span></button></div>

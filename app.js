@@ -1,4 +1,4 @@
-const APP_VER='v127';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v128';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4842,7 +4842,7 @@ async function msBuildPdf(){
 }
 
 /* ---- 5. One-Click Backup & Restore (Settings) ---- */
-const BK_PREFIXES=['rt.','lva.','bhWcl.','bhWco.','bhJd','wk.','rg.','sa.','bhSig','bhPhCaps','bhSeg.','bhOfName','bhWph.','bhStaff.','bhNpl.','bhPem.'];
+const BK_PREFIXES=['rt.','lva.','bhWcl.','bhWco.','bhJd','wk.','rg.','sa.','bhSig','bhPhCaps','bhSeg.','bhOfName','bhWph.','bhStaff.','bhNpl.','bhPem.','bhShd.'];
 function bkCollectKeys(){const out={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k)continue;if(k.startsWith('bhSeg.__t.'))continue;if(BK_PREFIXES.some(p=>k===p||k.startsWith(p)))out[k]=localStorage.getItem(k)}
   try{if(typeof segMem!=='undefined')for(const [k,v] of Object.entries(segMem))if(k.startsWith('bhSeg.')&&!k.startsWith('bhSeg.__t.')&&typeof v==='string')out[k]=v}catch(_){}/* v114: include chart data + photos kept in IndexedDB when localStorage was full */
   try{for(const [k,v] of Object.entries(wcDur.mem))if(wcDurOwns(k)&&typeof v==='string')out[k]=v}catch(_){}
@@ -4888,6 +4888,8 @@ function bkRestoreFromObject(obj){
     }
     /* v125: saved night places – merge (union, keep order, no duplicates); last checklist – keep existing marks, add missing ones */
     if(k==='bhNpl.list'){try{const cur=localStorage.getItem(k)==null?[]:npList();const inc=JSON.parse(v);const all=[...cur];(Array.isArray(inc)?inc:[]).map(npClean).filter(Boolean).forEach(x=>{if(!all.includes(x))all.push(x)});localStorage.setItem(k,JSON.stringify(all.slice(0,Math.max(NP_SAVED_MAX,all.length))));keysRestored++;continue}catch(_){}}
+    if(k==='bhShd.data'){/* v128: duty register – merge members (by id, phone's names kept) and marks (union); never drops anything on this phone */try{let cur=null;try{cur=JSON.parse(localStorage.getItem(k)||'null')}catch(_){}const mg=shdMerge(cur,JSON.parse(v));localStorage.setItem(k,JSON.stringify(mg));shdD=null;shdPrevPages=null;keysRestored++;try{if($('#v-shd')&&$('#v-shd').classList.contains('active'))shdRender()}catch(_){}continue}catch(_){}}
+    if(k==='bhShd.opt'){try{if(localStorage.getItem(k)==null)localStorage.setItem(k,v);keysRestored++;continue}catch(_){}}
     if(k==='bhPem.ref'||k==='bhPem.hn'||k==='bhPem.prn'){/* v126/v127: never overwrite a reference / health note / print choice already on this phone */try{if(localStorage.getItem(k)==null){const s=String(v==null?'':v).trim();if(s)localStorage.setItem(k,k==='bhPem.prn'?s:s.slice(0,k==='bhPem.hn'?PM_HN_MAX:PM_REF_MAX))}keysRestored++;try{pmRefUi()}catch(_){}continue}catch(_){}}
     if(k==='bhPem.last'){try{const cur=pmLast(),inc=pmMap(JSON.parse(v));localStorage.setItem(k,JSON.stringify({...inc,...cur}));keysRestored++;continue}catch(_){}}
     if(k.startsWith('bhWcl.')){
@@ -6093,3 +6095,188 @@ function initV126Ui(){if(initV126Ui.ok)return;initV126Ui.ok=1;const w=$('#fPmWra
 initV126Ui();
 Object.assign(window.__app,{pmRef,pmRefEdited,pmRefUi,pmRefClean,PM_REF_MAX,PM_HN,PM_HN_MAX,pmHn,pmNote,pmNoteEdited,pmPrnOf,pmPrnDefault});
 Object.defineProperties(window.__app,{pmPrn:{get:()=>pmPrn,configurable:true}});
+
+/* ===== v128 (owner msg t478u): ഡ്യൂട്ടി വിതരണ രജിസ്റ്റർ – who did the afternoon duty (ഉച്ചയ്ക്ക് ശേഷം 1 PM – 8 PM) and the night duty (8 PM – 6 AM next day, dated by the day it starts)
+   each day, month by month. A plain factual record with plain numbers only (no ranking, no highlighting). Kept only on this phone (localStorage bhShd.data), included in
+   Backup (restore merges – never drops anything). Members are picked from the staff register or typed; each has its own id with a name snapshot, so renaming never loses history.
+   Print / PDF / A4 images: A4 landscape pages measured here (nothing cut; table header repeated on every page). ===== */
+const SHD_KEY='bhShd.data',SHD_OPT='bhShd.opt',SHD_TITLE='ഡ്യൂട്ടി വിതരണ രജിസ്റ്റർ',SHD_EN='Shift Duty Register',SHD_MAXMEM=80,SHD_MAXC=12,SHD_BODY=STF_BODY;/* leaves ≥24px above the footer */
+const SHD_A='ഉച്ചയ്ക്ക് ശേഷം',SHD_N='നൈറ്റ്';
+var shdD=null,shdYM='',shdDay=1,shdTab='day',shdRen='',shdBusy=false,shdPrevPages=null,shdOpt=null;
+const shdClean=(s,m=80)=>String(s==null?'':s).replace(/\s+/g,' ').trim().slice(0,m);
+const shdYmOk=s=>/^\d{4}-(0[1-9]|1[0-2])$/.test(s||'');
+function shdDim(ym){const p=ym.split('-').map(Number);return new Date(p[0],p[1],0).getDate()}
+function shdWd(ym,d){const p=ym.split('-').map(Number);return new Date(p[0],p[1]-1,d).getDay()}
+function shdMonLbl(ym){const p=ym.split('-').map(Number);return MONTHS[p[1]-1]+' '+p[0]}
+function shdYmAdd(ym,k){const p=ym.split('-').map(Number);const d=new Date(p[0],p[1]-1+k,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)}
+function shdNewId(){return 'm'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function shdNorm(o){const out={v:1,circle:'',mem:[],m:{}};if(!o||typeof o!=='object')return out;out.circle=shdClean(o.circle,80);const seen=new Set();
+  for(const x of (Array.isArray(o.mem)?o.mem:[])){if(!x||!x.id)continue;const id=String(x.id).slice(0,40);if(seen.has(id))continue;const name=shdClean(x.name,80);if(!name)continue;seen.add(id);out.mem.push({id,name,sid:shdClean(x.sid,40),hid:!!x.hid,c:+x.c||Date.now()})}
+  if(o.m&&typeof o.m==='object')for(const [ym,days] of Object.entries(o.m)){if(!shdYmOk(ym)||!days||typeof days!=='object')continue;const dim=shdDim(ym),mo={};
+    for(const [d,r] of Object.entries(days)){const n=+d;if(!(n>=1&&n<=dim)||!r||typeof r!=='object')continue;
+      const a=[...new Set((Array.isArray(r.a)?r.a:[]).map(String))].filter(id=>seen.has(id)),nn=[...new Set((Array.isArray(r.n)?r.n:[]).map(String))].filter(id=>seen.has(id)),t=shdClean(r.t,200);
+      if(a.length||nn.length||t)mo[String(n)]={a,n:nn,t}}
+    if(Object.keys(mo).length)out.m[ym]=mo}
+  return out}
+function shdMerge(cur,inc){const A1=shdNorm(cur),B=shdNorm(inc);const ids=new Set(A1.mem.map(x=>x.id));B.mem.forEach(x=>{if(!ids.has(x.id)){A1.mem.push(x);ids.add(x.id)}});if(!A1.circle)A1.circle=B.circle;
+  for(const [ym,mo] of Object.entries(B.m)){if(!A1.m[ym])A1.m[ym]={};for(const [d,r] of Object.entries(mo)){const c=A1.m[ym][d]||{a:[],n:[],t:''};A1.m[ym][d]={a:[...new Set([...c.a,...r.a])],n:[...new Set([...c.n,...r.n])],t:c.t||r.t}}}
+  return shdNorm(A1)}
+function shdLoad(){if(shdD)return shdD;let o=null;try{o=JSON.parse(localStorage.getItem(SHD_KEY)||'null')}catch(_){}shdD=shdNorm(o);return shdD}
+function shdSave(){shdPrevPages=null;try{localStorage.setItem(SHD_KEY,JSON.stringify(shdLoad()));return true}catch(_){toast('⚠️ സേവ് ചെയ്യാനായില്ല – ഫോണിൽ സ്ഥലം കുറവാണ് (Could not save on this phone)',5000);return false}}
+function shdOptGet(){if(shdOpt)return shdOpt;let o=null;try{o=JSON.parse(localStorage.getItem(SHD_OPT)||'null')}catch(_){}shdOpt={ytd:!!(o&&o.ytd),sig:!(o&&o.sig===false)};return shdOpt}
+function shdOptSave(){try{localStorage.setItem(SHD_OPT,JSON.stringify(shdOptGet()))}catch(_){}}
+function shdCircle(){const d=shdLoad();if(d.circle)return d.circle;try{return stfPrCircle||lvaCircleText(JDC.circle||'')||''}catch(_){return ''}}
+function shdRec(ym,d){const m=shdLoad().m[ym];const r=m&&m[String(d)];return r?{a:[...r.a],n:[...r.n],t:r.t||''}:{a:[],n:[],t:''}}
+function shdSetRec(ym,d,r){const Dd=shdLoad();const c={a:[...new Set(r.a||[])],n:[...new Set(r.n||[])],t:shdClean(r.t,200)};if(!Dd.m[ym])Dd.m[ym]={};
+  if(c.a.length||c.n.length||c.t)Dd.m[ym][String(d)]=c;else delete Dd.m[ym][String(d)];if(!Object.keys(Dd.m[ym]).length)delete Dd.m[ym];return shdSave()}
+function shdToggle(ym,d,k,id){const r=shdRec(ym,d);const L=r[k];const i=L.indexOf(id);if(i>=0)L.splice(i,1);else L.push(id);return shdSetRec(ym,d,r)}
+function shdHasMarks(id){return Object.values(shdLoad().m).some(mo=>Object.values(mo).some(r=>r.a.includes(id)||r.n.includes(id)))}
+function shdMonthMembers(ym){const Dd=shdLoad(),mo=Dd.m[ym]||{},used=new Set();Object.values(mo).forEach(r=>{r.a.forEach(x=>used.add(x));r.n.forEach(x=>used.add(x))});return Dd.mem.filter(x=>!x.hid||used.has(x.id))}
+function shdCount(mos){const t={};for(const mo of mos)for(const r of Object.values(mo)){r.a.forEach(id=>{(t[id]=t[id]||{a:0,n:0}).a++});r.n.forEach(id=>{(t[id]=t[id]||{a:0,n:0}).n++})}return t}
+function shdTotals(ym){return shdCount([shdLoad().m[ym]||{}])}
+function shdYtd(ym){const y=ym.slice(0,4);return shdCount(Object.entries(shdLoad().m).filter(([k])=>k.slice(0,4)===y&&k<=ym).map(([,v])=>v))}
+function shdLastNight(id,upto){let best='';for(const [ym,mo] of Object.entries(shdLoad().m))for(const [d,r] of Object.entries(mo)){if(!r.n.includes(id))continue;const iso=ym+'-'+pad(+d);if(upto&&iso>upto)continue;if(iso>best)best=iso}return best}
+function shdCell(r,id){const a=r.a.includes(id),n=r.n.includes(id);return (a?'ഉ':'')+(a&&n?' ':'')+(n?'നൈ':'')}
+function shdEmptyHTML(){return '<div class="card shd-empty"><p>ആദ്യം രജിസ്റ്ററിലെ അംഗങ്ങളെ ചേർക്കുക. <span class="en">(Add members first.)</span></p><button type="button" class="btn" data-shdtab="mem">👥 അംഗങ്ങളെ ചേർക്കുക <small>Add members</small></button></div>'}
+function shdDayTabHTML(){const Dd=shdLoad(),ym=shdYM,dim=shdDim(ym);if(!Dd.mem.length)return shdEmptyHTML();if(shdDay>dim)shdDay=dim;if(shdDay<1)shdDay=1;
+  const first=shdWd(ym,1),td=today();let cal='<div class="shd-cal">'+['ഞാ','തി','ചൊ','ബു','വ്യാ','വെ','ശ'].map(w=>'<div class="shd-wd">'+w+'</div>').join('')+'<div class="shd-pad"></div>'.repeat(first);
+  for(let d=1;d<=dim;d++){const r=shdRec(ym,d),iso=ym+'-'+pad(d);cal+='<button type="button" class="shd-dc'+(d===shdDay?' on':'')+(iso===td?' today':'')+'" data-shdday="'+d+'" aria-pressed="'+(d===shdDay)+'" aria-label="'+d+'"><b>'+d+'</b><small>'+(r.a.length?'ഉ '+r.a.length:'')+(r.a.length&&r.n.length?'<br>':'')+(r.n.length?'നൈ '+r.n.length:'')+(r.t?' ✎':'')+'</small></button>'}
+  cal+='</div>';const r=shdRec(ym,shdDay),vis=Dd.mem.filter(x=>!x.hid);
+  const chips=k=>{const L=vis.concat(Dd.mem.filter(x=>x.hid&&r[k].includes(x.id)));return L.map(x=>{const on=r[k].includes(x.id);return '<button type="button" class="shd-chip'+(on?' on':'')+'" data-shdk="'+k+'" data-id="'+esc(x.id)+'" aria-pressed="'+on+'">'+(on?'✓ ':'')+esc(x.name)+'</button>'}).join('')||'<p class="hint">അംഗങ്ങളില്ല (No members)</p>'};
+  return cal+'<div class="card shd-day" id="shdDayPanel"><div class="shd-dh"><button type="button" class="btn out sm" id="shdDPrev" aria-label="Previous day">◀</button><b id="shdDayLbl">'+shdDay+' '+shdMonLbl(ym)+' · '+LVA_WD[shdWd(ym,shdDay)]+'</b><button type="button" class="btn out sm" id="shdDNext" aria-label="Next day">▶</button></div>'
+    +'<div class="shd-sec" data-shdsec="a"><div class="shd-st">ഉ · '+SHD_A+' <span class="en">(Afternoon 1 PM – 8 PM)</span> <b class="shd-cnt">'+r.a.length+'</b></div><div class="shd-chips">'+chips('a')+'</div></div>'
+    +'<div class="shd-sec" data-shdsec="n"><div class="shd-st">നൈ · '+SHD_N+' <span class="en">(Night 8 PM – 6 AM next day)</span> <b class="shd-cnt">'+r.n.length+'</b></div><div class="shd-chips">'+chips('n')+'</div></div>'
+    +'<label class="f" for="shdNote">കുറിപ്പ് <span class="en">(Note – optional)</span></label><input type="text" id="shdNote" maxlength="200" value="'+esc(r.t)+'">'
+    +'<p class="hint">ടാപ്പ് ചെയ്യുമ്പോൾ തന്നെ ഈ ഫോണിൽ സേവ് ആകും. <span class="en">(Saved on this phone as you tap.)</span></p></div>'}
+function shdMonthTabHTML(){const ym=shdYM,dim=shdDim(ym),M=shdMonthMembers(ym),T=shdTotals(ym),td=today();if(!M.length)return shdEmptyHTML();let ta=0,tn=0;
+  let h='<div class="card"><h3 class="shd-h3">അംഗങ്ങളുടെ ആകെ – '+shdMonLbl(ym)+' <span class="en">(Monthly totals)</span></h3><div class="shd-scroll"><table class="shd-sum" id="shdSum"><thead><tr><th>നം</th><th>പേര് <span class="en">Name</span></th><th>ഉ <span class="en">A</span></th><th>നൈ <span class="en">N</span></th><th>ആകെ <span class="en">Total</span></th><th>അവസാന നൈറ്റ് <span class="en">Last night</span></th></tr></thead><tbody>';
+  M.forEach((x,i)=>{const t=T[x.id]||{a:0,n:0};ta+=t.a;tn+=t.n;const ln=shdLastNight(x.id,td);h+='<tr data-mid="'+esc(x.id)+'"><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+t.a+'</td><td>'+t.n+'</td><td><b>'+(t.a+t.n)+'</b></td><td>'+(ln?stfDmy(ln):'–')+'</td></tr>'});
+  h+='</tbody><tfoot><tr><th></th><th>ആകെ <span class="en">Total</span></th><th>'+ta+'</th><th>'+tn+'</th><th>'+(ta+tn)+'</th><th></th></tr></tfoot></table></div></div>';
+  h+='<div class="card"><h3 class="shd-h3">മാസ പട്ടിക <span class="en">(Month grid – tap a day to edit)</span></h3><div class="shd-scroll"><table class="shd-grid" id="shdGrid"><thead><tr><th class="shd-dcol">തീയതി</th>'+M.map(x=>'<th>'+esc(x.name)+'</th>').join('')+'<th>ഉ</th><th>നൈ</th></tr></thead><tbody>';
+  for(let d=1;d<=dim;d++){const r=shdRec(ym,d);h+='<tr data-shdgo="'+d+'"><th class="shd-dcol">'+d+' <small>'+LVA_WD[shdWd(ym,d)]+'</small></th>'+M.map(x=>'<td>'+shdCell(r,x.id)+'</td>').join('')+'<td>'+(r.a.length||'')+'</td><td>'+(r.n.length||'')+'</td></tr>'}
+  const tr=(l,f)=>'<tr><th class="shd-dcol">'+l+'</th>'+M.map(x=>'<td>'+f(T[x.id]||{a:0,n:0})+'</td>').join('');
+  h+='</tbody><tfoot>'+tr('ആകെ ഉ',t=>t.a)+'<td>'+ta+'</td><td></td></tr>'+tr('ആകെ നൈ',t=>t.n)+'<td></td><td>'+tn+'</td></tr>'+tr('ആകെ',t=>'<b>'+(t.a+t.n)+'</b>')+'<td colspan="2">'+(ta+tn)+'</td></tr></tfoot></table></div></div>';
+  return h}
+function shdMemTabHTML(){const Dd=shdLoad();let staff=[];try{staff=stfAll()||[]}catch(_){}const inR=new Set(Dd.mem.map(x=>x.sid).filter(Boolean));
+  let h='<div class="card"><h3 class="shd-h3">രജിസ്റ്ററിലെ അംഗങ്ങൾ <span class="en">(Members – '+Dd.mem.length+')</span></h3>';
+  if(!Dd.mem.length)h+='<p class="hint">ഇതുവരെ ആരെയും ചേർത്തിട്ടില്ല. താഴെ നിന്ന് ചേർക്കുക. <span class="en">(No members yet – add below.)</span></p>';
+  h+='<div class="shd-mlist">'+Dd.mem.map((x,i)=>{const st=x.sid?staff.find(s=>s.id===x.sid):null,diff=!!(st&&st.name!==x.name),marks=shdHasMarks(x.id);
+    if(shdRen===x.id)return '<div class="shd-mrow" data-mid="'+esc(x.id)+'"><input type="text" class="shd-ren" maxlength="80" value="'+esc(x.name)+'" aria-label="Name"><button type="button" class="btn sm" data-mrensave>✓ സേവ് <small>Save</small></button><button type="button" class="btn out sm" data-mrencancel>✕</button></div>';
+    return '<div class="shd-mrow'+(x.hid?' hid':'')+'" data-mid="'+esc(x.id)+'"><span class="shd-mno">'+(i+1)+'</span><span class="shd-mn">'+esc(x.name)+(x.sid?' <small class="shd-tag">ജീവനക്കാരുടെ വിവരങ്ങൾ</small>':'')+(x.hid?' <small class="shd-tag">മറച്ചത് (Hidden)</small>':'')
+      +(diff?'<small class="shd-upd">ജീവനക്കാരുടെ വിവരങ്ങളിലെ പേര്: '+esc(st.name)+' <button type="button" class="btn out sm shd-xs" data-mupd>🔄 പേര് പുതുക്കുക</button></small>':'')+'</span>'
+      +'<span class="shd-mb"><button type="button" class="btn out sm shd-xs" data-mup aria-label="Move up"'+(i?'':' disabled')+'>↑</button><button type="button" class="btn out sm shd-xs" data-mdn aria-label="Move down"'+(i<Dd.mem.length-1?'':' disabled')+'>↓</button><button type="button" class="btn out sm shd-xs" data-mren aria-label="Rename">✏️</button><button type="button" class="btn out sm shd-xs" data-mhide>'+(x.hid?'👁 കാണിക്കുക':'🙈 മറയ്ക്കുക')+'</button>'+(marks?'':'<button type="button" class="btn out sm shd-xs" data-mdel aria-label="Remove">🗑</button>')+'</span></div>'}).join('')+'</div>';
+  h+='<p class="hint">ഡ്യൂട്ടി രേഖയുള്ള പേര് നീക്കം ചെയ്യില്ല – മറയ്ക്കാം മാത്രം; പഴയ മാസങ്ങളിലെ രേഖ അതേപടി നിലനിൽക്കും. <span class="en">(A member with duty records can be hidden, not removed – history is kept.)</span></p></div>';
+  const av=staff.filter(s=>!inR.has(s.id));
+  h+='<div class="card"><h3 class="shd-h3">ജീവനക്കാരുടെ വിവരങ്ങളിൽ നിന്ന് ചേർക്കുക <span class="en">(Add from the staff register)</span></h3>'+(staff.length?(av.length?'<div class="shd-pick" id="shdPick">'+av.map(s=>'<label class="shd-pk"><input type="checkbox" data-sid="'+esc(s.id)+'"><span>'+esc(s.name)+(s.post?' <small>'+esc(s.post)+'</small>':'')+' <small>· '+stfCatOf(s.cat)[1]+'</small></span></label>').join('')+'</div><button type="button" class="btn" id="shdAddSel">➕ തിരഞ്ഞെടുത്തവരെ ചേർക്കുക <small>Add selected</small></button>':'<p class="hint">എല്ലാവരെയും ചേർത്തു. <span class="en">(Everyone is added.)</span></p>'):'<p class="hint">ജീവനക്കാരുടെ വിവരങ്ങളിൽ ആരെയും ചേർത്തിട്ടില്ല. <span class="en">(The staff register is empty.)</span></p>')+'</div>';
+  h+='<div class="card"><h3 class="shd-h3">പേര് എഴുതി ചേർക്കുക <span class="en">(Add a name)</span></h3><div class="shd-addrow"><input type="text" id="shdNewName" maxlength="80" placeholder="പേര് (Name)"><button type="button" class="btn" id="shdAddName">➕ ചേർക്കുക <small>Add</small></button></div></div>';
+  return h}
+function shdPrintTabHTML(){const o=shdOptGet();if(!shdMonthMembers(shdYM).length)return shdEmptyHTML();
+  return '<div class="card shd-prcard"><h3 class="shd-h3">🖨️ '+shdMonLbl(shdYM)+' – പ്രിന്റ് / PDF / A4 ചിത്രങ്ങൾ</h3><label class="shd-opt"><input type="checkbox" id="shdOptYtd"'+(o.ytd?' checked':'')+'> ഈ വർഷത്തെ ആകെ (ജനുവരി മുതൽ) കൂടി ചേർക്കുക <span class="en">(Year-to-date totals)</span></label><label class="shd-opt"><input type="checkbox" id="shdOptSig"'+(o.sig?' checked':'')+'> ഒപ്പിനുള്ള സ്ഥലം <span class="en">(Signature lines)</span></label>'
+    +'<div class="shd-acts"><button type="button" class="btn" id="shdPrint">🖨️ പ്രിന്റ് <small>Print</small></button><button type="button" class="btn out" id="shdPdf">📤 PDF ഷെയർ <small>Share PDF</small></button><button type="button" class="btn out" id="shdPdfSave">⬇️ PDF സേവ് <small>Save PDF</small></button><button type="button" class="btn out" id="shdImg">🖼️ A4 ചിത്രങ്ങൾ <small>Images</small></button></div></div><div class="stf-prev shd-prev" id="shdPrev"></div>'}
+function shdRender(){const v=$('#v-shd');if(!v)return;shdLoad();if(!shdYmOk(shdYM))shdYM=today().slice(0,7);
+  const c=$('#shdCircle');if(c&&document.activeElement!==c)c.value=shdCircle();$('#shdMonthLbl').textContent=shdMonLbl(shdYM);
+  $$('#v-shd .shd-tabs [data-shdtab]').forEach(b=>{const on=b.dataset.shdtab===shdTab;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on))});
+  const b=$('#shdBody');b.innerHTML=shdTab==='month'?shdMonthTabHTML():shdTab==='mem'?shdMemTabHTML():shdTab==='print'?shdPrintTabHTML():shdDayTabHTML();
+  if(shdTab==='print')void shdRefreshPrev()}
+async function shdOpen(){try{await stfReady()}catch(_){}shdLoad();if(!shdYmOk(shdYM)){shdYM=today().slice(0,7);shdDay=+today().slice(8,10)}show('v-shd');shdRender()}
+/* ---------- A4 landscape register ---------- */
+function shdOptNow(o){const p=shdOptGet();return Object.assign({ym:shdYM||today().slice(0,7),circle:shdCircle(),ytd:p.ytd,sig:p.sig},o||{})}
+function shdLegHTML(){return '<div class="shd-leg"><b>ഉ</b> = ഉച്ചയ്ക്ക് ശേഷം (Afternoon) 1 മണി മുതൽ 8 മണി വരെ &nbsp;·&nbsp; <b>നൈ</b> = നൈറ്റ് (Night) രാത്രി 8 മണി മുതൽ പിറ്റേന്ന് രാവിലെ 6 മണി വരെ – തുടങ്ങുന്ന ദിവസത്തെ തീയതിയിൽ</div>'}
+function shdLhHTML(o,M){return '<div class="stf-lh"><div class="stf-corp">തിരുവനന്തപുരം നഗരസഭ</div><div class="stf-dept">പൊതുജനാരോഗ്യ വിഭാഗം · '+esc(o.circle)+'</div><div class="stf-ttl">'+SHD_TITLE+' – ഉച്ചയ്ക്ക് ശേഷം / നൈറ്റ് <span>('+SHD_EN+')</span></div></div>'
+  +'<table class="stf-meta"><tr><th>സർക്കിൾ</th><td>'+esc(o.circle)+'</td><th>മാസം</th><td><b>'+shdMonLbl(o.ym)+'</b></td><th>അംഗങ്ങൾ</th><td><b>'+M.length+'</b></td><th>തയ്യാറാക്കിയ തീയതി</th><td>'+esc(stfDmy(today()))+'</td></tr></table>'+shdLegHTML()}
+function shdRunHTML(o,part){return '<div class="stf-run"><span>തിരുവനന്തപുരം നഗരസഭ · '+SHD_TITLE+' · '+esc(o.circle)+'</span><span>'+shdMonLbl(o.ym)+(part?' · '+esc(part):'')+' · തുടർച്ച (contd.)</span></div><div class="shd-leg sm"><b>ഉ</b> = ഉച്ചയ്ക്ക് ശേഷം 1 PM – 8 PM · <b>നൈ</b> = നൈറ്റ് 8 PM – 6 AM (പിറ്റേന്ന്)</div>'}
+function shdSigHTML(o){const p=(()=>{try{return lvaProfile()}catch(_){return {}}})();const nm=ofName()||p.name||'';
+  return '<div class="stf-sigs shd-sigs"><div><div class="ln"></div><b>സാക്ഷ്യപ്പെടുത്തിയത്</b><span>പബ്ലിക് ഹെൽത്ത് ഇൻസ്പെക്ടർ / സീനിയർ PHI</span><span>'+esc(o.circle)+'</span></div><div><div class="ln"></div><b>തയ്യാറാക്കിയത്: '+esc(nm)+'</b><span>'+esc(p.desig||'')+'</span><span>'+esc(o.circle)+'</span></div></div>'}
+function shdTblOpen(G,notes){const fixed=88+2*34+(notes?150:0);const w=Math.max(40,Math.floor((STF_PW-56-fixed)/Math.max(1,G.length)));
+  return '<table class="shd-tbl"><colgroup><col style="width:88px">'+G.map(()=>'<col style="width:'+w+'px">').join('')+'<col style="width:34px"><col style="width:34px">'+(notes?'<col style="width:150px">':'')+'</colgroup><thead><tr><th>തീയതി <small>Date</small></th>'+G.map(x=>'<th>'+esc(x.name)+'</th>').join('')+'<th>ഉ</th><th>നൈ</th>'+(notes?'<th>കുറിപ്പ് <small>Note</small></th>':'')+'</tr></thead>'}
+function shdRowHTML(o,G,d,notes){const r=shdRec(o.ym,d);return '<tr data-shdrow="'+d+'"><td class="d">'+pad(d)+' <small>'+LVA_WD[shdWd(o.ym,d)]+'</small></td>'+G.map(x=>'<td>'+shdCell(r,x.id)+'</td>').join('')+'<td>'+(r.a.length||'')+'</td><td>'+(r.n.length||'')+'</td>'+(notes?'<td class="nt">'+esc(r.t)+'</td>':'')+'</tr>'}
+function shdTotHTML(o,G,T,Y,notes){let ta=0,tn=0;Object.values(T).forEach(t=>{ta+=t.a;tn+=t.n});const f=(cls,l,fn,ea,en)=>'<tr class="tot '+cls+'"><td class="d">'+l+'</td>'+G.map(x=>'<td>'+fn(T[x.id]||{a:0,n:0},x)+'</td>').join('')+'<td>'+ea+'</td><td>'+en+'</td>'+(notes?'<td></td>':'')+'</tr>';
+  let h=f('tot1','ആകെ ഉ <small>(A)</small>',t=>t.a,ta,'')+f('','ആകെ നൈ <small>(N)</small>',t=>t.n,'',tn)+f('','ആകെ <small>(Total)</small>',t=>'<b>'+(t.a+t.n)+'</b>',ta+tn,'');
+  if(Y){let ya=0,yn=0;Object.values(Y).forEach(t=>{ya+=t.a;yn+=t.n});h+='<tr class="tot ytd"><td class="d">ഈ വർഷം <small>ഉ / നൈ</small></td>'+G.map(x=>{const t=Y[x.id]||{a:0,n:0};return '<td>'+t.a+' / '+t.n+'</td>'}).join('')+'<td>'+ya+'</td><td>'+yn+'</td>'+(notes?'<td></td>':'')+'</tr>'}
+  return h}
+function shdPageHTML(inner,i,n,gen,o){return '<div class="stf-a4 shd-a4"><div class="stf-body">'+inner+'</div><div class="stf-foot"><div class="stf-fl"><span>ഭദ്രം ഈ ഭൂമി – ദൈനംദിന ശുചീകരണം · തയ്യാറാക്കിയത്: '+esc(gen)+'</span><span>DUTY-'+esc(o.ym.replace('-',''))+' · പേജ് '+i+' / '+n+'</span></div><div class="stf-diary">'+esc(DIARY_FOOT)+'</div></div></div>'}
+async function shdPages(o){o=shdOptNow(o);try{if(document.fonts&&document.fonts.ready)await document.fonts.ready}catch(_){}
+  const M=shdMonthMembers(o.ym);if(!M.length)throw new Error('no members');const dim=shdDim(o.ym),mo=shdLoad().m[o.ym]||{},T=shdTotals(o.ym),Y=o.ytd?shdYtd(o.ym):null,notes=Object.values(mo).some(r=>r.t);
+  const ng=Math.ceil(M.length/SHD_MAXC),per=Math.ceil(M.length/ng),groups=[];for(let i=0;i<M.length;i+=per)groups.push(M.slice(i,i+per));
+  const host=document.createElement('div');host.className='stf-a4 stf-meas shd-a4';host.innerHTML='<div class="stf-body"></div>';document.body.appendChild(host);const body=host.firstChild;
+  const meas=html=>{const d=document.createElement('div');d.style.display='flow-root';d.innerHTML=html;body.appendChild(d);const h=d.getBoundingClientRect().height;d.remove();return Math.ceil(h)};
+  const pages=[];
+  /* v128: heights are read from the real page layout (heading + table rendered together), so the space above the table and every row are exact; a small 6px reserve stays */
+  const headTop=(hd,G)=>{const t=document.createElement('div');t.style.display='flow-root';t.innerHTML=hd+shdTblOpen(G,notes)+'<tbody></tbody></table>';body.appendChild(t);const h=t.querySelector('table').getBoundingClientRect().top-t.getBoundingClientRect().top;t.remove();return h};
+  try{const sigH=o.sig?meas(shdSigHTML(o))+4:0;let cur=null;
+    groups.forEach((G,gi)=>{const part=ng>1?'അംഗങ്ങൾ '+(M.indexOf(G[0])+1)+'–'+(M.indexOf(G[G.length-1])+1):'';const headH=headTop(shdLhHTML(o,M),G),runH=headTop(shdRunHTML(o,part),G);
+      const rows=[];for(let d=1;d<=dim;d++)rows.push(shdRowHTML(o,G,d,notes));const tot=shdTotHTML(o,G,T,Y,notes);
+      const t=document.createElement('div');t.innerHTML=shdTblOpen(G,notes)+'<tbody>'+rows.join('')+tot+'</tbody></table>';body.appendChild(t);
+      const tb=t.querySelector('table').getBoundingClientRect(),thH=t.querySelector('thead').getBoundingClientRect().bottom-tb.top;const rh=[...t.querySelectorAll('tbody tr')].map(tr=>tr.getBoundingClientRect().height+0.5);t.remove();
+      const totH=rh.slice(dim).reduce((a,b)=>a+b,0);
+      const newPage=first=>{cur={head:first?shdLhHTML(o,M):shdRunHTML(o,part),G,rows:[],tot:false,sig:false,tbl:true};pages.push(cur);return SHD_BODY-(first?headH:runH)-thH-6};
+      let avail=newPage(gi===0);
+      rows.forEach((rw,i)=>{if(rh[i]>avail&&cur.rows.length)avail=newPage(false);cur.rows.push(rw);avail-=rh[i]});
+      if(totH>avail)avail=newPage(false);cur.tot=tot;avail-=totH;
+      if(gi===groups.length-1&&o.sig){if(sigH>avail){cur={head:shdRunHTML(o,''),G,rows:[],tot:false,sig:true,tbl:false};pages.push(cur)}else cur.sig=true}})}
+  finally{host.remove()}
+  const gen=fmtGen(new Date()),n=pages.length;
+  return pages.map((p,i)=>shdPageHTML(p.head+(p.tbl?shdTblOpen(p.G,notes)+'<tbody>'+p.rows.join('')+(p.tot||'')+'</tbody></table>':'')+(p.sig?shdSigHTML(o):''),i+1,n,gen,o))}
+async function shdRefreshPrev(){const p=$('#shdPrev');if(!p)return null;let pages;try{pages=await shdPages()}catch(_){p.innerHTML='';return null}shdPrevPages=pages;
+  p.innerHTML=pages.map(x=>'<div class="stf-pgw">'+x+'</div>').join('');const w=Math.max(240,(p.clientWidth||340)-16),sc=Math.min(1,w/STF_PW);
+  p.querySelectorAll('.stf-pgw').forEach(x=>{x.style.width=Math.ceil(STF_PW*sc)+'px';x.style.height=Math.ceil(STF_PH*sc)+'px';const a=x.firstChild;if(a)a.style.transform='scale('+sc+')'});return pages}
+async function shdPrint(o){let pages;try{pages=await shdPages(o)}catch(_){toast('⚠️ ആദ്യം അംഗങ്ങളെ ചേർക്കുക (Add members first)');return null}
+  let ps=$('#printSheet');if(!ps){ps=document.createElement('div');ps.id='printSheet';document.body.appendChild(ps)}ps.className='stfsheet';ps.innerHTML=pages.join('');document.body.classList.add('pf','stfpf');
+  let st=$('#stfPageCss');if(!st){st=document.createElement('style');st.id='stfPageCss';document.head.appendChild(st)}
+  st.textContent='@media print{@page{size:A4 landscape;margin:0;@top-left{content:none}@top-center{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}}}';
+  if(window.__pdfSilent)return pages;const done=()=>{stfEndPrint();window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);print();return pages}
+function shdBase(o){return 'Duty-Register-'+o.ym}
+async function shdBuildPdf(o){o=shdOptNow(o);const pages=await shdPages(o);let pdf=null;
+  await stfRaster(pages,async cv=>{if(!pdf){const {jsPDF}=window.jspdf;pdf=new jsPDF({orientation:'l',unit:'mm',format:'a4',compress:true})}else pdf.addPage('a4','l');pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',0,0,297,210)});
+  const name=shdBase(o)+'.pdf';const blob=pdf.output('blob');return {file:new File([blob],name,{type:'application/pdf'}),blob,name,title:SHD_TITLE+' '+shdMonLbl(o.ym),pages:pdf.getNumberOfPages(),pdf}}
+async function shdBuildImages(o){o=shdOptNow(o);const pages=await shdPages(o);const out=[];const base=shdBase(o);
+  await stfRaster(pages,async(cv,i,n)=>{const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.92));out.push(new File([blob],base+'-page-'+pad(i+1)+'-of-'+pad(n)+'.jpg',{type:'image/jpeg'}))});window.__lastShdImgs=out;return out}
+async function shdAct(kind,btn){if(shdBusy)return null;shdBusy=true;if(btn)btn.disabled=true;
+  try{if(kind==='print')return await shdPrint();if(kind==='img'){const f=await shdBuildImages();await shareImages(f,btn,SHD_TITLE);return f}
+    const r=await shdBuildPdf();window.__lastShdPdf=r;if(window.__pdfSilent)return r;if(kind==='save')downloadPdf(r);else await sharePdf(r,'#'+(btn&&btn.id||'shdPdf'),SHD_TITLE);return r}
+  catch(e){toast('⚠️ '+(String(e&&e.message)==='no members'?'ആദ്യം അംഗങ്ങളെ ചേർക്കുക (Add members first)':'PDF തയ്യാറാക്കാനായില്ല (Could not build)'));return null}
+  finally{shdBusy=false;if(btn)btn.disabled=false}}
+function shdMemAct(id,what){const Dd=shdLoad();const i=Dd.mem.findIndex(x=>x.id===id);if(i<0)return false;const x=Dd.mem[i];
+  if(what==='up'&&i>0){Dd.mem.splice(i,1);Dd.mem.splice(i-1,0,x)}else if(what==='dn'&&i<Dd.mem.length-1){Dd.mem.splice(i,1);Dd.mem.splice(i+1,0,x)}
+  else if(what==='hide')x.hid=!x.hid;else if(what==='upd'){let st=null;try{st=stfGet(x.sid)}catch(_){}if(!st||!stfClean(st.name))return false;x.name=shdClean(st.name,80)}
+  else if(what==='del'){if(shdHasMarks(id))return false;Dd.mem.splice(i,1)}else return false;return shdSave()}
+function shdRename(id,name){const n=shdClean(name,80);if(!n){toast('⚠️ പേര് എഴുതുക (Enter the name)');return false}const x=shdLoad().mem.find(m=>m.id===id);if(!x)return false;x.name=n;return shdSave()}
+function shdAddMembers(list){const Dd=shdLoad();let n=0;for(const it of list){const name=shdClean(it.name,80);if(!name)continue;if(Dd.mem.length>=SHD_MAXMEM){toast('⚠️ പരമാവധി '+SHD_MAXMEM);break}
+    if(it.sid&&Dd.mem.some(m=>m.sid===it.sid))continue;if(!it.sid&&Dd.mem.some(m=>m.name.toLowerCase()===name.toLowerCase())){toast('ഈ പേര് ഇതിനകം ഉണ്ട് (Already in the list): '+name,3000);continue}
+    Dd.mem.push({id:shdNewId(),name,sid:shdClean(it.sid,40),hid:false,c:Date.now()});n++}
+  if(n)shdSave();return n}
+function shdBind(){if(shdBind.ok||!$('#v-shd'))return;shdBind.ok=1;
+  document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('[data-shd-open]')){ev.preventDefault();void shdOpen()}});
+  const v=$('#v-shd');
+  v.addEventListener('click',async ev=>{const t=ev.target;if(!t||!t.closest)return;let e;
+    if((e=t.closest('[data-shdtab]'))){shdTab=e.dataset.shdtab;shdRen='';shdRender();return}
+    if(t.closest('#shdMPrev')){shdYM=shdYmAdd(shdYM,-1);shdDay=1;shdRender();return}
+    if(t.closest('#shdMNext')){shdYM=shdYmAdd(shdYM,1);shdDay=1;shdRender();return}
+    if((e=t.closest('[data-shdday]'))){shdDay=+e.dataset.shdday;shdRender();return}
+    if(t.closest('#shdDPrev')){if(shdDay>1)shdDay--;else{shdYM=shdYmAdd(shdYM,-1);shdDay=shdDim(shdYM)}shdRender();return}
+    if(t.closest('#shdDNext')){if(shdDay<shdDim(shdYM))shdDay++;else{shdYM=shdYmAdd(shdYM,1);shdDay=1}shdRender();return}
+    if((e=t.closest('[data-shdk]'))){shdToggle(shdYM,shdDay,e.dataset.shdk,e.dataset.id);shdRender();return}
+    if((e=t.closest('[data-shdgo]'))){shdDay=+e.dataset.shdgo;shdTab='day';shdRender();return}
+    const row=t.closest('[data-mid]');
+    if(row&&shdTab==='mem'){const id=row.dataset.mid;
+      if(t.closest('[data-mup]'))shdMemAct(id,'up');else if(t.closest('[data-mdn]'))shdMemAct(id,'dn');else if(t.closest('[data-mhide]'))shdMemAct(id,'hide');
+      else if(t.closest('[data-mupd]')){shdMemAct(id,'upd');toast('✓ പേര് പുതുക്കി (Name updated)',2500)}
+      else if(t.closest('[data-mren]')){shdRen=id;shdRender();setTimeout(()=>{try{$('#v-shd .shd-ren').focus()}catch(_){}},30);return}
+      else if(t.closest('[data-mrencancel]')){shdRen=''}
+      else if(t.closest('[data-mrensave]')){if(!shdRename(id,row.querySelector('.shd-ren').value))return;shdRen=''}
+      else if(t.closest('[data-mdel]')){if(shdHasMarks(id))return;if(!await ask('ഈ പേര് രജിസ്റ്ററിൽ നിന്ന് നീക്കട്ടെ? (Remove this name from the register?)',{yes:'നീക്കുക'}))return;shdMemAct(id,'del')}
+      else return;shdRender();return}
+    if(t.closest('#shdAddSel')){const L=$$('#shdPick input[data-sid]').filter(x=>x.checked).map(x=>{let st=null;try{st=stfGet(x.dataset.sid)}catch(_){}return st?{name:st.name,sid:st.id}:null}).filter(Boolean);
+      if(!L.length){toast('⚠️ ഒരാളെയെങ്കിലും തിരഞ്ഞെടുക്കുക (Select at least one)');return}const n=shdAddMembers(L);toast('✓ '+n+' പേരെ ചേർത്തു (Added)',2500);shdRender();return}
+    if(t.closest('#shdAddName')){const i=$('#shdNewName');const n=shdAddMembers([{name:i.value}]);if(n){toast('✓ ചേർത്തു (Added)',2000);shdRender()}else if(!shdClean(i.value))toast('⚠️ പേര് എഴുതുക (Enter the name)');return}
+    if(t.closest('#shdPrint'))return void shdAct('print',t.closest('button'));if(t.closest('#shdPdf'))return void shdAct('share',t.closest('button'));
+    if(t.closest('#shdPdfSave'))return void shdAct('save',t.closest('button'));if(t.closest('#shdImg'))return void shdAct('img',t.closest('button'))});
+  v.addEventListener('change',ev=>{const t=ev.target;if(!t)return;
+    if(t.id==='shdCircle'){shdLoad().circle=shdClean(t.value,80);shdSave();if(shdTab==='print')void shdRefreshPrev();return}
+    if(t.id==='shdNote'){const r=shdRec(shdYM,shdDay);r.t=t.value;shdSetRec(shdYM,shdDay,r);return}
+    if(t.id==='shdOptYtd'||t.id==='shdOptSig'){const o=shdOptGet();o.ytd=!!($('#shdOptYtd')||{}).checked;o.sig=!!($('#shdOptSig')||{}).checked;shdOptSave();void shdRefreshPrev()}});
+  v.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;if(ev.target.id==='shdNewName'){ev.preventDefault();$('#shdAddName').click()}else if(ev.target.classList&&ev.target.classList.contains('shd-ren')){ev.preventDefault();const b=ev.target.closest('[data-mid]').querySelector('[data-mrensave]');if(b)b.click()}else if(ev.target.id==='shdNote'){ev.preventDefault();ev.target.blur()}})}
+shdBind();
+Object.assign(window.__app,{SHD_KEY,SHD_TITLE,shdLoad,shdSave,shdNorm,shdMerge,shdTotals,shdYtd,shdLastNight,shdPages,shdBuildPdf,shdBuildImages,shdPrint,shdOpen,shdRender,shdMonthMembers,shdRec,shdSetRec,shdToggle,shdAddMembers,shdRename,shdMemAct,shdRefreshPrev,shdDim,
+  shdSetView:(ym,day,tab)=>{if(ym)shdYM=ym;if(day)shdDay=day;if(tab)shdTab=tab;shdRender()},shdReset:()=>{shdD=null;shdOpt=null;shdPrevPages=null}});
+Object.defineProperties(window.__app,{shdData:{get:()=>shdLoad(),configurable:true},shdYM:{get:()=>shdYM,configurable:true},shdDay:{get:()=>shdDay,configurable:true},shdTab:{get:()=>shdTab,configurable:true}});
