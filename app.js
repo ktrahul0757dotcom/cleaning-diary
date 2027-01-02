@@ -1,4 +1,4 @@
-const APP_VER='v126';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
+const APP_VER='v127';const V='13.4.0',CDN=`https://www.gstatic.com/firebasejs/${V}/`;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function syncDock(){const d=$('#bottomDock');if(!d)return;const tabs=$('#tabs');const on=tabs&&getComputedStyle(tabs).display!=='none';d.style.display=on?'flex':'none';const h=on?Math.ceil(d.getBoundingClientRect().height):0;document.documentElement.style.setProperty('--dock-h',(h||0)+'px')}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2724,7 +2724,7 @@ function layoutPrintRouteSummary(root,orient){if(!root)return;
 
 
 function formSnapshot(){return{at:Date.now(),date:$('#fDate')&&$('#fDate').value,time:$('#fTime')&&$('#fTime').value,place:$('#fPlace')&&$('#fPlace').value,notes:$('#fNotes')&&$('#fNotes').value,circle:$('#fCircle')&&$('#fCircle').value,teamMode,
-  photos:curPhotos.filter(p=>!p.removed).map(p=>({id:p.id,kind:p.kind,cat:phCatOf(p)||'',inline:p.inline||p.src,thumb:p.thumb||'',note:p.note||'',name:p.name||'',ts:p.ts,rp:p.rp||'',sw:p.sw||'',g:p.g||null,wk:wkClone(p.wk),...(p.wa?{wa:p.wa}:{}),...(owKey(p.ow)?{ow:p.ow,...(p.owo?{owo:p.owo}:{})}:{}),isNew:p.isNew!==false})),rsShow:!!($('#fRsShow')&&$('#fRsShow').checked),rgOn,rgSel,swItems:swSnapshotFromForm().swItems,wkLeave:lvNorm(wkLeave),wkObs:obsNorm(wkObs),rgMn:rgMissNorm(rgMissNotes),saM:saManual,saN:saNotes,saC:saCats,pcSel:{...pcSel},npS:{...npSel},ndS:{...ndSel},pmS:{...pmSel}}}
+  photos:curPhotos.filter(p=>!p.removed).map(p=>({id:p.id,kind:p.kind,cat:phCatOf(p)||'',inline:p.inline||p.src,thumb:p.thumb||'',note:p.note||'',name:p.name||'',ts:p.ts,rp:p.rp||'',sw:p.sw||'',g:p.g||null,wk:wkClone(p.wk),...(p.wa?{wa:p.wa}:{}),...(owKey(p.ow)?{ow:p.ow,...(p.owo?{owo:p.owo}:{})}:{}),isNew:p.isNew!==false})),rsShow:!!($('#fRsShow')&&$('#fRsShow').checked),rgOn,rgSel,swItems:swSnapshotFromForm().swItems,wkLeave:lvNorm(wkLeave),wkObs:obsNorm(wkObs),rgMn:rgMissNorm(rgMissNotes),saM:saManual,saN:saNotes,saC:saCats,pcSel:{...pcSel},npS:{...npSel},ndS:{...ndSel},pmS:{...pmSel},pmP:{...pmPrn}}}
 function photoDraftSig(live){return live.map(p=>p.id+':'+(p.inline||p.src||'').length+':'+(p.thumb||'').length+':'+(p.isNew?1:0)).join('|')}
 function persistDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{void persistDraftNow()},700)}
 async function persistDraftNow(){if(typeof wkCommitPending==='function')wkCommitPending();const live=curPhotos.filter(p=>!p.removed);if(!live.length)return;const snap=formSnapshot();const sig=photoDraftSig(live);
@@ -4888,7 +4888,7 @@ function bkRestoreFromObject(obj){
     }
     /* v125: saved night places – merge (union, keep order, no duplicates); last checklist – keep existing marks, add missing ones */
     if(k==='bhNpl.list'){try{const cur=localStorage.getItem(k)==null?[]:npList();const inc=JSON.parse(v);const all=[...cur];(Array.isArray(inc)?inc:[]).map(npClean).filter(Boolean).forEach(x=>{if(!all.includes(x))all.push(x)});localStorage.setItem(k,JSON.stringify(all.slice(0,Math.max(NP_SAVED_MAX,all.length))));keysRestored++;continue}catch(_){}}
-    if(k==='bhPem.ref'){/* v126: never overwrite the reference already edited on this phone */try{if(localStorage.getItem(k)==null){const s=String(v==null?'':v).trim();if(s)localStorage.setItem(k,s.slice(0,PM_REF_MAX))}keysRestored++;try{pmRefUi()}catch(_){}continue}catch(_){}}
+    if(k==='bhPem.ref'||k==='bhPem.hn'||k==='bhPem.prn'){/* v126/v127: never overwrite a reference / health note / print choice already on this phone */try{if(localStorage.getItem(k)==null){const s=String(v==null?'':v).trim();if(s)localStorage.setItem(k,k==='bhPem.prn'?s:s.slice(0,k==='bhPem.hn'?PM_HN_MAX:PM_REF_MAX))}keysRestored++;try{pmRefUi()}catch(_){}continue}catch(_){}}
     if(k==='bhPem.last'){try{const cur=pmLast(),inc=pmMap(JSON.parse(v));localStorage.setItem(k,JSON.stringify({...inc,...cur}));keysRestored++;continue}catch(_){}}
     if(k.startsWith('bhWcl.')){
       try{
@@ -6000,7 +6000,7 @@ Object.defineProperty(window.__app,'stfSaveP',{get(){return stfSaveP},configurab
 var npSel={},ndSel={},pmSel={};
 var NP_MAX=80,NP_SAVED_MAX=30,NP_SEED=['ആമയിഴഞ്ചാൻ തോട് – ട്രാഷ് ബൂം (Trash boom, Amayizhanchan canal)'];
 var PM_ITEMS=[{"ml":"ബ്ലോവറിനുള്ള എയർ കംപ്രസർ","en":"Air compressor for blower"},{"ml":"എയർ ലൈൻ ശ്വസന ഉപകരണം","en":"Air line breathing apparatus"},{"ml":"കൈകൊണ്ട് പ്രവർത്തിപ്പിക്കുന്ന എയർ ബ്ലോവറോടുകൂടിയ എയർ ലൈൻ റെസ്പിറേറ്റർ","en":"Air line respirator with manually operated air blower"},{"ml":"എയർ പ്യൂരിഫയർ ഗ്യാസ് മാസ്ക് / ചിൻ കോർട്ടേജ്","en":"Air Purifier Gas mask/chin cortege"},{"ml":"കൃത്രിമ ശ്വാസം നൽകാനുള്ള ഉപകരണം","en":"Artificial respiration/Reticulate"},{"ml":"മുന്നറിയിപ്പ് ബാരിയർ ടേപ്പ്","en":"Barrier caution tape"},{"ml":"ബാരിയർ ക്രീം (ചർമ്മ സംരക്ഷണം)","en":"Barrier cream"},{"ml":"ബാരിയർ കോൺ","en":"Barrier cone"},{"ml":"ബ്ലോവർ","en":"Blower"},{"ml":"ശ്വസന മാസ്ക്","en":"Breath mask"},{"ml":"ശ്വസന ഉപകരണം","en":"Breathing Apparatus"},{"ml":"മുന്നറിയിപ്പ് ബോർഡ്","en":"Caution board"},{"ml":"ക്ലോറിൻ മാസ്ക്","en":"Chlorine mask"},{"ml":"അടിയന്തര മെഡിക്കൽ ഓക്സിജൻ റെസസിറ്റേറ്റർ കിറ്റ്","en":"Emergency medical oxygen resuscitator Kit"},{"ml":"പ്രഥമ ശുശ്രൂഷ പെട്ടി","en":"First Aid Box"},{"ml":"ഫേസ് മാസ്ക്","en":"Face Mask"},{"ml":"ഗ്യാസ് മോണിറ്റർ (4 വാതകങ്ങൾ)","en":"Gas Monitor (4 gases)"},{"ml":"ഗൈഡ് പൈപ്പ് സെറ്റ്","en":"Guide Pipe Set"},{"ml":"ശരീരം മുഴുവൻ മൂടുന്ന വേഡർ സ്യൂട്ട്","en":"Full body wader suit"},{"ml":"ബൂട്ടുകളോടുകൂടിയ ഫിഷിംഗ് വേഡർ സ്യൂട്ട്","en":"Fishing wader suit attached with boots"},{"ml":"കൈയുറകൾ","en":"Hand gloves"},{"ml":"ഹെഡ് ലാമ്പ്","en":"Head Lamp"},{"ml":"ഹെൽമെറ്റ്","en":"Helmet"},{"ml":"ഡെമോളിഷിംഗ് ഹെൽമെറ്റ്","en":"Helmet demolishing"},{"ml":"ലെഡ് അസറ്റേറ്റ് പേപ്പർ","en":"Lead acetate paper"},{"ml":"ലൈഫ് ഗാർഡ് പാഡ്","en":"Life guard pad"},{"ml":"മോഡുലാർ എയർലൈൻ സപ്ലൈ ട്രോളി സംവിധാനം","en":"Modular Airlines Supply Trolley System"},{"ml":"സാധാരണ ഫേസ് മാസ്ക്","en":"Normal face mask"},{"ml":"നൈലോൺ കയർ ഏണി (5 മീറ്റർ)","en":"Nylon rope ladder 5 metres"},{"ml":"നൈലോൺ സുരക്ഷാ ബെൽറ്റ്","en":"Nylon safety belt"},{"ml":"പോക്കറ്റ് ബുക്ക്","en":"Pocket book"},{"ml":"പോർട്ട് ഓക്സി (കൊണ്ടുനടക്കാവുന്ന ഓക്സിജൻ)","en":"Port oxy"},{"ml":"റെയിൻകോട്ട്","en":"Raincoat"},{"ml":"റിഫ്ലക്ടിംഗ് ജാക്കറ്റ്","en":"Reflecting Jacket"},{"ml":"സുരക്ഷാ ബെൽറ്റ്","en":"Safety belt"},{"ml":"സുരക്ഷാ വസ്ത്രം","en":"Safety body clothing"},{"ml":"സുരക്ഷാ ബോഡി ഹാർനെസ്","en":"Safety body harness"},{"ml":"സുരക്ഷാ കണ്ണട","en":"Safety goggles"},{"ml":"സുരക്ഷാ ഗംബൂട്ട്","en":"Safety Gumboots"},{"ml":"സുരക്ഷാ ഹെൽമെറ്റ്","en":"Safety helmet"},{"ml":"സുരക്ഷാ ഷവർ","en":"Safety showers"},{"ml":"സുരക്ഷാ ടോർച്ച്","en":"Safety torch"},{"ml":"സുരക്ഷാ ട്രൈപോഡ് സെറ്റ്","en":"Safety Tripod Set"},{"ml":"സെർച്ച് ലൈറ്റ്","en":"Search light"}];
-var PM_REF='റഫറൻസ്: ആമയിഴഞ്ചാൻ തോട് തുറസ്സായ സ്ഥലത്തുള്ള ഒരു തോടാണ്. പരിസരത്തെ ഭൂരിഭാഗം വീടുകളിലെയും കക്കൂസ് മാലിന്യം പൈപ്പ് വഴി ഈ തോട്ടിലാണ് കലരുന്നത്. പ്ലാസ്റ്റിക്, ഡയപ്പറുകൾ, തെർമോക്കോൾ, തുണികൾ, കുപ്പികൾ, രാസവസ്തുക്കൾ, ചത്തഴുകിയ പക്ഷിമൃഗാദികളുടെ ശരീരങ്ങളും അവശിഷ്ടങ്ങളും, മെഡിക്കൽ / ബയോ മാലിന്യം, സിറിഞ്ചുകൾ, ഭക്ഷണ മാലിന്യം തുടങ്ങി എല്ലാ തരം മാലിന്യങ്ങളും ട്രാഷ് ബൂമിൽ കെട്ടിക്കിടക്കുന്നു. ലഭ്യമായ സുരക്ഷാ സംവിധാനം ഗംബൂട്ട്, ഗ്ലൗസ്, മാസ്ക് എന്നിവ മാത്രമാണ്.';/* v126 (t470u): default reference; the owner can edit it (bhPem.ref) */
+var PM_REF='റഫറൻസ്: ആമയിഴഞ്ചാൻ തോട് തുറസ്സായ സ്ഥലത്തുള്ള ഒരു തോടാണ്. പരിസരത്തെ ഭൂരിഭാഗം വീടുകളിലെയും കക്കൂസ് മാലിന്യം പൈപ്പ് വഴി ഈ തോട്ടിലാണ് കലരുന്നത്. പ്ലാസ്റ്റിക്, ഡയപ്പറുകൾ, തെർമോക്കോൾ, തുണികൾ, കുപ്പികൾ, രാസവസ്തുക്കൾ, ചത്തഴുകിയ പക്ഷിമൃഗാദികളുടെ ശരീരങ്ങളും അവശിഷ്ടങ്ങളും, മെഡിക്കൽ / ബയോ മാലിന്യം, സിറിഞ്ചുകൾ, ഭക്ഷണ മാലിന്യം തുടങ്ങി എല്ലാ തരം മാലിന്യങ്ങളും ട്രാഷ് ബൂമിൽ കെട്ടിക്കിടക്കുന്നു. ഇപ്പോൾ ഉപയോഗിക്കുന്ന സുരക്ഷാ ഉപകരണങ്ങൾ: ഗംബൂട്ട്, ഗ്ലൗസ്, മാസ്ക്.';/* v126 (t470u): default reference; the owner can edit it (bhPem.ref) */
 function npClean(s){return String(s||'').replace(/\s+/g,' ').trim().slice(0,NP_MAX)}
 function npMap(m){const o={};if(m&&typeof m==='object')for(const k in m){const v=npClean(m[k]);if(v&&/^[\w-]{1,60}$/.test(k))o[k]=v}return o}
 function ndMap(m){const o={};if(m&&typeof m==='object')for(const k in m)if(m[k]&&/^[\w-]{1,60}$/.test(k))o[k]=1;return o}
@@ -6023,27 +6023,27 @@ function npRefreshAll(){document.querySelectorAll('#v-new .np-box').forEach(b=>n
 function npCapHTML(p,e){if(!p||!p.id||!e)return '';const pl=npClean(e.npl&&e.npl[p.id]),d=!!(e.ndump&&e.ndump[p.id]);let ba='';try{const c=p.kind==='present'?pcCapOf(p,e):'';ba=c==='മുമ്പ്'?'മുമ്പ് <i>Before</i>':c==='ശേഷം'?'ശേഷം <i>After</i>':''}catch(_){}if(!pl&&!d&&!ba)return '';
   return '<div class="np-cap">'+(ba?'<div class="np-ba">'+ba+'</div>':'')+(d?'<div class="np-dtag">🚯 മാലിന്യം തള്ളിയത് കണ്ടെത്തി <i>Illegal dumping found</i></div>':'')+(pl?'<div class="np-pl">📍 '+esc(pl)+'</div>':'')+'</div>'}
 function pmCounts(s){let y=0,n=0;for(const k in s){if(s[k]==='y')y++;else if(s[k]==='n')n++}return {y,n,u:PM_ITEMS.length-y-n}}
-function pmSumText(s){const c=pmCounts(s);return 'ലഭ്യമാക്കി '+c.y+' / '+PM_ITEMS.length+' · ഇല്ല '+c.n+' · രേഖപ്പെടുത്താത്തത് '+c.u}
+function pmSumText(s){const c=pmCounts(s);return 'ലഭ്യമാണ് '+c.y+' / '+PM_ITEMS.length+' · ലഭ്യമല്ല '+c.n+' · രേഖപ്പെടുത്താത്തത് '+c.u}
 function pmRender(){const box=$('#fPmList');if(!box)return;
-  box.innerHTML=PM_ITEMS.map((it,i)=>{const k=String(i+1),v=pmSel[k]||'';return '<div class="pm-row'+(v?' pm-rs-'+v:'')+'" data-pmi="'+k+'"><span class="pm-n">'+k+'</span><span class="pm-t">'+esc(it.ml)+'<small class="en">'+esc(it.en)+'</small></span><span class="pm-bt"><button type="button" class="pm-b pm-by'+(v==='y'?' on':'')+'" data-pmset="'+k+'" data-v="y" aria-pressed="'+(v==='y')+'">✓ ലഭ്യമാക്കി<small class="en">Provided / used</small></button><button type="button" class="pm-b pm-bn'+(v==='n'?' on':'')+'" data-pmset="'+k+'" data-v="n" aria-pressed="'+(v==='n')+'">✗ ലഭ്യമാക്കിയില്ല<small class="en">Not provided</small></button></span></div>'}).join('');
+  box.innerHTML=PM_ITEMS.map((it,i)=>{const k=String(i+1),v=pmSel[k]||'';return '<div class="pm-row'+(v?' pm-rs-'+v:'')+'" data-pmi="'+k+'"><span class="pm-n">'+k+'</span><span class="pm-t">'+esc(it.ml)+'<small class="en">'+esc(it.en)+'</small></span><span class="pm-bt"><button type="button" class="pm-b pm-by'+(v==='y'?' on':'')+'" data-pmset="'+k+'" data-v="y" aria-pressed="'+(v==='y')+'">✓ ലഭ്യമാണ്<small class="en">Available / used</small></button><button type="button" class="pm-b pm-bn'+(v==='n'?' on':'')+'" data-pmset="'+k+'" data-v="n" aria-pressed="'+(v==='n')+'">✗ ലഭ്യമല്ല<small class="en">Not available</small></button></span></div>'}).join('');
   pmSumUpdate()}
 function pmSumUpdate(){const c=$('#fPmCnt');if(c)c.textContent=pmSumText(pmSel)}
 function pmLast(){try{return pmMap(JSON.parse(localStorage.getItem('bhPem.last')||'{}'))}catch(e){return {}}}
-function npReset(){npSel={};ndSel={};pmSel={};pmRender();try{setTimeout(pmRefUi,0)}catch(_){}}
-function npLoad(e){npSel=npMap(e&&e.npl);ndSel=ndMap(e&&e.ndump);pmSel=pmMap(e&&e.pemsr&&e.pemsr.s);pmRender()}
-function npRestore(d){if(d.npS&&typeof d.npS==='object')npSel=npMap(d.npS);if(d.ndS&&typeof d.ndS==='object')ndSel=ndMap(d.ndS);if(d.pmS&&typeof d.pmS==='object'){pmSel=pmMap(d.pmS);pmRender()}}
+function npReset(){npSel={};ndSel={};pmSel={};pmPrn=pmPrnDefault();pmRender();try{setTimeout(pmRefUi,0)}catch(_){}}
+function npLoad(e){npSel=npMap(e&&e.npl);ndSel=ndMap(e&&e.ndump);pmSel=pmMap(e&&e.pemsr&&e.pemsr.s);pmPrn=e&&e.pemsr&&typeof e.pemsr==='object'&&e.pemsr.s?pmPrnOf(e):pmPrnDefault();pmRender();try{pmPrnUi()}catch(_){}}
+function npRestore(d){if(d.npS&&typeof d.npS==='object')npSel=npMap(d.npS);if(d.ndS&&typeof d.ndS==='object')ndSel=ndMap(d.ndS);if(d.pmS&&typeof d.pmS==='object'){pmSel=pmMap(d.pmS);pmRender()}if(d.pmP&&typeof d.pmP==='object'){pmPrn={ref:d.pmP.ref!==false,hn:d.pmP.hn===true};try{pmPrnUi()}catch(_){}}}
 function npSnapshotFromForm(){const live=new Set(curPhotos.filter(p=>!p.removed).map(p=>p.id));const npl={},ndump={};
   for(const k in npSel){const v=npClean(npSel[k]);if(v&&live.has(k))npl[k]=v}for(const k in ndSel)if(ndSel[k]&&live.has(k))ndump[k]=1;
   const out={};if(Object.keys(npl).length)out.npl=npl;else if(editing&&editing.npl)out.npl={};if(Object.keys(ndump).length)out.ndump=ndump;else if(editing&&editing.ndump)out.ndump={};
-  const s=nightOn()?pmMap(pmSel):{};if(Object.keys(s).length){out.pemsr={s};try{localStorage.setItem('bhPem.last',JSON.stringify(s))}catch(e){}}else if(editing&&editing.pemsr)out.pemsr=null;
+  const s=nightOn()?pmMap(pmSel):{};if(Object.keys(s).length){out.pemsr={s,ref:!!pmPrn.ref,hn:!!pmPrn.hn};try{localStorage.setItem('bhPem.prn',JSON.stringify({ref:!!pmPrn.ref,hn:!!pmPrn.hn}))}catch(e){}try{localStorage.setItem('bhPem.last',JSON.stringify(s))}catch(e){}}else if(editing&&editing.pemsr)out.pemsr=null;
   return out}
 function pmHTML(e){const s=pmMap(e&&e.pemsr&&e.pemsr.s);if(!Object.keys(s).length)return '';const c=pmCounts(s);
   const mk=k=>s[k]==='y'?'<span class="pm-y">✓</span>':s[k]==='n'?'<span class="pm-no">✗</span>':'<span class="pm-u">–</span>';
   const half=Math.ceil(PM_ITEMS.length/2);let rows='';
   for(let i=0;i<half;i++){const a=i,b=i+half;const cell=j=>j<PM_ITEMS.length?'<td class="pm-c-n">'+(j+1)+'</td><td class="pm-c-t">'+esc(PM_ITEMS[j].ml)+'<i>'+esc(PM_ITEMS[j].en)+'</i></td><td class="pm-c-s">'+mk(String(j+1))+'</td>':'<td></td><td></td><td></td>';rows+='<tr>'+cell(a)+cell(b)+'</tr>'}
-  return '<div class="pm-pdf"><div class="rp-sub pm-h">സുരക്ഷാ ഉപകരണങ്ങൾ – PEMSR Act 2013, ചട്ടം 4 <i>Protective gear &amp; safety devices – PEMSR Rules 2013, Rule 4</i><span class="pm-sum">ലഭ്യമാക്കി / ഉപയോഗിച്ചു <i>Provided / used</i>: <b>'+c.y+' / '+PM_ITEMS.length+'</b> · ലഭ്യമാക്കിയില്ല <i>Not provided</i>: <b>'+c.n+'</b> · രേഖപ്പെടുത്തിയിട്ടില്ല <i>Not recorded</i>: <b>'+c.u+'</b></span></div>'
+  return '<div class="pm-pdf"><div class="rp-sub pm-h">സുരക്ഷാ ഉപകരണങ്ങൾ – PEMSR Act 2013, ചട്ടം 4 <i>Protective gear &amp; safety devices – PEMSR Rules 2013, Rule 4</i><span class="pm-sum">ലഭ്യമാണ് <i>Available / used</i>: <b>'+c.y+' / '+PM_ITEMS.length+'</b> · ലഭ്യമല്ല <i>Not available</i>: <b>'+c.n+'</b> · രേഖപ്പെടുത്തിയിട്ടില്ല <i>Not recorded</i>: <b>'+c.u+'</b></span></div>'
    +'<table class="pm-tbl"><thead><tr><th>നം</th><th>ഉപകരണം <i>Item</i></th><th>നില</th><th>നം</th><th>ഉപകരണം <i>Item</i></th><th>നില</th></tr></thead><tbody>'+rows+'</tbody></table>'
-   +'<div class="pm-leg">✓ ലഭ്യമാക്കി / ഉപയോഗിച്ചു <i>Provided / used</i> · ✗ ലഭ്യമാക്കിയില്ല <i>Not provided</i> · – രേഖപ്പെടുത്തിയിട്ടില്ല <i>Not recorded</i></div><div class="pm-ref">'+esc(pmRef())+'</div></div>'}
+   +'<div class="pm-leg">✓ ലഭ്യമാണ് <i>Available / used</i> · ✗ ലഭ്യമല്ല <i>Not available</i> · – രേഖപ്പെടുത്തിയിട്ടില്ല <i>Not recorded</i></div>'+(pmPrnOf(e).ref?'<div class="pm-ref">'+esc(pmRef())+'</div>':'')+(pmPrnOf(e).hn?'<div class="pm-hn">'+esc(pmHn())+'</div>':'')+'</div>'}
 function initV125Ui(){if(initV125Ui.ok)return;initV125Ui.ok=1;const vn=$('#v-new');if(!vn)return;
   vn.addEventListener('click',async ev=>{const t=ev.target;if(!t||!t.closest)return;
     const pk=t.closest('[data-nppick]');if(pk){ev.preventDefault();const pid=pk.dataset.nppick,v=npClean(pk.dataset.v);if(v)npSel[pid]=v;else delete npSel[pid];npRefreshBox(pid);persistDraft();return}
@@ -6054,7 +6054,7 @@ function initV125Ui(){if(initV125Ui.ok)return;initV125Ui.ok=1;const vn=$('#v-new
     const ps=t.closest('[data-pmset]');if(ps){ev.preventDefault();const k=ps.dataset.pmset,v=ps.dataset.v;if(pmSel[k]===v)delete pmSel[k];else pmSel[k]=v;
       const row=ps.closest('.pm-row');if(row){row.classList.toggle('pm-rs-y',pmSel[k]==='y');row.classList.toggle('pm-rs-n',pmSel[k]==='n');row.querySelectorAll('[data-pmset]').forEach(b=>{const on=pmSel[k]===b.dataset.v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))})}pmSumUpdate();persistDraft();return}
     if(t.closest('#fPmLast')){ev.preventDefault();const L=pmLast();let n=0;for(const k in L)if(!pmSel[k]){pmSel[k]=L[k];n++}pmRender();persistDraft();toast(n?'✅ കഴിഞ്ഞ തവണത്തേത് അടയാളമില്ലാത്തവയിൽ ചേർത്തു ('+n+')':'ചേർക്കാൻ ഒന്നുമില്ല (Nothing to add)',3000);return}
-    if(t.closest('#fPmRest')){ev.preventDefault();let n=0;PM_ITEMS.forEach((_,i)=>{const k=String(i+1);if(!pmSel[k]){pmSel[k]='n';n++}});pmRender();persistDraft();toast('✗ '+n+' എണ്ണം "ലഭ്യമാക്കിയില്ല"',2500);return}
+    if(t.closest('#fPmRest')){ev.preventDefault();let n=0;PM_ITEMS.forEach((_,i)=>{const k=String(i+1);if(!pmSel[k]){pmSel[k]='n';n++}});pmRender();persistDraft();toast('✗ '+n+' എണ്ണം "ലഭ്യമല്ല (Not available)"',2500);return}
     if(t.closest('#fPmClear')){ev.preventDefault();if(!Object.keys(pmSel).length)return;if(!await ask('എല്ലാ അടയാളങ്ങളും മായ്ക്കട്ടെ? (Clear all marks?)',{yes:'മായ്ക്കുക',danger:true}))return;pmSel={};pmRender();persistDraft();return}});
   vn.addEventListener('change',ev=>{const d=ev.target.closest&&ev.target.closest('input[data-npdump]');if(!d)return;const pid=d.dataset.npdump;if(d.checked)ndSel[pid]=1;else delete ndSel[pid];npRefreshBox(pid);persistDraft()});
   vn.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;const i=ev.target.closest&&ev.target.closest('input.np-in');if(!i)return;ev.preventDefault();document.querySelector('#v-new [data-npadd="'+CSS.escape(i.dataset.npin)+'"]')?.click()});
@@ -6063,19 +6063,33 @@ initV125Ui();
 Object.assign(window.__app,{PM_ITEMS,PM_REF,npList,npSaveList,npPhotoHTML,npCapHTML,pmHTML,pmCounts,npSnapshotFromForm,npLoad,npReset,pmRender,pmLast,setNpSel:(m)=>{npSel=npMap(m)},setPmSel:(m)=>{pmSel=pmMap(m);pmRender()}});
 Object.defineProperties(window.__app,{npSel:{get(){return npSel},configurable:true},ndSel:{get(){return ndSel},configurable:true},pmSel:{get(){return pmSel},configurable:true}});
 
-/* ===== v126 (t470u): editable PEMSR reference. Stored on the phone as bhPem.ref (key exists only when edited); included in Backup; restore never overwrites an edited text. Printed (report/PDF/A4) from the phone's current text. ===== */
-var PM_REF_MAX=1400;
-function pmRefEdited(){try{return localStorage.getItem('bhPem.ref')!=null}catch(_){return false}}
-function pmRef(){try{const v=localStorage.getItem('bhPem.ref');if(v!=null){const s=String(v).trim();if(s)return s.slice(0,PM_REF_MAX)}}catch(_){}return PM_REF}
-function pmRefClean(s){return String(s||'').replace(/\r/g,'').replace(/[ \t]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim().slice(0,PM_REF_MAX)}
-function pmRefUi(){const v=$('#fPmRefView');if(v)v.textContent=pmRef();const t=$('#fPmRef');if(t&&document.activeElement!==t)t.value=pmRef();const m=$('#fPmRefSt');if(m)m.textContent=pmRefEdited()?'✏️ തിരുത്തിയത് (Edited)':'ആദ്യത്തേത് (Default)'}
+/* ===== v126 (t470u) + v127 (t476u): editable PEMSR reference and optional health note. Each is stored on the phone only when edited (bhPem.ref / bhPem.hn), included in Backup; restore never overwrites an edited text. Print choice per entry (entry.pemsr.ref / .hn; old entries: reference yes, health note no); the last choice is the phone's default (bhPem.prn). ===== */
+var PM_REF_MAX=900,PM_HN_MAX=700;/* both at max + 44-item table still fit one page with the safe margin */
+var PM_HN="ആരോഗ്യ ശ്രദ്ധയ്ക്ക്: കക്കൂസ് മാലിന്യവും മെഡിക്കൽ മാലിന്യവും കലർന്ന വെള്ളവുമായുള്ള സമ്പർക്കം എലിപ്പനി, ടൈഫോയിഡ്, കോളറ, മഞ്ഞപ്പിത്തം എന്നിവയ്ക്ക് കാരണമാകാം. സിറിഞ്ചും കുപ്പിച്ചില്ലും കൊണ്ടുള്ള മുറിവുകൾ ടെറ്റനസ്, ഹെപ്പറ്റൈറ്റിസ് B, C എന്നിവയ്ക്കും കാരണമാകാം. കെട്ടിക്കിടക്കുന്ന മാലിന്യത്തിൽ നിന്ന് ഹൈഡ്രജൻ സൾഫൈഡ് പോലുള്ള വാതകങ്ങളും ഉണ്ടാകാം. ഈ സാഹചര്യത്തിൽ PEMSR ചട്ടങ്ങളിൽ പറയുന്ന ആവശ്യമായ സുരക്ഷാ ഉപകരണങ്ങളും പ്രതിരോധ കുത്തിവെപ്പുകളും ലഭ്യമാക്കുന്നത് തൊഴിലാളികളുടെ ആരോഗ്യ സംരക്ഷണത്തിന് ഏറെ സഹായകമാകും.";
+var PM_NOTES={ref:{key:'bhPem.ref',id:'Ref',def:()=>PM_REF,max:()=>PM_REF_MAX,saved:'✓ റഫറൻസ് സേവ് ചെയ്തു (Reference saved)',reset:'↩️ ആദ്യത്തെ റഫറൻസ് (Default reference)',ask:'തിരുത്തിയ റഫറൻസ് മാറ്റി ആദ്യത്തേത് തിരികെ വെക്കട്ടെ? (Replace your edited reference with the default?)'},
+  hn:{key:'bhPem.hn',id:'Hn',def:()=>PM_HN,max:()=>PM_HN_MAX,saved:'✓ കുറിപ്പ് സേവ് ചെയ്തു (Health note saved)',reset:'↩️ ആദ്യത്തെ കുറിപ്പ് (Default health note)',ask:'തിരുത്തിയ കുറിപ്പ് മാറ്റി ആദ്യത്തേത് തിരികെ വെക്കട്ടെ? (Replace your edited health note with the default?)'}};
+var pmPrn={ref:true,hn:false};
+function pmNoteEdited(n){try{return localStorage.getItem(PM_NOTES[n].key)!=null}catch(_){return false}}
+function pmNote(n){const c=PM_NOTES[n];try{const v=localStorage.getItem(c.key);if(v!=null){const s=String(v).trim();if(s)return s.slice(0,c.max())}}catch(_){}return c.def()}
+function pmRefEdited(){return pmNoteEdited('ref')}
+function pmRef(){return pmNote('ref')}
+function pmHn(){return pmNote('hn')}
+function pmRefClean(s,max){return String(s||'').replace(/\r/g,'').replace(/[ \t]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim().slice(0,max||PM_REF_MAX)}
+function pmPrnDefault(){try{const o=JSON.parse(localStorage.getItem('bhPem.prn')||'null');if(o&&typeof o==='object')return {ref:o.ref!==false,hn:o.hn===true}}catch(_){}return {ref:true,hn:false}}
+function pmPrnOf(e){const p=e&&e.pemsr;return {ref:!(p&&p.ref===false),hn:!!(p&&p.hn===true)}}
+function pmPrnUi(){const a=$('#fPmRefOn'),b=$('#fPmHnOn');if(a)a.checked=!!pmPrn.ref;if(b)b.checked=!!pmPrn.hn;const w=$('#fPmWrap');if(w){w.classList.toggle('pm-ref-off',!pmPrn.ref);w.classList.toggle('pm-hn-off',!pmPrn.hn)}}
+function pmNoteUi(n){const c=PM_NOTES[n];const v=$('#fPm'+c.id+'View');if(v)v.textContent=pmNote(n);const t=$('#fPm'+c.id);if(t&&document.activeElement!==t)t.value=pmNote(n);const m=$('#fPm'+c.id+'St');if(m)m.textContent=pmNoteEdited(n)?'✏️ തിരുത്തിയത് (Edited)':'ആദ്യത്തേത് (Default)'}
+function pmRefUi(){pmNoteUi('ref');pmNoteUi('hn');pmPrnUi()}
 function initV126Ui(){if(initV126Ui.ok)return;initV126Ui.ok=1;const w=$('#fPmWrap');if(!w)return;
-  w.addEventListener('click',async ev=>{const t=ev.target;if(!t||!t.closest)return;
-    if(t.closest('#fPmRefSave')){ev.preventDefault();ev.stopPropagation();const s=pmRefClean($('#fPmRef').value);if(!s){toast('റഫറൻസ് ശൂന്യമാണ് (Reference is empty)',2500);return}
-      try{if(s===PM_REF)localStorage.removeItem('bhPem.ref');else localStorage.setItem('bhPem.ref',s)}catch(_){toast('സേവ് ചെയ്യാനായില്ല (Could not save)',3000);return}
-      const ta=$('#fPmRef');if(ta)ta.value=s;pmRefUi();toast('✓ റഫറൻസ് സേവ് ചെയ്തു (Reference saved)',2500);return}
-    if(t.closest('#fPmRefReset')){ev.preventDefault();ev.stopPropagation();if(pmRefEdited()&&!await ask('തിരുത്തിയ റഫറൻസ് മാറ്റി ആദ്യത്തേത് തിരികെ വെക്കട്ടെ? (Replace your edited reference with the default?)',{yes:'↩️ ആദ്യത്തേത്'}))return;
-      try{localStorage.removeItem('bhPem.ref')}catch(_){}const ta=$('#fPmRef');if(ta)ta.value=PM_REF;pmRefUi();toast('↩️ ആദ്യത്തെ റഫറൻസ് (Default reference)',2500);return}});
-  pmRefUi()}
+  w.addEventListener('click',async ev=>{const t=ev.target;if(!t||!t.closest)return;const btn=t.closest('#fPmRefSave,#fPmRefReset,#fPmHnSave,#fPmHnReset');if(!btn)return;
+    ev.preventDefault();ev.stopPropagation();const n=/Hn/.test(btn.id)?'hn':'ref',c=PM_NOTES[n];
+    if(/Save$/.test(btn.id)){const s=pmRefClean($('#fPm'+c.id).value,c.max());if(!s){toast('ശൂന്യമാണ് (Empty – not saved)',2500);return}
+      try{if(s===c.def())localStorage.removeItem(c.key);else localStorage.setItem(c.key,s)}catch(_){toast('സേവ് ചെയ്യാനായില്ല (Could not save)',3000);return}
+      const ta=$('#fPm'+c.id);if(ta)ta.value=s;pmNoteUi(n);toast(c.saved,2500);return}
+    if(pmNoteEdited(n)&&!await ask(c.ask,{yes:'↩️ ആദ്യത്തേത്'}))return;
+    try{localStorage.removeItem(c.key)}catch(_){}const ta=$('#fPm'+c.id);if(ta)ta.value=c.def();pmNoteUi(n);toast(c.reset,2500)});
+  w.addEventListener('change',ev=>{const t=ev.target;if(!t||(t.id!=='fPmRefOn'&&t.id!=='fPmHnOn'))return;pmPrn={ref:!!($('#fPmRefOn')||{}).checked,hn:!!($('#fPmHnOn')||{}).checked};pmPrnUi();try{persistDraft()}catch(_){}});
+  pmPrn=pmPrnDefault();pmRefUi()}
 initV126Ui();
-Object.assign(window.__app,{pmRef,pmRefEdited,pmRefUi,pmRefClean,PM_REF_MAX});
+Object.assign(window.__app,{pmRef,pmRefEdited,pmRefUi,pmRefClean,PM_REF_MAX,PM_HN,PM_HN_MAX,pmHn,pmNote,pmNoteEdited,pmPrnOf,pmPrnDefault});
+Object.defineProperties(window.__app,{pmPrn:{get:()=>pmPrn,configurable:true}});
